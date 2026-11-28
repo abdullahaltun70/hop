@@ -231,3 +231,34 @@ fn aantallen_en_formaat() {
     assert!(m.apps.contains(&"Google Chrome.app".to_string()), "{m:?}");
     assert!(m.bundel_ids.contains(&"com.google.Chrome".to_string()), "{m:?}");
 }
+
+/// Handmatige proef met een echte lijst, bijvoorbeeld de apps van een Mac of de
+/// weergavenamen uit "Apps en onderdelen" van een Windows-runner. Elke regel:
+/// `mac<TAB>bundel-id<TAB>bestand` of `win<TAB>winget-id<TAB>weergavenaam`.
+/// `VERHUIS_CATALOGUS_PROEF=lijst.tsv cargo test -p verhuis-kern --test c_catalogus -- --ignored --nocapture`
+#[test]
+#[ignore]
+fn proef_met_echte_lijst() {
+    let Ok(pad) = std::env::var("VERHUIS_CATALOGUS_PROEF") else { return };
+    let tekst = std::fs::read_to_string(pad).expect("lijst");
+    let (mut gevonden, mut totaal) = (0, 0);
+    for regel in tekst.lines() {
+        let d: Vec<&str> = regel.split('\t').collect();
+        if d.len() < 3 {
+            continue;
+        }
+        let id = (!d[1].is_empty()).then_some(d[1]);
+        let a = if d[0] == "mac" { zoek_mac(id, d[2]) } else { zoek_windows(id, d[2]) };
+        totaal += 1;
+        if a.is_some() {
+            gevonden += 1;
+        }
+        let bron = a.map(|a| {
+            let m = a.mac.as_ref().map(|m| format!("cask={:?} mas={:?}", m.cask, m.mas)).unwrap_or_default();
+            let w = a.windows.as_ref().map(|w| format!("winget={:?} store={:?}", w.winget, w.msstore)).unwrap_or_default();
+            format!("{} | {m} | {w}", a.sleutel)
+        });
+        println!("{:<4} {:<45} {:<40} -> {}", d[0], d[1], d[2], bron.unwrap_or_else(|| "-".into()));
+    }
+    println!("{gevonden} van {totaal} gevonden");
+}
