@@ -190,6 +190,7 @@ fn vscode_mac_naar_windows() {
     let o = vind(&lijst, "appdata:vscode");
     assert_eq!(o.hoort_bij.as_deref(), Some("app:visual-studio-code"));
     assert!(matches!(o.naar_windows, Dekking::Deels(_)));
+    assert_eq!(o.sluit_eerst, vec!["Code"]);
     assert!(lijst.iter().all(|x| x.id != "appdata:com.microsoft.VSCode"), "geen dubbel appdata-onderdeel");
 
     let bundel = p.pad("bundel");
@@ -261,7 +262,7 @@ fn vscode_windows_naar_mac() {
 fn obsidian_mac_naar_windows() {
     let p = Proef::new();
     let thuis = p.pad("bron/thuis");
-    let th = thuis.display().to_string();
+    let th = thuis.display().to_string().replace('\\', "/");
     schrijf(&thuis.join("Notities/.obsidian/app.json"), "{}");
     schrijf(&thuis.join("Notities/Welkom.md"), "# Hoi");
     schrijf(&thuis.join("Documents/Werk/.obsidian/app.json"), "{}");

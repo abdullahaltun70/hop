@@ -1,0 +1,74 @@
+//! Echte proeven op Windows (GitHub-runner `windows-latest`). Op de Mac compileert dit
+//! bestand leeg. Inventaris draait altijd; de echte winget-installatie alleen met
+//! `--include-ignored` (de workflow `a-windows.yml` doet dat).
+#![cfg(windows)]
+
+mod a_hulp;
+
+use a_hulp::*;
+use std::sync::Arc;
+use verhuis_kern::herstel::terugdraaien;
+use verhuis_kern::model::{OnderdeelInhoud, Os, Soort, Status, Tekst};
+use verhuis_kern::platform::apps::{windows, AppHersteller, AppMeta, AppsVerzamelaar, Diensten};
+use verhuis_kern::platform::Verzamelaar;
+use verhuis_kern::uitvoer::{Echt, Uitvoerder};
+
+fn thuis() -> std::path::PathBuf {
+    std::path::PathBuf::from(std::env::var("USERPROFILE").unwrap())
+}
+
+#[test]
+fn echte_inventaris_windows() {
+    let omg = omgeving(Os::Windows, &thuis(), std::path::Path::new("C:/Program Files"), Arc::new(Echt), true);
+    let v = AppsVerzamelaar::new(Diensten::standaard());
+    let begin = std::time::Instant::now();
+    let lijst = v.scan(&omg).unwrap();
+    println!("{} onderdelen in {:?}", lijst.len(), begin.elapsed());
+    for o in &lijst {
+        let m = AppMeta::van(&o.meta);
+        println!("  {} | {} | winget {:?} | msstore {:?} | {:?}", o.id, o.naam.nl, m.winget, m.msstore, o.hoort_bij);
+    }
+    let apps: Vec<_> = lijst.iter().filter(|o| o.id.starts_with("app:")).collect();
+    assert!(!apps.is_empty(), "het register van de runner is niet leeg");
+    for o in &apps {
+        let n = o.naam.nl.to_lowercase();
+        assert!(!n.contains("visual c++") && !n.contains("(kb") && !n.contains(".net runtime"), "hoort er niet bij: {n}");
+    }
+    if windows::heeft_winget(&Echt) {
+        assert!(apps.iter().any(|o| AppMeta::van(&o.meta).winget.is_some()), "winget herkent minstens één programma");
+    }
+}
+
+#[test]
+#[ignore]
+fn echte_winget_installatie() {
+    assert!(windows::heeft_winget(&Echt), "winget ontbreekt op de runner");
+    let p = Proef::new();
+    let pakket = "jqlang.jq";
+    let meta = AppMeta { os: Some(Os::Mac), naam: "jq".into(), winget: Some(pakket.into()), ..Default::default() };
+    let inh = OnderdeelInhoud {
+        id: "app:jq".into(),
+        soort: Soort::Apps,
+        naam: Tekst::new("jq", "jq"),
+        code: "app".into(),
+        map: "onderdelen/app_jq".into(),
+        hoort_bij: None,
+        grootte: 0,
+        meta: meta.json(),
+    };
+    let bundel = p.pad("bundel");
+    std::fs::create_dir_all(bundel.join(&inh.map)).unwrap();
+    let mut h = herstel(apparaat(Os::Windows, &thuis(), "x86_64"), apparaat(Os::Mac, &thuis(), "aarch64"), &p, Arc::new(Echt));
+    let u = zet_neer(&AppHersteller::new(Diensten::standaard()), &inh, &bundel, &mut h);
+    println!("{u:?}");
+    assert!(matches!(u.status, Status::Gelukt | Status::Overgeslagen), "{u:?}");
+    let lijst = Echt.draai("winget", &["list", "--id", pakket, "-e", "--accept-source-agreements", "--disable-interactivity"], None).unwrap();
+    assert!(lijst.ok() && lijst.tekst().contains(pakket), "{}", lijst.tekst());
+    if u.status == Status::Gelukt {
+        let fouten = terugdraaien(&p.pad("terug"), &Echt).unwrap();
+        assert!(fouten.is_empty(), "{fouten:?}");
+        let na = Echt.draai("winget", &["list", "--id", pakket, "-e", "--accept-source-agreements", "--disable-interactivity"], None).unwrap();
+        println!("na ongedaan maken: code {} {}", na.code, na.tekst());
+        assert!(!na.ok() || !na.tekst().contains(pakket), "ongedaan maken verwijdert het pakket weer");
+    }
+}

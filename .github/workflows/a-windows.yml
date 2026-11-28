@@ -1,0 +1,27 @@
+# Stroom A: inventaris en een echte winget-installatie op Windows.
+# Alleen met de hand starten (Actions-minuten zijn schaars).
+name: a-windows
+on:
+  workflow_dispatch:
+jobs:
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Rust (versie uit rust-toolchain.toml)
+        run: rustup show
+      - uses: Swatinem/rust-cache@v2
+      - name: winget aanwezig maken
+        shell: pwsh
+        run: |
+          if (-not (Get-Command winget -ErrorAction SilentlyContinue)) {
+            Install-PackageProvider -Name NuGet -Force | Out-Null
+            Install-Module -Name Microsoft.WinGet.Client -Force -Repository PSGallery | Out-Null
+            Repair-WinGetPackageManager -AllUsers -Latest
+          }
+          winget --version
+      - name: Tests stroom A (nagemaakte mappen, ook op Windows)
+        run: cargo test -p verhuis-kern --test a_mac --test a_kruis --test a_cask
+      - name: Echte inventaris en winget-installatie
+        run: cargo test -p verhuis-kern --test a_windows -- --include-ignored --nocapture --test-threads=1

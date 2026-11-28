@@ -151,6 +151,9 @@ pub struct KruisMeta {
     /// Obsidian: kluizen die zelf meegaan (relatief aan de thuismap).
     #[serde(default)]
     pub kluizen: Vec<String>,
+    /// Procesnaam van het programma, om het eerst te sluiten.
+    #[serde(default)]
+    pub proces: Option<String>,
 }
 
 fn zoek_app(apps: &[Onderdeel], mac_apps: &[&str], win_namen: &[&str]) -> Option<String> {
@@ -202,7 +205,7 @@ fn onderdeel(id: String, naam: &str, meta: KruisMeta, grootte: u64, hoort_bij: O
         naar_windows,
         icoon: None,
         vraagt: vec![],
-        sluit_eerst: vec![naam.to_string()],
+        sluit_eerst: meta.proces.clone().into_iter().collect(),
         meta: serde_json::to_value(meta).unwrap_or_default(),
     }
 }
@@ -226,7 +229,8 @@ pub fn scan(omg: &Omgeving, apps: &[Onderdeel]) -> Vec<Onderdeel> {
         }
         let g: u64 = ["settings.json", "keybindings.json", "tasks.json", "snippets", "profiles"].iter().map(|f| grootte(&user.join(f))).sum();
         let n = extensies_lezen(&thuis.join(e.extensies)).len();
-        let meta = KruisMeta { kruis: e.soort.into(), os: Some(os), map: rel.into(), ..Default::default() };
+        let proces = if e.soort == "vscode" { "Code" } else { e.naam };
+        let meta = KruisMeta { kruis: e.soort.into(), os: Some(os), map: rel.into(), proces: Some(proces.into()), ..Default::default() };
         let mut o = onderdeel(
             format!("appdata:{}", e.soort),
             e.naam,
@@ -248,7 +252,11 @@ pub fn scan(omg: &Omgeving, apps: &[Onderdeel]) -> Vec<Onderdeel> {
         let kandidaten = if os == Os::Mac { *mac } else { *win };
         let Some(rel) = kandidaten.iter().find(|r| thuis.join(r).is_dir()) else { continue };
         let p = thuis.join(rel);
-        let mut meta = KruisMeta { kruis: soort.to_string(), os: Some(os), map: rel.to_string(), ..Default::default() };
+        let proces = match (*soort, os) {
+            ("sublime", Os::Windows) => "sublime_text",
+            _ => naam,
+        };
+        let mut meta = KruisMeta { kruis: soort.to_string(), os: Some(os), map: rel.to_string(), proces: Some(proces.into()), ..Default::default() };
         let (g, ander) = match *soort {
             "zed" => (
                 ["settings.json", "keymap.json", "tasks.json", "themes", "snippets"].iter().map(|f| grootte(&p.join(f))).sum(),
@@ -292,7 +300,19 @@ pub fn scan(omg: &Omgeving, apps: &[Onderdeel]) -> Vec<Onderdeel> {
                 apps.iter().find(|o| !win.is_empty() && super::AppMeta::van(&o.meta).naam.starts_with(win)).map(|o| o.id.clone())
             });
             let rel = format!("{}/{map}", jetbrains_basis(os));
-            let meta = KruisMeta { kruis: "jetbrains".into(), os: Some(os), map: rel.clone(), product: Some(map.clone()), ..Default::default() };
+            let proces = match product.as_str() {
+                "IntelliJIdea" | "IdeaIC" => "idea".to_string(),
+                p if p.starts_with("PyCharm") => "pycharm".to_string(),
+                p => p.to_lowercase(),
+            };
+            let meta = KruisMeta {
+                kruis: "jetbrains".into(),
+                os: Some(os),
+                map: rel.clone(),
+                product: Some(map.clone()),
+                proces: Some(proces),
+                ..Default::default()
+            };
             let naam = if win.is_empty() { product.clone() } else { win.to_string() };
             uit.push(onderdeel(
                 format!("appdata:jetbrains.{product}"),
@@ -550,7 +570,8 @@ impl Hersteller for KruisHersteller {
     }
 
     fn sluit_eerst(&self, inhoud: &OnderdeelInhoud) -> Vec<String> {
-        vec![inhoud.naam.nl.trim_start_matches("Instellingen van ").to_string()]
+        let meta: KruisMeta = serde_json::from_value(inhoud.meta.clone()).unwrap_or_default();
+        meta.proces.into_iter().collect()
     }
 
     fn neerzetten(&self, inhoud: &OnderdeelInhoud, map: &Path, h: &mut Herstel) -> Result<Uitkomst> {
