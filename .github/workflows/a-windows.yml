@@ -1,8 +1,10 @@
 # Stroom A: inventaris en een echte winget-installatie op Windows.
-# Alleen met de hand starten (Actions-minuten zijn schaars).
 name: a-windows
 on:
   workflow_dispatch:
+  push:
+    branches: [s/a]
+    paths: ["kern/**", "Cargo.*", ".github/workflows/a-windows.yml"]
 jobs:
   windows:
     runs-on: windows-latest

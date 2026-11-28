@@ -164,11 +164,23 @@ fn windows_beheer_script() {
     }];
     let r = werk::voer_beheer_uit(&stappen, &d);
     assert!(r[0].is_err(), "zonder echte Windows komt er geen uitkomst");
-    let script = fs::read_to_string(d.terugmap.join("beheer/beheer.ps1")).unwrap();
-    assert!(script.contains("& 'netsh' 'wlan' 'add' 'profile' 'filename=C:\\a b\\it''s.xml'"), "{script}");
+    let ruw = fs::read(d.terugmap.join("beheer/beheer.ps1")).unwrap();
+    assert_eq!(&ruw[..3], &[0xEF, 0xBB, 0xBF], "script met BOM voor PowerShell 5.1");
+    let script = String::from_utf8(ruw[3..].to_vec()).unwrap();
+    assert!(script.contains("$si.FileName = 'netsh'"), "{script}");
+    assert!(script.contains(r#"$si.Arguments = 'wlan add profile "filename=C:\a b\it''s.xml"'"#), "{script}");
     assert!(script.contains("Set-Content -LiteralPath"));
     let regel = &uit.opname.regels()[0];
-    assert!(regel.starts_with("powershell.exe -NoProfile -ExecutionPolicy Bypass -Command Start-Process -FilePath powershell.exe -Verb RunAs -Wait"), "{regel}");
+    assert!(regel.starts_with("powershell.exe -NoProfile -NonInteractive -ExecutionPolicy Bypass -EncodedCommand "), "{regel}");
+}
+
+#[test]
+fn windows_opdrachtregel_en_codering() {
+    let a: Vec<String> = ["a b", "x\"y", "c:\\d\\", "", "c:\\e f\\", "gewoon"].iter().map(|s| s.to_string()).collect();
+    assert_eq!(werk::windows_opdrachtregel(&a), r#""a b" "x\"y" c:\d\ "" "c:\e f\\" gewoon"#);
+    assert_eq!(werk::ps_gecodeerd("a"), "YQA=");
+    assert_eq!(werk::ps_gecodeerd("ab"), "YQBiAA==");
+    assert_eq!(werk::ps_gecodeerd("abc"), "YQBiAGMA");
 }
 
 #[test]

@@ -1,7 +1,6 @@
 [workspace]
 resolver = "2"
-members = ["kern"]
-# app/src-tauri komt erbij zodra stroom U het Tauri-project neerzet.
+members = ["kern", "app/src-tauri"]
 
 [workspace.package]
 version = "1.0.0"

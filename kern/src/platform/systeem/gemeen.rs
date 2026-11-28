@@ -273,43 +273,30 @@ pub fn shell_opdracht(os: Os, regel: &str) -> (String, Vec<String>) {
     }
 }
 
-/// Leg vast dat de hoogste map die nog niet bestaat op weg naar `pad` nieuw is, zodat
-/// terugdraaien ook die (en wat erin kwam) weghaalt. `Herstel::voeg_samen` en `plaats`
-/// maken ontbrekende ouders aan zonder ze in het logboek te zetten.
-pub fn markeer_nieuw(h: &mut crate::herstel::Herstel, pad: &Path) -> anyhow::Result<()> {
-    if pad.symlink_metadata().is_ok() {
-        return Ok(());
-    }
-    let mut hoogste = pad.to_path_buf();
-    while let Some(o) = hoogste.parent() {
-        if o.symlink_metadata().is_ok() || o.as_os_str().is_empty() {
-            break;
-        }
-        hoogste = o.to_path_buf();
-    }
-    h.bewaar(&hoogste)
+/// Hoofdversie van macOS uit `Apparaat.os_versie` ("10.15.7" geeft 10, "27.2" geeft 27).
+/// Onbekend telt als nieuw.
+pub fn mac_versie(os_versie: &str) -> u32 {
+    os_versie.split('.').next().and_then(|d| d.trim().parse().ok()).unwrap_or(99)
 }
 
-/// `voeg_samen` met een nieuwe doelmap netjes in het logboek.
-pub fn voeg_samen(h: &mut crate::herstel::Herstel, bron: &Path, doel: &Path) -> anyhow::Result<(u64, u64)> {
-    markeer_nieuw(h, doel)?;
-    h.voeg_samen(bron, doel)
+/// Bouwnummer van Windows uit `os_versie` ("10.0.22631" geeft 22631). Onbekend telt als nieuw.
+pub fn win_bouw(os_versie: &str) -> u32 {
+    os_versie.split('.').nth(2).and_then(|d| d.trim().parse().ok()).unwrap_or(99_999)
 }
 
-/// `plaats` met nieuwe oudermappen netjes in het logboek.
-pub fn plaats(h: &mut crate::herstel::Herstel, bron: &Path, doel: &Path) -> anyhow::Result<()> {
-    if let Some(o) = doel.parent() {
-        markeer_nieuw(h, o)?;
-    }
-    h.plaats(bron, doel)
+/// Adres van een paneel in Systeeminstellingen (macOS 13 en nieuwer) of Systeemvoorkeuren (ouder).
+pub fn mac_paneel(os_versie: &str, nieuw: &str, oud: &str) -> String {
+    format!("x-apple.systempreferences:{}", if mac_versie(os_versie) >= 13 { nieuw } else { oud })
 }
 
-/// `schrijf` met nieuwe oudermappen netjes in het logboek.
-pub fn schrijf(h: &mut crate::herstel::Herstel, doel: &Path, data: &[u8]) -> anyhow::Result<()> {
-    if let Some(o) = doel.parent() {
-        markeer_nieuw(h, o)?;
+/// Tekst uit hex (zoals `sqlite3` met `hex()` hem geeft).
+pub fn uit_hex(s: &str) -> Option<String> {
+    let s = s.trim();
+    if !s.len().is_multiple_of(2) {
+        return None;
     }
-    h.schrijf(doel, data)
+    let b: Option<Vec<u8>> = (0..s.len()).step_by(2).map(|i| u8::from_str_radix(&s[i..i + 2], 16).ok()).collect();
+    String::from_utf8(b?).ok()
 }
 
 #[cfg(test)]
@@ -323,6 +310,16 @@ mod tests {
         assert_eq!(grootte_tekst(12).nl, "12 bytes");
         assert_eq!(getal(1234567).0, "1.234.567");
         assert_eq!(aantal(1, ("bestand", "bestanden"), ("file", "files")).nl, "1 bestand");
+    }
+
+    #[test]
+    fn versies() {
+        assert_eq!(mac_versie("10.15.7"), 10);
+        assert_eq!(mac_versie("27.2"), 27);
+        assert_eq!(mac_versie("proef"), 99);
+        assert_eq!(win_bouw("10.0.17763"), 17763);
+        assert_eq!(uit_hex("6F6D77").as_deref(), Some("omw"));
+        assert!(mac_paneel("12.6", "a", "b").ends_with(":b"));
     }
 
     #[test]

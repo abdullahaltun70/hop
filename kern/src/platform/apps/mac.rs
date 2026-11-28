@@ -41,11 +41,13 @@ fn overslaan(bundel_id: &str, app_store: bool) -> bool {
     if b.starts_with("com.apple.") && !app_store {
         return true;
     }
-    // Snelkoppelingen van Chrome-webapps (horen bij de browser) en Verhuis zelf.
+    // Snelkoppelingen van Chrome-webapps (horen bij de browser) en Hop zelf.
     b.starts_with("com.google.chrome.app.")
         || b.starts_with("com.microsoft.edgemac.app.")
         || b.starts_with("com.brave.browser.app.")
         || b.starts_with("nl.aaltun.verhuis")
+        || b == "nl.aaltun.hop"
+        || b.starts_with("nl.aaltun.hop.")
 }
 
 /// Alle `.app`-bundels in `wortel` en één niveau dieper.
@@ -132,8 +134,14 @@ pub fn lees_app(pad: &Path, uit: &dyn Uitvoerder, werk: &Path) -> Option<MacApp>
         }
     }
     // App-groepen, voor Group Containers.
-    if let Ok(o) = uit.draai("codesign", &["-d", "--entitlements", "-", "--xml", &pad_s], None) {
-        app.groepen = groepen_uit_rechten(&o.stdout);
+    // `--xml` bestaat pas sinds macOS 12; op macOS 11 geeft `:-` dezelfde XML.
+    match uit.draai("codesign", &["-d", "--entitlements", "-", "--xml", &pad_s], None) {
+        Ok(o) if o.ok() => app.groepen = groepen_uit_rechten(&o.stdout),
+        _ => {
+            if let Ok(o) = uit.draai("codesign", &["-d", "--entitlements", ":-", &pad_s], None) {
+                app.groepen = groepen_uit_rechten(&o.stdout);
+            }
+        }
     }
     Some(app)
 }
@@ -228,7 +236,7 @@ pub fn archs_uit_kop(kop: &[u8]) -> Vec<String> {
 pub fn lees_alle(omg: &Omgeving) -> Vec<MacApp> {
     let mut paden = vind_bundels(&omg.programmas);
     paden.extend(vind_bundels(&omg.thuis.join("Applications")));
-    let werk = tempfile::Builder::new().prefix("verhuis-iconen").tempdir().ok();
+    let werk = tempfile::Builder::new().prefix("hop-iconen").tempdir().ok();
     let werk_pad = werk.as_ref().map(|w| w.path().to_path_buf()).unwrap_or_else(std::env::temp_dir);
     let volgende = AtomicUsize::new(0);
     let gevonden: Mutex<Vec<(usize, MacApp)>> = Mutex::new(vec![]);

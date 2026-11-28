@@ -124,8 +124,20 @@ pub fn herschrijf(i: &Item, h: &Herstel) -> Item {
     n
 }
 
+/// Boven dit aantal wachtwoordvragen staat een groep standaard uit.
+const VEEL_VRAGEN: usize = 5;
+
 fn tekst_aantal(n: usize) -> Tekst {
-    t(&format!("{n} opgeslagen inloggegevens. Je Mac vraagt per item je wachtwoord."), &format!("{n} saved sign-ins. Your Mac asks for your password for each one."))
+    // Meer dan een handvol vragen is voor de meeste mensen te veel: dan staat het
+    // uit, en zegt de uitleg waarom.
+    if n <= VEEL_VRAGEN {
+        t(&format!("{n} opgeslagen inloggegevens. Je Mac vraagt per item je wachtwoord."), &format!("{n} saved sign-ins. Your Mac asks for your password for each one."))
+    } else {
+        t(
+            &format!("{n} opgeslagen inloggegevens. Staat uit: je Mac zou {n} keer je wachtwoord vragen."),
+            &format!("{n} saved sign-ins. Off by default: your Mac would ask for your password {n} times."),
+        )
+    }
 }
 
 fn dekking_windows(g: &Groep) -> Dekking {
@@ -173,7 +185,7 @@ impl Verzamelaar for SleutelsVerzamelaar {
                         uitleg: Some(tekst_aantal(n)),
                         grootte: 0,
                         aantal: Some(n as u64),
-                        standaard_aan: true,
+                        standaard_aan: n <= VEEL_VRAGEN,
                         hoort_bij: g.hoort_bij.map(String::from),
                         naar_mac: Dekking::Volledig,
                         naar_windows: dekking_windows(g),

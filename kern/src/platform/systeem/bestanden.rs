@@ -7,7 +7,6 @@
 use super::gemeen::{aantal, deels, grootte_tekst, inhoud, niet, onderdeel, samen};
 use super::instellingen::niet_over;
 use super::wolk::{EchteWolk, Wolk};
-use super::gemeen::{plaats as g_plaats, voeg_samen as g_voeg_samen};
 use crate::herstel::Herstel;
 use crate::model::{Onderdeel, OnderdeelInhoud, Os, Soort, Stap, Status, Tekst, Uitkomst};
 use crate::pak::Inpakker;
@@ -111,7 +110,64 @@ pub struct Telling {
 }
 
 /// Tel een map zonder iets te openen. Cloudmappen worden niet ingelopen.
+/// De submappen van het eerste niveau worden over meerdere draden verdeeld:
+/// één grote map (180 GB, een miljoen bestanden) kostte anders 25 seconden.
 pub fn tel(map: &Path, wolk: &dyn Wolk, zonder_fotobib: bool) -> Telling {
+    let Ok(rd) = std::fs::read_dir(map) else { return Telling::default() };
+    let mut t = Telling::default();
+    let mut submappen = vec![];
+    for e in rd.flatten() {
+        let p = e.path();
+        let Ok(m) = p.symlink_metadata() else { continue };
+        let rel = p.strip_prefix(map).unwrap_or(&p).to_path_buf();
+        if wolk.alleen_in_wolk(&p, &m) {
+            t.wolk += 1;
+            continue;
+        }
+        if m.is_dir() {
+            if zonder_fotobib && is_fotobib(&rel) {
+                continue;
+            }
+            submappen.push(p);
+        } else if m.is_file() && !is_ruis(&rel) {
+            t.bytes += m.len();
+            t.bestanden += 1;
+        }
+    }
+    if submappen.is_empty() {
+        return t;
+    }
+    let draden = std::thread::available_parallelism().map(|n| n.get()).unwrap_or(4).clamp(2, 12);
+    let volgende = std::sync::atomic::AtomicUsize::new(0);
+    let delen: Vec<Telling> = std::thread::scope(|s| {
+        let h: Vec<_> = (0..draden.min(submappen.len()))
+            .map(|_| {
+                s.spawn(|| {
+                    let mut d = Telling::default();
+                    loop {
+                        let i = volgende.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+                        let Some(sub) = submappen.get(i) else { break };
+                        let x = tel_reeks(sub, wolk);
+                        d.bytes += x.bytes;
+                        d.bestanden += x.bestanden;
+                        d.wolk += x.wolk;
+                    }
+                    d
+                })
+            })
+            .collect();
+        h.into_iter().map(|x| x.join().unwrap_or_default()).collect()
+    });
+    for d in delen {
+        t.bytes += d.bytes;
+        t.bestanden += d.bestanden;
+        t.wolk += d.wolk;
+    }
+    t
+}
+
+/// Tel één submap, als geheel (inclusief de map zelf niet).
+fn tel_reeks(map: &Path, wolk: &dyn Wolk) -> Telling {
     let mut t = Telling::default();
     let mut it = walkdir::WalkDir::new(map).follow_links(false).min_depth(1).into_iter();
     while let Some(e) = it.next() {
@@ -123,10 +179,6 @@ pub fn tel(map: &Path, wolk: &dyn Wolk, zonder_fotobib: bool) -> Telling {
                 it.skip_current_dir();
             }
             t.wolk += 1;
-            continue;
-        }
-        if zonder_fotobib && is_fotobib(rel) {
-            it.skip_current_dir();
             continue;
         }
         if m.is_file() && !is_ruis(rel) {
@@ -352,7 +404,7 @@ impl Hersteller for BestandenHersteller {
                         u.regels.push(aantal(n, ("naam aangepast omdat Windows die tekens niet toestaat", "namen aangepast omdat Windows die tekens niet toestaat"), ("name changed because Windows does not allow those characters", "names changed because Windows does not allow those characters")));
                     }
                 }
-                let (gezet, zelfde) = g_voeg_samen(h, &bron, &doel)?;
+                let (gezet, zelfde) = h.voeg_samen(&bron, &doel)?;
                 u.regels.insert(0, aantal(gezet, ("bestand neergezet", "bestanden neergezet"), ("file copied", "files copied")));
                 if zelfde > 0 {
                     u.regels.push(aantal(zelfde, ("bestand stond er al", "bestanden stonden er al"), ("file was already there", "files were already there")));
@@ -380,7 +432,7 @@ impl Hersteller for BestandenHersteller {
                                 i += 1;
                             }
                         }
-                        g_plaats(h, &bron, &doel)?;
+                        h.plaats(&bron, &doel)?;
                         let dnaam = doel.file_name().unwrap_or_default().to_string_lossy().into_owned();
                         u.regels.push(Tekst::new(format!("Foto's-bibliotheek neergezet: {dnaam}"), format!("Photos library copied: {dnaam}")));
                         if ander {
@@ -400,7 +452,7 @@ impl Hersteller for BestandenHersteller {
                             return Ok(niet_over(inh, niet("Geen originele foto's gevonden in de bibliotheek.", "No original photos found in the library.")));
                         };
                         let doel = h.thuis.join("Pictures").join("Apple Foto's");
-                        let (gezet, _) = g_voeg_samen(h, &orig, &doel)?;
+                        let (gezet, _) = h.voeg_samen(&orig, &doel)?;
                         u.status = Status::Deels;
                         u.regels.push(aantal(gezet, ("foto of video neergezet in Afbeeldingen\\Apple Foto's", "foto's en video's neergezet in Afbeeldingen\\Apple Foto's"), ("photo or video copied to Pictures\\Apple Foto's", "photos and videos copied to Pictures\\Apple Foto's")));
                         u.regels.push(Tekst::new("Albums en bewerkingen komen niet mee", "Albums and edits are not included"));

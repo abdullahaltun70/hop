@@ -2,7 +2,7 @@
 //! met de downloadpagina. Draait via de Uitvoerder, dus ook op de Mac te testen.
 
 use super::installeer_mac::zoek_stap;
-use super::windows::heeft_winget;
+use super::windows::{heeft_winget, winget};
 use super::{t, AppMeta};
 use crate::herstel::Herstel;
 use crate::model::{Status, Tekst, Uitkomst, Voortgang};
@@ -32,10 +32,9 @@ pub fn installeer(id: &str, meta: &AppMeta, h: &mut Herstel) -> Result<Uitkomst>
         return Ok(uit);
     }
     let naam = meta.naam.clone();
-    let lijst = u.draai(
-        "winget",
+    let lijst = winget(
+        u.as_ref(),
         &["list", "--id", &pakket, "-e", "--source", bron, "--accept-source-agreements", "--disable-interactivity"],
-        None,
     )?;
     if lijst.ok() && lijst.tekst().to_lowercase().contains(&pakket.to_lowercase()) {
         return Ok(super::installeer_mac::stond_er_al(id, &naam));
@@ -47,13 +46,12 @@ pub fn installeer(id: &str, meta: &AppMeta, h: &mut Herstel) -> Result<Uitkomst>
         gedaan: 0,
         totaal: 1,
     });
-    let o = u.draai(
-        "winget",
+    let o = winget(
+        u.as_ref(),
         &[
             "install", "--id", &pakket, "-e", "--source", bron, "--silent",
             "--accept-package-agreements", "--accept-source-agreements", "--disable-interactivity",
         ],
-        None,
     )?;
     h.meld(Voortgang {
         fase: "installeren".into(),
@@ -67,7 +65,7 @@ pub fn installeer(id: &str, meta: &AppMeta, h: &mut Herstel) -> Result<Uitkomst>
     }
     let mut uit = Uitkomst::gelukt(id);
     if o.ok() {
-        h.bij_terugdraaien("winget", &["uninstall", "--id", &pakket, "-e", "--silent", "--disable-interactivity"]);
+        h.bij_terugdraaien("winget", &["uninstall", "--id", &pakket, "-e", "--silent"]);
         uit.regels.push(t(&format!("{naam} geïnstalleerd"), &format!("{naam} installed")));
     } else {
         uit.status = Status::Mislukt;

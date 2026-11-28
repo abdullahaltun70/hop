@@ -101,3 +101,21 @@ pub fn tegen(h: &Herstel) -> Vec<String> {
         })
         .collect()
 }
+
+/// Een heel klein bmp-bestand (2 bij 2 pixels, blauw).
+pub fn bmp() -> Vec<u8> {
+    let mut b = vec![];
+    let pixels: Vec<u8> = [0xffu8, 0, 0, 0xff, 0, 0, 0, 0].repeat(2);
+    let grootte = 54 + pixels.len() as u32;
+    b.extend_from_slice(b"BM");
+    b.extend_from_slice(&grootte.to_le_bytes());
+    b.extend_from_slice(&[0, 0, 0, 0, 54, 0, 0, 0, 40, 0, 0, 0]);
+    b.extend_from_slice(&2i32.to_le_bytes());
+    b.extend_from_slice(&2i32.to_le_bytes());
+    b.extend_from_slice(&[1, 0, 24, 0, 0, 0, 0, 0]);
+    b.extend_from_slice(&(pixels.len() as u32).to_le_bytes());
+    b.extend_from_slice(&[0; 16]);
+    b.extend_from_slice(&pixels);
+    b
+}
+

@@ -3,7 +3,7 @@
 //! (achtergrond, lettertypen, tekstvervanging, inlogonderdelen, standaardbrowser) staan
 //! in `extra.rs`; het vertalen tussen Mac en Windows in `kruis.rs`.
 
-use super::gemeen::{aantal, deels, herschrijf_thuis, inhoud, niet, onderdeel, pad_uit_url, procent, samen, zet_dekking};
+use super::gemeen::{mac_versie, win_bouw, aantal, deels, herschrijf_thuis, inhoud, niet, onderdeel, pad_uit_url, procent, samen, zet_dekking};
 use super::{defaults, extra, kruis, register};
 use crate::herstel::Herstel;
 use crate::model::{Dekking, Onderdeel, OnderdeelInhoud, Os, Soort, Status, Tekst, Uitkomst};
@@ -256,6 +256,20 @@ pub const WIN: &[Def] = &[
     },
     Def { id: "systeem:regio", nl: "Taal en regio", en: "Language and region", mac: &[], win: &[WinDeel { sleutel: INTERNATIONAL, waarden: &[] }], na: &[] },
 ];
+
+/// Sleutels die macOS pas vanaf een bepaalde versie kent. Een ouder doel slaat ze over.
+pub const MAC_VANAF: &[(&str, u32)] = &[("AppleIconAppearanceTheme", 15), ("AppleIconAppearanceTintColor", 15)];
+
+/// Waarden die alleen Windows 11 (bouw 22000 en hoger) kent.
+pub const ALLEEN_WIN11: &[&str] = &["TaskbarAl", "TaskbarMn", "TaskbarDa", "ShowCopilotButton"];
+
+pub fn kent_mac(sleutel: &str, versie: u32) -> bool {
+    MAC_VANAF.iter().all(|(k, v)| *k != sleutel || versie >= *v)
+}
+
+pub fn kent_win(naam: &str, bouw: u32) -> bool {
+    bouw >= 22000 || !ALLEEN_WIN11.iter().any(|k| k.eq_ignore_ascii_case(naam))
+}
 
 pub fn def(os: Os, id: &str) -> Option<&'static Def> {
     match os {
@@ -515,6 +529,9 @@ impl Hersteller for SysteemHersteller {
         let mut gezet = 0usize;
         let mut mis: Vec<String> = vec![];
         let mut na: Vec<Vec<String>> = vec![];
+        let mut onbekend: Vec<String> = vec![];
+        let mac_v = mac_versie(&h.doel.os_versie);
+        let win_b = win_bouw(&h.doel.os_versie);
         match (bron, doel) {
             (Os::Mac, Os::Mac) => {
                 let delen = lees_mac_delen(inh, map)?;
@@ -539,6 +556,12 @@ impl Hersteller for SysteemHersteller {
                             w.push((s.clone(), None));
                         }
                     }
+                    w.retain(|(k, v)| kent_mac(k, mac_v) || {
+                        if v.is_some() {
+                            onbekend.push(k.clone());
+                        }
+                        false
+                    });
                     let (g, m) = defaults::schrijf(h, &domein, host, &w)?;
                     gezet += g;
                     mis.extend(m);
@@ -552,6 +575,10 @@ impl Hersteller for SysteemHersteller {
                 for (sleutel, waarden) in &sleutels {
                     let waarden: Vec<register::Waarde> = waarden
                         .iter()
+                        .filter(|w| kent_win(&w.n, win_b) || {
+                            onbekend.push(w.n.clone());
+                            false
+                        })
                         .map(|w| register::Waarde { v: herschrijf_thuis(&w.v, &h.bron.thuis, bron, &h.thuis, doel), ..w.clone() })
                         .collect();
                     let (g, m) = register::schrijf(h, sleutel, &waarden, &[])?;
@@ -589,6 +616,12 @@ impl Hersteller for SysteemHersteller {
                 u.regels.extend(v.regels);
                 na.push(ACTIVATE.iter().map(|s| s.to_string()).collect());
             }
+        }
+        if !onbekend.is_empty() {
+            u.regels.push(Tekst::new(
+                format!("Overgeslagen omdat dit systeem ze nog niet kent: {}", onbekend.join(", ")),
+                format!("Skipped because this system does not know them yet: {}", onbekend.join(", ")),
+            ));
         }
         for o in &na {
             let a: Vec<&str> = o.iter().map(|s| s.as_str()).collect();

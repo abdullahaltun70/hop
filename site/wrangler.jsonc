@@ -6,8 +6,8 @@
   "compatibility_date": "2026-11-01",
   "workers_dev": true,
   "preview_urls": false,
-  // hop.aaltun.nl zet de dirigent er bij de release bij:
-  // "routes": [{ "pattern": "hop.aaltun.nl", "custom_domain": true }],
+  // Een eigen domein zet de dirigent er bij de release bij, bijvoorbeeld:
+  // "routes": [{ "pattern": "<eigen domein>", "custom_domain": true }],
   "r2_buckets": [{ "binding": "ZENDINGEN", "bucket_name": "hop-zendingen" }],
   "observability": { "enabled": false }
 }

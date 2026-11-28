@@ -6,8 +6,8 @@
 //! gewoon: mDNS meldt ze en `verbind` probeert ze.
 //!
 //! Protocol, per verbinding:
-//! 1. verzender: `"HOPLINK1"` + u16 lengte + SPAKE2-bericht (rol A);
-//! 2. ontvanger: `"HOPLINK1"` + u16 lengte + SPAKE2-bericht (rol B);
+//! 1. verzender: `"HOP1"` + u16 lengte + SPAKE2-bericht (rol A);
+//! 2. ontvanger: `"HOP1"` + u16 lengte + SPAKE2-bericht (rol B);
 //! 3. verzender: bewijs (32 bytes, HKDF van de gedeelde sleutel);
 //! 4. ontvanger: 1 = goed + eigen bewijs (32), of 0 + pogingen over (1 byte; 0 = nieuwe code);
 //! 5. verzender: bericht `Hallo { apparaat, zending }` (versleuteld, sleutel heen);
@@ -35,7 +35,7 @@ use std::sync::{Arc, Mutex, OnceLock};
 use std::time::{Duration, Instant};
 
 pub const DIENST: &str = "_hop._tcp.local.";
-const MAGIE: &[u8; 8] = b"HOPLINK1";
+const MAGIE: &[u8; 4] = b"HOP1";
 const AAD_STROOM: &[u8] = b"hop direct stroom v1";
 const AAD_BERICHT: &[u8] = b"hop direct bericht v1";
 /// Na zoveel foute codes maakt de ontvanger een nieuwe code.
@@ -89,12 +89,12 @@ fn stuur_spake(w: &mut impl Write, msg: &[u8]) -> io::Result<()> {
 }
 
 fn lees_spake(r: &mut impl Read) -> Result<Vec<u8>> {
-    let mut m = [0u8; 10];
+    let mut m = [0u8; 6];
     r.read_exact(&mut m)?;
-    if &m[..8] != MAGIE {
+    if &m[..4] != MAGIE {
         bail!("geen Hop aan de andere kant");
     }
-    let len = u16::from_be_bytes([m[8], m[9]]) as usize;
+    let len = u16::from_be_bytes([m[4], m[5]]) as usize;
     if len > 1024 {
         bail!("ongeldige handdruk");
     }

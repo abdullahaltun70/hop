@@ -113,7 +113,7 @@ pub fn als_tekst(e: &anyhow::Error) -> Tekst {
 
 /// De map van Hop zelf. Mac: `~/Library/Application Support/Hop`,
 /// Windows: `%LOCALAPPDATA%\Hop`.
-pub fn verhuis_map() -> PathBuf {
+pub fn hop_map() -> PathBuf {
     #[cfg(windows)]
     {
         if let Some(l) = std::env::var_os("LOCALAPPDATA") {
@@ -129,12 +129,12 @@ pub fn verhuis_map() -> PathBuf {
 
 /// Waar ontvangen bundels worden uitgepakt (een map per sessie).
 pub fn ontvangen_map() -> PathBuf {
-    verhuis_map().join("ontvangen")
+    hop_map().join("ontvangen")
 }
 
 /// Waar originelen en het logboek per sessie staan (voor "Ongedaan maken").
 pub fn terug_map() -> PathBuf {
-    verhuis_map().join("terug")
+    hop_map().join("terug")
 }
 
 /// De ontvangen map van een sessie. Weigert een sessie-id dat geen veilige naam is.
@@ -890,6 +890,60 @@ fn ps_quote(s: &str) -> String {
     format!("'{}'", s.replace('\'', "''"))
 }
 
+/// Een Windows-opdrachtregel uit losse argumenten, volgens de regels van
+/// CommandLineToArgvW (zoals elk gewoon Windows-programma hem weer opsplitst).
+pub fn windows_opdrachtregel(args: &[String]) -> String {
+    let mut uit = String::new();
+    for (n, a) in args.iter().enumerate() {
+        if n > 0 {
+            uit.push(' ');
+        }
+        if !a.is_empty() && !a.contains([' ', '\t', '\n', '\x0b', '"']) {
+            uit.push_str(a);
+            continue;
+        }
+        uit.push('"');
+        let mut schuin = 0usize;
+        for c in a.chars() {
+            match c {
+                '\\' => schuin += 1,
+                '"' => {
+                    uit.extend(std::iter::repeat_n('\\', schuin * 2 + 1));
+                    uit.push('"');
+                    schuin = 0;
+                }
+                c => {
+                    uit.extend(std::iter::repeat_n('\\', schuin));
+                    schuin = 0;
+                    uit.push(c);
+                }
+            }
+        }
+        uit.extend(std::iter::repeat_n('\\', schuin * 2));
+        uit.push('"');
+    }
+    uit
+}
+
+/// Base64 van UTF-16LE, voor `powershell.exe -EncodedCommand`.
+pub fn ps_gecodeerd(opdracht: &str) -> String {
+    const T: &[u8; 64] = b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
+    let bytes: Vec<u8> = opdracht.encode_utf16().flat_map(|u| u.to_le_bytes()).collect();
+    let mut uit = String::new();
+    for blok in bytes.chunks(3) {
+        let b = [blok[0], *blok.get(1).unwrap_or(&0), *blok.get(2).unwrap_or(&0)];
+        let n = (b[0] as u32) << 16 | (b[1] as u32) << 8 | b[2] as u32;
+        for i in 0..4 {
+            if i <= blok.len() {
+                uit.push(T[(n >> (18 - 6 * i) & 63) as usize] as char);
+            } else {
+                uit.push('=');
+            }
+        }
+    }
+    uit
+}
+
 fn applescript_tekst(s: &str) -> String {
     format!("\"{}\"", s.replace('\\', "\\\\").replace('"', "\\\""))
 }
@@ -930,26 +984,44 @@ pub fn voer_beheer_uit(stappen: &[herstel::BeheerderStap], doel: &Doel) -> Vec<R
             }
         }
         Os::Windows => {
-            let mut script = String::from("# Gemaakt door Hop: stappen die beheerdersrechten vragen.\n$ErrorActionPreference = 'Continue'\n");
+            // Windows PowerShell 5.1 (staat op elke Windows 10 en 11). Elke stap start via
+            // ProcessStartInfo met een kant-en-klare opdrachtregel, zodat aanhalingstekens in
+            // argumenten niet door PowerShell worden verbouwd.
+            let mut script = String::from(
+                "# Gemaakt door Hop: stappen die beheerdersrechten vragen.\r\n$ErrorActionPreference = 'Continue'\r\n",
+            );
             for (i, s) in stappen.iter().enumerate() {
                 let Some((prog, args)) = s.opdracht.split_first() else { continue };
-                let args: Vec<String> = args.iter().map(|a| ps_quote(a)).collect();
                 script.push_str(&format!(
-                    "try {{ $global:LASTEXITCODE = 0; & {} {}; $c = $LASTEXITCODE }} catch {{ $c = 1 }}\nSet-Content -LiteralPath {} -Value $c\n",
+                    "$si = New-Object System.Diagnostics.ProcessStartInfo\r\n\
+                     $si.FileName = {}\r\n\
+                     $si.Arguments = {}\r\n\
+                     $si.UseShellExecute = $false\r\n\
+                     $si.CreateNoWindow = $true\r\n\
+                     try {{ $p = [System.Diagnostics.Process]::Start($si); $p.WaitForExit(); $c = $p.ExitCode }} catch {{ $c = 1 }}\r\n\
+                     Set-Content -LiteralPath {} -Value $c\r\n",
                     ps_quote(prog),
-                    args.join(" "),
+                    ps_quote(&windows_opdrachtregel(args)),
                     ps_quote(&uitkomst(i).to_string_lossy())
                 ));
             }
             let pad = map.join("beheer.ps1");
-            if fs::write(&pad, script).is_err() {
+            // Met BOM: PowerShell 5.1 leest een script zonder BOM in de ANSI-codetabel.
+            let mut bytes = vec![0xEF, 0xBB, 0xBF];
+            bytes.extend_from_slice(script.as_bytes());
+            if fs::write(&pad, bytes).is_err() {
                 None
             } else {
                 let opdracht = format!(
                     "Start-Process -FilePath powershell.exe -Verb RunAs -Wait -WindowStyle Hidden -ArgumentList {}",
                     ["'-NoProfile'", "'-ExecutionPolicy'", "'Bypass'", "'-File'", &ps_quote(&format!("\"{}\"", pad.to_string_lossy()))].join(",")
                 );
-                Some(doel.uitvoerder.draai("powershell.exe", &["-NoProfile", "-ExecutionPolicy", "Bypass", "-Command", &opdracht], None))
+                let gecodeerd = ps_gecodeerd(&opdracht);
+                Some(doel.uitvoerder.draai(
+                    "powershell.exe",
+                    &["-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-EncodedCommand", &gecodeerd],
+                    None,
+                ))
             }
         }
     };

@@ -27,6 +27,8 @@ fn dock_plist() -> String {
     ))
 }
 
+// De Dock wordt alleen op een Mac neergezet; het verwachte pad is een Mac-pad.
+#[cfg(unix)]
 #[test]
 fn dock_mac_naar_mac_herschrijft_en_draait_terug() {
     let t = tempfile::tempdir().unwrap();
@@ -348,7 +350,8 @@ fn tekstvervanging_als_sleepbestand() {
     let bron = t.path().join("bron");
     schrijf(&bron.join("Library/KeyboardServices/TextReplacements.db"), "");
     let uit = Arc::new(Opname::default());
-    uit.antwoord("sqlite3 -readonly -json", r#"[{"shortcut":"omw","phrase":"Ik kom eraan!"},{"shortcut":"adr","phrase":"Straat 1 & 2"}]"#);
+    // Zo geeft sqlite3 het met hex(): werkt ook op macOS 11.
+    uit.antwoord("sqlite3 -readonly", "6F6D77|496B206B6F6D20657261616E21\n616472|537472616174203120262032\n");
     let omg = omgeving(Os::Mac, &bron, uit);
     let o = zoek(&SysteemVerzamelaar, &omg, "systeem:tekstvervanging");
     assert_eq!(o.aantal, Some(2));
@@ -361,8 +364,73 @@ fn tekstvervanging_als_sleepbestand() {
     let p = fs::read_to_string(h.thuis.join("Desktop/Tekstvervanging.plist")).unwrap();
     assert!(p.contains("<key>shortcut</key>") && p.contains("<string>omw</string>") && p.contains("Straat 1 &amp; 2"), "{p}");
 
+    assert!(u.handmatig[0].open.as_deref().unwrap().ends_with("com.apple.Keyboard-Settings.extension"));
+
+    // Oudere Mac (macOS 12): knop naar Systeemvoorkeuren.
+    let mut h12 = herstel(Os::Mac, Os::Mac, tempfile::tempdir().unwrap().path(), Arc::new(Opname::default()));
+    h12.doel.os_versie = "12.7.6".into();
+    let (inh2, map2) = inpak(&SysteemVerzamelaar, &o, &omg, &t.path().join("staging2"));
+    let u = hersteller(&inh2.code).neerzetten(&inh2, &map2, &mut h12).unwrap();
+    assert_eq!(u.handmatig[0].open.as_deref(), Some("x-apple.systempreferences:com.apple.preference.keyboard?Text"));
+
     let mut hw = herstel(Os::Mac, Os::Windows, tempfile::tempdir().unwrap().path(), Arc::new(Opname::default()));
     assert_eq!(hersteller(&inh.code).neerzetten(&inh, &map, &mut hw).unwrap().status, Status::Overgeslagen);
+}
+
+#[test]
+fn achtergrond_van_macos_11_tot_13() {
+    let t = tempfile::tempdir().unwrap();
+    let bron = t.path().join("bron");
+    let foto = bron.join("Pictures/berg.png");
+    schrijf(&foto, "png");
+    schrijf(&bron.join("Library/Application Support/Dock/desktoppicture.db"), "");
+    let uit = Arc::new(Opname::default());
+    // De database geeft getallen en paden door elkaar; ~/ is de thuismap.
+    uit.antwoord("sqlite3 -readonly", &format!("{}\n{}\n", "31", "~/Pictures/berg.png".bytes().map(|b| format!("{b:02X}")).collect::<String>()));
+    let omg = omgeving(Os::Mac, &bron, uit);
+    let o = zoek(&SysteemVerzamelaar, &omg, "systeem:achtergrond");
+    assert_eq!(o.uitleg.as_ref().unwrap().nl, "berg.png");
+    let (inh, map) = inpak(&SysteemVerzamelaar, &o, &omg, &t.path().join("staging"));
+    let doel = Arc::new(Opname::default());
+    let mut h = herstel(Os::Mac, Os::Mac, t.path(), doel.clone());
+    h.doel.os_versie = "13.6".into();
+    let u = hersteller(&inh.code).neerzetten(&inh, &map, &mut h).unwrap();
+    assert_eq!(u.status, Status::Gelukt);
+    assert_eq!(tegen(&h), vec!["killall Dock".to_string()], "op macOS 13 is er geen WallpaperAgent");
+}
+
+#[test]
+fn oudere_doelen_krijgen_alleen_wat_ze_kennen() {
+    let t = tempfile::tempdir().unwrap();
+    let bron = t.path().join("bron");
+    fs::create_dir_all(&bron).unwrap();
+    let uit = Arc::new(Opname::default());
+    uit.antwoord("defaults export NSGlobalDomain -", &plist("<dict><key>AppleIconAppearanceTheme</key><string>RegularDark</string><key>AppleAccentColor</key><integer>4</integer></dict>"));
+    let omg = omgeving(Os::Mac, &bron, uit);
+    let o = zoek(&SysteemVerzamelaar, &omg, "systeem:uiterlijk");
+    let (inh, map) = inpak(&SysteemVerzamelaar, &o, &omg, &t.path().join("staging"));
+    let doel = Arc::new(Opname::default());
+    let mut h = herstel(Os::Mac, Os::Mac, t.path(), doel.clone());
+    h.doel.os_versie = "11.7.10".into();
+    let u = hersteller(&inh.code).neerzetten(&inh, &map, &mut h).unwrap();
+    assert!(!doel.regels().iter().any(|r| r.contains("AppleIconAppearanceTheme")), "{:?}", doel.regels());
+    assert!(doel.regels().iter().any(|r| r.contains("AppleAccentColor")));
+    assert!(u.regels.iter().any(|r| r.nl.contains("nog niet kent: AppleIconAppearanceTheme")), "{:?}", u.regels);
+
+    // Windows 11 naar Windows 10: uitlijning van de taakbalk bestaat daar niet.
+    let wuit = Arc::new(Opname::default());
+    wuit.antwoord("powershell", &win_json(&[(ADV, &[("TaskbarAl", "DWord", "0"), ("TaskbarGlomLevel", "DWord", "1")])]));
+    let womg = omgeving(Os::Windows, &bron, wuit);
+    let o = zoek(&SysteemVerzamelaar, &womg, "systeem:taakbalk");
+    let (inh, map) = inpak(&SysteemVerzamelaar, &o, &womg, &t.path().join("staging-w"));
+    let wd = Arc::new(Opname::default());
+    let t2 = tempfile::tempdir().unwrap();
+    let mut hw = herstel(Os::Windows, Os::Windows, t2.path(), wd.clone());
+    hw.doel.os_versie = "10.0.19045".into();
+    let u = hersteller(&inh.code).neerzetten(&inh, &map, &mut hw).unwrap();
+    assert!(!wd.regels().iter().any(|r| r.contains("TaskbarAl")));
+    assert!(wd.regels().iter().any(|r| r.contains("TaskbarGlomLevel")));
+    assert!(u.regels.iter().any(|r| r.nl.contains("TaskbarAl")));
 }
 
 #[test]

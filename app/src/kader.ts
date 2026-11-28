@@ -1,0 +1,293 @@
+// Het vaste deel van het venster: titelbalk, de rit, het scherm en de voet.
+
+import { h, vul, zegAan, type Kind } from "./ui";
+import { t, taal, zetTaal, type Taal } from "./taal";
+import type { Sleutel } from "./teksten";
+import { staat } from "./staat";
+import { icoon, merkSvg, svg } from "./delen/iconen";
+
+export interface Beeld {
+  /** De inhoud van het scherm. */
+  blad: HTMLElement;
+  /** Knoppen en samenvatting onderaan. */
+  links?: Kind;
+  rechts?: Kind;
+  /** Bij welke halte van de rit dit scherm hoort (0 is de eerste); null verbergt de rit. */
+  halte?: number | null;
+  /** De hele rit is klaar. */
+  ritKlaar?: boolean;
+  /** Opruimen als het scherm verdwijnt. */
+  weg?: () => void;
+}
+
+export type Scherm = () => Beeld;
+
+export type SchermNaam =
+  | "welkom"
+  | "toegang"
+  | "overzicht"
+  | "route"
+  | "code"
+  | "bestand"
+  | "voorbereiden"
+  | "versturen"
+  | "verzonden"
+  | "ontvangen"
+  | "internetcode"
+  | "openbestand"
+  | "binnenkomen"
+  | "watkomt"
+  | "neerzetten"
+  | "klaar"
+  | "teruggezet";
+
+const schermen = new Map<SchermNaam, Scherm>();
+let huidig: SchermNaam = "welkom";
+let opruimen: (() => void) | undefined;
+
+const RIT_OUD: Sleutel[] = ["rit_kiezen", "rit_verbinden", "rit_versturen"];
+const RIT_NIEUW: Sleutel[] = ["rit_ontvangen", "rit_bekijken", "rit_neerzetten", "rit_klaar"];
+
+export function registreer(naam: SchermNaam, scherm: Scherm): void {
+  schermen.set(naam, scherm);
+}
+
+export function huidigScherm(): SchermNaam {
+  return huidig;
+}
+
+function el<T extends HTMLElement>(id: string): T {
+  return document.getElementById(id) as T;
+}
+
+function tekenRit(halte: number | null | undefined, klaar: boolean): void {
+  const rit = el<HTMLOListElement>("rit");
+  if (halte === null || halte === undefined || !staat.rol) {
+    rit.hidden = true;
+    vul(rit);
+    return;
+  }
+  const namen = staat.rol === "oud" ? RIT_OUD : RIT_NIEUW;
+  rit.hidden = false;
+  rit.setAttribute("aria-label", t("rit_label"));
+  vul(
+    rit,
+    namen.map((sleutel, i) => {
+      const gehad = klaar || i < halte;
+      const nu = !klaar && i === halte;
+      return h(
+        "li",
+        { class: gehad ? "gehad" : nu ? "nu" : "", "aria-current": nu ? "step" : null },
+        h("span", { class: "stip" }),
+        h("span", { class: "naam" }, t(sleutel)),
+      );
+    }),
+  );
+}
+
+function tekenTitelbalk(): void {
+  const knop = el<HTMLButtonElement>("taalknop");
+  knop.textContent = t("taal_kort");
+  knop.setAttribute("aria-label", t("taal_knop"));
+  knop.title = t("taal_knop");
+  document.title = t("app_naam");
+  for (const [id, sleutel] of [
+    ["venster-klein", "venster_klein"],
+    ["venster-groot", "venster_groot"],
+    ["venster-sluit", "venster_sluit"],
+  ] as const) {
+    const k = document.getElementById(id);
+    if (k) {
+      k.setAttribute("aria-label", t(sleutel));
+      k.title = t(sleutel);
+    }
+  }
+}
+
+function teken(naam: SchermNaam, metFocus: boolean): void {
+  const maak = schermen.get(naam);
+  if (!maak) throw new Error(`Onbekend scherm: ${naam}`);
+  opruimen?.();
+  opruimen = undefined;
+  huidig = naam;
+  const beeld = maak();
+  opruimen = beeld.weg;
+
+  const scherm = el<HTMLElement>("scherm");
+  const vorigeScroll = metFocus ? 0 : scherm.scrollTop;
+  beeld.blad.classList.add("blad");
+  if (!metFocus) beeld.blad.style.animation = "none";
+  vul(scherm, beeld.blad);
+  scherm.scrollTop = vorigeScroll;
+  scherm.dataset.scherm = naam;
+
+  const voet = el<HTMLElement>("voet");
+  const heeftVoet = Boolean(beeld.links) || Boolean(beeld.rechts);
+  vul(
+    voet,
+    heeftVoet ? [h("div", { class: "links" }, beeld.links ?? null), h("div", { class: "rechts" }, beeld.rechts ?? null)] : null,
+  );
+
+  tekenRit(beeld.halte, Boolean(beeld.ritKlaar));
+  tekenTitelbalk();
+
+  if (metFocus) {
+    const kop = beeld.blad.querySelector<HTMLElement>("h1");
+    if (kop) {
+      kop.tabIndex = -1;
+      kop.focus({ preventScroll: true });
+      zegAan(kop.textContent ?? "");
+    }
+  }
+}
+
+/** Ga naar een ander scherm. */
+export function ga(naam: SchermNaam): void {
+  teken(naam, true);
+}
+
+/** Teken het huidige scherm opnieuw, bijvoorbeeld na een taalwissel. Focus blijft waar hij was. */
+export function herteken(): void {
+  const actief = document.activeElement as HTMLElement | null;
+  const sleutel = actief?.dataset?.focus;
+  teken(huidig, false);
+  if (sleutel) {
+    document.querySelector<HTMLElement>(`[data-focus="${CSS.escape(sleutel)}"]`)?.focus({ preventScroll: true });
+  }
+}
+
+/** Zet het vaste deel van het venster neer. Eén keer, bij het opstarten. */
+export function bouwKader(): void {
+  const app = el<HTMLElement>("app");
+  const os = staat.nepSchil ?? staat.apparaat?.os ?? "mac";
+  const inSchil = staat.inSchil || staat.nepSchil !== null;
+  document.documentElement.classList.add(os === "windows" ? "os-windows" : "os-mac");
+  if (inSchil) document.documentElement.classList.add("in-schil");
+
+  const vensterknoppen =
+    os === "windows" && inSchil
+      ? h(
+          "div",
+          { class: "vensterknoppen" },
+          h("button", { class: "vensterknop", id: "venster-klein", type: "button", html: svg.venster_klein, onclick: () => venster("klein") }),
+          h("button", { class: "vensterknop", id: "venster-groot", type: "button", html: svg.venster_groot, onclick: () => venster("groot") }),
+          h("button", { class: "vensterknop sluit", id: "venster-sluit", type: "button", html: svg.venster_sluit, onclick: () => venster("sluit") }),
+        )
+      : null;
+
+  vul(
+    app,
+    h(
+      "header",
+      { class: "titelbalk", "data-tauri-drag-region": true },
+      h("div", { class: "merk", "data-tauri-drag-region": true }, h("span", { html: merkSvg, "aria-hidden": "true" }), h("span", null, "Hop")),
+      h("ol", { class: "rit", id: "rit", hidden: true }),
+      h(
+        "div",
+        { class: "titel-rechts", "data-tauri-drag-region": true },
+        h("button", {
+          class: "taalknop",
+          id: "taalknop",
+          type: "button",
+          "data-focus": "taalknop",
+          onclick: () => {
+            const nieuw: Taal = taal() === "nl" ? "en" : "nl";
+            zetTaal(nieuw);
+          },
+        }),
+        vensterknoppen,
+      ),
+    ),
+    h("main", { class: "scherm", id: "scherm" }),
+    h("footer", { class: "voet", id: "voet" }),
+    h("div", { class: "alleen-lezer", id: "omroep", "aria-live": "polite" }),
+    h("div", { class: "alleen-lezer", id: "omroep-nu", "aria-live": "assertive" }),
+  );
+}
+
+async function venster(wat: "klein" | "groot" | "sluit"): Promise<void> {
+  if (!staat.inSchil) return;
+  const { getCurrentWindow } = await import("@tauri-apps/api/window");
+  const w = getCurrentWindow();
+  if (wat === "klein") await w.minimize();
+  else if (wat === "groot") await w.toggleMaximize();
+  else await w.close();
+}
+
+/** Sluit de app (in de proefstand gebeurt er niets). */
+export function sluitApp(): void {
+  void venster("sluit");
+}
+
+// ── Venstertje met een vraag ──
+
+export interface VraagKeuze {
+  kop: string;
+  uitleg: string;
+  ja: string;
+  nee: string;
+  /** De ja-knop doet iets dat niet zomaar terug kan. */
+  gevaar?: boolean;
+}
+
+/** Stelt een vraag en geeft true bij ja. Escape en de nee-knop geven false. */
+export function vraag(k: VraagKeuze): Promise<boolean> {
+  return new Promise((klaar) => {
+    const kopId = "vraag-kop";
+    const uitlegId = "vraag-uitleg";
+    const d = h(
+      "dialog",
+      { class: "vraag", "aria-labelledby": kopId, "aria-describedby": uitlegId },
+      h(
+        "div",
+        { class: "binnen" },
+        h("h2", { id: kopId }, k.kop),
+        h("p", { id: uitlegId }, k.uitleg),
+        h(
+          "div",
+          { class: "acties" },
+          h("button", { class: `knop ${k.gevaar ? "gevaar-vol" : ""}`, type: "button", "data-antwoord": "ja", onclick: () => d.close("ja") }, k.ja),
+          h("button", { class: "knop hoofd", type: "button", "data-antwoord": "nee", autofocus: true, onclick: () => d.close("nee") }, k.nee),
+        ),
+      ),
+    );
+    d.addEventListener("close", () => {
+      const ja = d.returnValue === "ja";
+      d.remove();
+      klaar(ja);
+    });
+    document.body.appendChild(d);
+    d.showModal();
+  });
+}
+
+// ── Kleine bouwstenen die elk scherm gebruikt ──
+
+export function kop(titel: string, uitleg?: Kind, rechts?: Kind): HTMLElement {
+  return h("div", { class: "kop" }, h("div", null, h("h1", null, titel), uitleg ? h("p", null, uitleg) : null), rechts ?? null);
+}
+
+export function knop(
+  tekst: string,
+  bij: () => void,
+  opties: { soort?: "hoofd" | "gewoon" | "stil"; icoon?: keyof typeof svg; achter?: keyof typeof svg; klasse?: string; uit?: boolean; focus?: string } = {},
+): HTMLButtonElement {
+  const klasse = ["knop", opties.soort === "hoofd" ? "hoofd" : opties.soort === "stil" ? "stil" : "", opties.klasse ?? ""].filter(Boolean).join(" ");
+  return h(
+    "button",
+    { class: klasse, type: "button", onclick: bij, disabled: opties.uit ?? false, "data-focus": opties.focus ?? null },
+    opties.icoon ? icoon(opties.icoon) : null,
+    h("span", null, tekst),
+    opties.achter ? icoon(opties.achter) : null,
+  );
+}
+
+export function melding(soort: "fout" | "let-op" | "goed" | "gewoon", titel: string | null, tekst: Kind, acties?: Kind): HTMLElement {
+  const beeld = soort === "fout" ? "uitroep" : soort === "let-op" ? "info" : soort === "goed" ? "vink" : "info";
+  return h(
+    "div",
+    { class: `melding ${soort === "gewoon" ? "" : soort}`.trim(), role: soort === "fout" ? "alert" : null },
+    icoon(beeld),
+    h("div", { class: "inhoud" }, titel ? h("strong", null, titel) : null, tekst ? h("div", null, tekst) : null, acties ? h("div", { class: "acties" }, acties) : null),
+  );
+}

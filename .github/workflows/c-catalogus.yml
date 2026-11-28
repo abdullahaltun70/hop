@@ -1,0 +1,42 @@
+# Stroom C: de catalogus op een echte Windows-machine. Met de hand of bij een push op s/c.
+# Leest de weergavenamen uit "Apps en onderdelen" (register) en, als winget er is,
+# de winget-lijst, en zoekt elke regel op in de catalogus.
+name: c-catalogus
+on:
+  workflow_dispatch:
+  push:
+    branches: [s/c]
+    paths: ['kern/src/catalogus.rs', 'kern/data/**', 'kern/tests/c_*', '.github/workflows/c-catalogus.yml']
+jobs:
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Rust
+        run: rustup show
+      - name: Catalogustests
+        run: cargo test --release -p verhuis-kern --test c_catalogus --test c_ververs --test c_laadtijd -- --nocapture
+      - name: Echte weergavenamen opzoeken
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+          $lijst = "$env:RUNNER_TEMP\c-proef.tsv"
+          $sleutels = @(
+            "HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\*",
+            "HKLM:\SOFTWARE\WOW6432Node\Microsoft\Windows\CurrentVersion\Uninstall\*",
+            "HKCU:\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\*")
+          $namen = Get-ItemProperty $sleutels -ErrorAction SilentlyContinue |
+            Where-Object { $_.DisplayName -and -not $_.SystemComponent } |
+            Select-Object -ExpandProperty DisplayName -Unique
+          $regels = $namen | ForEach-Object { "win`t`t$_" }
+          if (Get-Command winget -ErrorAction SilentlyContinue) {
+            winget export -o "$env:RUNNER_TEMP\winget.json" --accept-source-agreements | Out-Null
+            if (Test-Path "$env:RUNNER_TEMP\winget.json") {
+              $w = Get-Content "$env:RUNNER_TEMP\winget.json" -Raw | ConvertFrom-Json
+              $regels += $w.Sources.Packages | ForEach-Object { "win`t$($_.PackageIdentifier)`t" }
+            }
+          }
+          $regels | Set-Content -Encoding utf8 $lijst
+          $env:HOP_CATALOGUS_PROEF = $lijst
+          cargo test --release -p verhuis-kern --test c_catalogus -- --ignored --nocapture proef_met_echte_lijst

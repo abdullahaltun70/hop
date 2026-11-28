@@ -43,6 +43,7 @@ sha1 = "0.10"
 # ── stroom S (systeem, bestanden, ontwikkelaar) ──
 
 # ── stroom C (catalogus) ──
+flate2 = "1"
 
 [dev-dependencies]
 tempfile = "3"

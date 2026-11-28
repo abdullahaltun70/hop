@@ -27,7 +27,8 @@ const REGISTER: &str = r#"[
 
 fn winget_lijst() -> String {
     let r = |a: &str, b: &str, c: &str, d: &str, e: &str| format!("{a:<38}{b:<29}{c:<13}{d:<10}{e}\n");
-    let mut s = String::from("\r-\r\\\r|\r   \r");
+    // Zoals op de runner: draaier, een regel vol spaties, dan de kop.
+    let mut s = format!("\r   - \r{}\r\r   \\ \r{}\r", " ".repeat(120), " ".repeat(120));
     s += &r("Naam", "Id", "Versie", "Beschikb.", "Bron");
     s += &"-".repeat(98);
     s += "\n";
@@ -62,6 +63,17 @@ fn winget_lijst_lezen() {
     assert_eq!(windows::kale_naam("Notepad++ (64-bit x64)"), "Notepad++");
     assert_eq!(windows::kale_naam("7-Zip 23.01 (x64)"), "7-Zip");
     assert_eq!(windows::kale_naam("Microsoft Visual Studio Code (User)"), "Microsoft Visual Studio Code");
+    assert_eq!(windows::kale_naam("ImageMagick 7.1.2-25 Q16-HDRI (64-bit)"), "ImageMagick");
+    assert_eq!(windows::kale_naam("MongoDB 7.0.48 2008R2Plus SSL (64 bit)"), "MongoDB");
+    assert_eq!(windows::kale_naam("Miniconda3 py314_26.9.4-1 (Python 3.14.…"), "Miniconda3");
+    assert_eq!(windows::kale_naam("PostgreSQL 17"), "PostgreSQL");
+    assert_eq!(windows::kale_naam("Microsoft 365 Apps for business"), "Microsoft 365 Apps for business");
+    assert_eq!(windows::kale_naam("Mozilla Firefox (x64 en-US)"), "Mozilla Firefox");
+    assert_eq!(windows::kale_naam("Inno Setup version 6.4.3"), "Inno Setup");
+    for weg in ["Mozilla Maintenance Service", "Microsoft Windows Application Compatibility Fix Database", "Microsoft.UI.Xaml.2.8", "App Installer"] {
+        let i = windows::RegItem { naam: Some(weg.into()), ..Default::default() };
+        assert!(!windows::tonen(&i), "{weg}");
+    }
 }
 
 #[test]
@@ -342,4 +354,40 @@ fn toetsen_omzetten() {
     assert_eq!(kruis::zet_toetsen_om(r#"["ctrl+\\"]"#, '+', Os::Mac), r#"["cmd+\\"]"#);
     assert_eq!(kruis::jetbrains_naam("IntelliJIdea2025.2"), Some(("IntelliJIdea".into(), (2025, 2))));
     assert_eq!(kruis::jetbrains_naam("consentOptions"), None);
+}
+
+/// Windows 10 met een oude winget die `--disable-interactivity` niet kent.
+#[test]
+fn oude_winget_zonder_disable_interactivity() {
+    let p = Proef::new();
+    let thuis = p.pad("bron/thuis");
+    fs::create_dir_all(&thuis).unwrap();
+    let nep = Arc::new(Nep::default());
+    nep.antwoord("powershell -NoProfile -NonInteractive -Command", REGISTER);
+    nep.antwoord("winget --version", "v1.2.10271\n");
+    nep.code("winget list --accept-source-agreements --disable-interactivity", windows::WINGET_ONBEKENDE_OPTIE);
+    nep.antwoord("winget list --accept-source-agreements", &winget_lijst());
+    let d = diensten(NepCatalogus::met(vec![]), Arc::new(NepNet::default()));
+    let lijst = AppsVerzamelaar::new(d).scan(&omgeving(Os::Windows, &thuis, &p.pad("leeg"), nep.clone(), true)).unwrap();
+    let np = vind(&lijst, "app:notepad-.notepad");
+    assert_eq!(AppMeta::van(&np.meta).winget.as_deref(), Some("Notepad++.Notepad++"));
+    assert!(nep.regels().contains(&"winget list --accept-source-agreements".to_string()));
+}
+
+/// Windows 10 zonder winget: alleen het register, en Hop zelf hoort er niet bij.
+#[test]
+fn windows_zonder_winget() {
+    let p = Proef::new();
+    let thuis = p.pad("bron/thuis");
+    fs::create_dir_all(&thuis).unwrap();
+    let nep = Arc::new(Nep::default());
+    let reg = REGISTER.replacen("[", r#"[{"PSChildName":"Hop","DisplayName":"Hop","DisplayVersion":"1.0.0","Publisher":"aaltun"},"#, 1);
+    nep.antwoord("powershell -NoProfile -NonInteractive -Command", &reg);
+    let d = diensten(NepCatalogus::met(vec![]), Arc::new(NepNet::default()));
+    let lijst = AppsVerzamelaar::new(d).scan(&omgeving(Os::Windows, &thuis, &p.pad("leeg"), nep.clone(), true)).unwrap();
+    assert!(!nep.heeft("winget list"));
+    assert!(lijst.iter().all(|o| o.naam.nl != "Hop"));
+    let np = lijst.iter().find(|o| o.naam.nl == "Notepad++").unwrap();
+    assert!(AppMeta::van(&np.meta).winget.is_none());
+    assert!(matches!(np.naar_windows, Dekking::Deels(_)), "zonder winget-id: zelf installeren met link");
 }

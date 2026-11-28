@@ -11,7 +11,9 @@ jobs:
       - uses: actions/checkout@v4
       - name: Rust 1.99.0
         run: rustup toolchain install 1.99.0 --profile minimal
-      - name: Gewone tests
-        run: cargo test -p verhuis-kern --no-fail-fast
+      - name: Tests van stroom S
+        run: |
+          cargo test -p verhuis-kern --lib -- platform::systeem
+          cargo test -p verhuis-kern --test s_systeem --test s_bestanden --test s_dev
       - name: Echte proeven van stroom S
         run: cargo test -p verhuis-kern --test s_echt -- --ignored --nocapture --test-threads=1

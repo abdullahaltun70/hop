@@ -1,0 +1,30 @@
+name: k-tests
+
+# Stroom K (kern, routes, werk.rs) op echte Windows- en Mac-machines.
+on:
+  workflow_dispatch:
+  push:
+    branches: [s/k]
+
+jobs:
+  test:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Rust volgens rust-toolchain.toml
+        run: rustup show
+      - uses: Swatinem/rust-cache@v2
+      - name: Tests van stroom K
+        run: cargo test -p verhuis-kern --test k_crypto --test k_bundel --test k_direct --test k_bestand --test k_werk --test k_internet --test k_windows
+      - name: Bouwcontrole Intel-Mac vanaf macOS 11
+        if: runner.os == 'macOS'
+        env:
+          MACOSX_DEPLOYMENT_TARGET: "11.0"
+        run: |
+          rustup target add x86_64-apple-darwin
+          cargo check -p verhuis-kern --tests --target x86_64-apple-darwin
