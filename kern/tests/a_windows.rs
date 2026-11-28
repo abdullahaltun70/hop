@@ -30,6 +30,14 @@ fn echte_inventaris_windows() {
     }
     let apps: Vec<_> = lijst.iter().filter(|o| o.id.starts_with("app:")).collect();
     assert!(!apps.is_empty(), "het register van de runner is niet leeg");
+    // Ruwe winget-uitvoer van de runner, om de lezer te kunnen bijstellen.
+    if let Ok(o) = windows::winget(&Echt, &["list", "--accept-source-agreements", "--disable-interactivity"]) {
+        let t = o.tekst();
+        println!("winget list: code {}, {} bytes, {} regels gelezen", o.code, t.len(), windows::lees_winget_list(&t).len());
+        for r in t.split('\n').take(12) {
+            println!("  |{}|", r.escape_debug());
+        }
+    }
     for o in &apps {
         let n = o.naam.nl.to_lowercase();
         assert!(!n.contains("visual c++") && !n.contains("(kb") && !n.contains(".net runtime"), "hoort er niet bij: {n}");
