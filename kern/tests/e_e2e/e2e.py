@@ -178,11 +178,24 @@ def chrome(server, pad, zet=False):
 def firefox(server, profiel, pad):
     env = dict(os.environ, MOZ_NO_REMOTE="1")
     schot = Path(tempfile.gettempdir()) / "hop-ff-schermafdruk.png"
+    # Windows: firefox.exe is een starter die meteen terugkeert; --wait-for-browser wacht op de
+    # browser zelf. Daarna nog kijken of er geen firefox.exe meer draait: een Firefox die na het
+    # terugdraaien afsluit, schrijft profiles.ini opnieuw (gezien in run 46151908765).
+    extra = ["--wait-for-browser"] if WIN else []
     try:
-        subprocess.run([FIREFOX, "--headless", "--no-remote", "--profile", str(profiel), "--screenshot", str(schot),
+        subprocess.run([FIREFOX, *extra, "--headless", "--no-remote", "--profile", str(profiel), "--screenshot", str(schot),
                         f"http://127.0.0.1:{POORT}{pad}"], env=env, capture_output=True, timeout=120)
     except subprocess.TimeoutExpired:
         print(f"  firefox {pad}: tijdgrens", flush=True)
+    if WIN:
+        eind = time.time() + 60
+        while time.time() < eind:
+            r = run(["tasklist", "/FI", "IMAGENAME eq firefox.exe", "/NH"])
+            if not r or "firefox.exe" not in r.stdout.lower():
+                break
+            time.sleep(1)
+        else:
+            print("  firefox draait na 60 seconden nog", flush=True)
     c = server.cookie(pad)
     print(f"  firefox {pad}: cookie [{c}]", flush=True)
     return c
