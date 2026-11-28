@@ -95,19 +95,25 @@ De app heet nu Hop. Mijn teksten voor gebruikers noemen de appnaam niet. De eige
 (`~/Library/Application Support/Hop`, `%LOCALAPPDATA%\Hop`) gaan nooit mee: Library en AppData
 vallen al buiten de persoonlijke mappen en buiten de ontwikkelaarsonderdelen.
 
-## Nog op de runner (`s-windows.yml`, `s-mac.yml`, niet gestart)
+## Op de runners gedraaid (28-11-2026)
 
-- `s_windows.rs`: register echt schrijven, lezen (ook €, MultiString, QWord, Binary, ExpandString)
-  en terugdraaien onder `HKCU\Software\nl.aaltun.verhuis.proef`; echte scan van de runner;
-  achtergrond echt zetten met SystemParametersInfo en terug; vlag Offline herkend zonder lezen;
-  `icacls` op een ssh-sleutel.
-- `s-mac.yml` draait `s_echt.rs`: de `defaults`-proef, de alleen-lezen scan, en alleen op de
-  runner (`GITHUB_ACTIONS=true`) echt de Dock, trackpad en achtergrond zetten en terugdraaien.
+- `s-mac.yml` op macOS 26.7 (run 46145889318): `defaults`-proef groen; echte scan (Dock 18
+  programma's, trackpad, toetsenbord, regio, Finder, tekstvervanging, inlogonderdelen); Dock-grootte
+  echt gezet en terug, trackpad echt gezet en terug, achtergrond echt gezet via AppKit en na
+  terugdraaien weer de oorspronkelijke achtergrond (WallpaperAgent las Index.plist opnieuw).
+- `s-windows.yml` op windows-latest (run 46146140310): register echt schrijven en lezen (€,
+  DWord ffffffff, QWord, MultiString, Binary, ExpandString) en terugdraaien; achtergrond echt gezet met
+  SystemParametersInfo en terug; vlag Offline herkend zonder lezen; `icacls` haalt overgeërfde
+  rechten van de ssh-sleutel weg; echte scan herkent uiterlijk, taakbalk, verkenner, muis,
+  toetsenbord, regio, achtergrond en Docker.
+- De workflows draaien alleen de tests van stroom S. Een eerdere run viel om op `a_windows.rs`
+  (stroom A, "minstens één programma"), niet op code van stroom S.
+- Twee tests zijn alleen voor Unix: Mac-bestandsnamen met `:` en `CON` kunnen op Windows niet
+  bestaan, en het verwachte Dock-pad is een Mac-pad.
 
 ## Niet getest, open punten, eerlijk wat niet kan
 
-- Niet echt gedraaid: Dock herstarten, achtergrond zetten via AppKit, WallpaperAgent opnieuw laten
-  lezen na terugdraaien, inlogonderdelen via Systeemgebeurtenissen, standaardbrowser-vraag,
+- Niet echt gedraaid: inlogonderdelen via Systeemgebeurtenissen, standaardbrowser-vraag,
   `brew bundle install`, npm/pipx/cargo installeren. De opdrachten zijn getest via `Opname`.
 - Inlogonderdelen op de Mac lezen vraagt bij het inpakken om toestemming voor
   "Systeemgebeurtenissen" (Automatisering). Het contract heeft geen `Toestemming` voor
