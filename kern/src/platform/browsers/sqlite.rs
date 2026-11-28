@@ -36,7 +36,7 @@ impl Drop for Tijdelijk {
 
 pub fn tijdelijk_pad(naam: &str) -> Tijdelijk {
     let n = TELLER.fetch_add(1, Ordering::Relaxed);
-    Tijdelijk(std::env::temp_dir().join(format!("verhuis-b-{}-{n}-{naam}", std::process::id())))
+    Tijdelijk(std::env::temp_dir().join(format!("hop-b-{}-{n}-{naam}", std::process::id())))
 }
 
 /// Consistente kopie van een database naar `doel` via de SQLite backup-API.

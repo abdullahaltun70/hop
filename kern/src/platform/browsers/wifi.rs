@@ -227,7 +227,7 @@ pub fn windows_profiel(n: &Netwerk) -> String {
 }
 
 fn tijdelijke_map(naam: &str) -> Result<PathBuf> {
-    let p = std::env::temp_dir().join(format!("verhuis-b-wifi-{}-{naam}", std::process::id()));
+    let p = std::env::temp_dir().join(format!("hop-b-wifi-{}-{naam}", std::process::id()));
     let _ = fs::remove_dir_all(&p);
     fs::create_dir_all(&p)?;
     Ok(p)

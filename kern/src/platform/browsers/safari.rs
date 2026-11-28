@@ -64,7 +64,7 @@ impl Verzamelaar for SafariVerzamelaar {
             aantal: None,
             standaard_aan: true,
             hoort_bij: None,
-            naar_mac: Dekking::Deels(t("Wachtwoorden komen via iCloud, niet via Verhuis.", "Passwords come through iCloud, not through Verhuis.")),
+            naar_mac: Dekking::Deels(t("Wachtwoorden komen via iCloud, niet via Hop.", "Passwords come through iCloud, not through Hop.")),
             naar_windows: Dekking::Deels(t(
                 "Alleen bladwijzers en leeslijst, in je standaardbrowser. Wachtwoorden: gebruik iCloud voor Windows.",
                 "Only bookmarks and reading list, in your default browser. Passwords: use iCloud for Windows.",
@@ -96,7 +96,7 @@ impl Verzamelaar for SafariVerzamelaar {
             }
         }
         if mee.is_empty() {
-            anyhow::bail!("Safari-gegevens niet te lezen; geef Verhuis Volledige schijftoegang");
+            anyhow::bail!("Safari-gegevens niet te lezen; geef Hop Volledige schijftoegang");
         }
         Ok(OnderdeelInhoud {
             id: o.id.clone(),

@@ -26,7 +26,7 @@ fn dpapi_echt() {
 #[test]
 #[ignore]
 fn referenties_echt_en_terugdraaien() {
-    let doel = "nl.aaltun.verhuis.proef:gh";
+    let doel = "nl.aaltun.hop.proef:gh";
     let r = Referentie { doel: doel.into(), gebruiker: "proef".into(), geheim: "Z2VoZWlt".into(), bewaren: 2, opmerking: None };
     EchtReferenties.schrijf(&r).unwrap();
     assert!(EchtReferenties.bestaat(doel).unwrap());

@@ -13,12 +13,42 @@ use crate::uitvoer::Uitvoerder;
 use anyhow::{anyhow, bail, Result};
 use std::path::{Path, PathBuf};
 
-/// Eén generiek item uit de lijst (zonder geheim).
-#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+/// Eén item uit de lijst (zonder geheim): een algemeen wachtwoord ("genp") of
+/// een internetwachtwoord ("inet", bijvoorbeeld van git of Docker).
+#[derive(Debug, Clone, PartialEq, Eq, Default, serde::Serialize, serde::Deserialize)]
 pub struct Item {
+    /// "genp" of "inet".
+    #[serde(default = "genp")]
+    pub klasse: String,
+    /// Dienst (svce), alleen bij genp.
+    #[serde(default)]
     pub dienst: String,
     pub account: String,
     pub label: Option<String>,
+    /// Alleen bij inet: server, protocol (vier tekens, "htps"), poort, pad, domein.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub server: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub protocol: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub poort: Option<u32>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub pad: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub domein: Option<String>,
+    /// Soort zoals de Mac hem noemt (desc), bijvoorbeeld "Web form password".
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub soort: Option<String>,
+}
+
+fn genp() -> String {
+    "genp".into()
+}
+
+impl Item {
+    pub fn is_inet(&self) -> bool {
+        self.klasse == "inet"
+    }
 }
 
 /// Toegang tot één sleutelhanger.
@@ -65,39 +95,55 @@ fn attribuut_waarde(regel: &str) -> Option<String> {
     Some(s.to_string())
 }
 
-/// Leest de uitvoer van `security dump-keychain` (zonder -d): alleen generieke items.
+fn uint_waarde(regel: &str) -> Option<u32> {
+    let (_, rest) = regel.split_once('=')?;
+    let h = rest.trim().strip_prefix("0x")?;
+    u32::from_str_radix(h.split_whitespace().next()?, 16).ok()
+}
+
+/// Leest de uitvoer van `security dump-keychain` (zonder -d): algemene en
+/// internetwachtwoorden. Sleutels en certificaten slaan we over.
 pub fn lees_lijst(tekst: &str) -> Vec<Item> {
     let mut uit = vec![];
-    let mut huidig: Option<(Option<String>, Option<String>, Option<String>)> = None;
-    let mut is_genp = false;
-    let sluit = |h: &mut Option<(Option<String>, Option<String>, Option<String>)>, genp: bool, uit: &mut Vec<Item>| {
-        if let Some((d, a, l)) = h.take() {
-            if genp {
-                if let Some(d) = d {
-                    uit.push(Item { dienst: d, account: a.unwrap_or_default(), label: l });
-                }
+    let mut huidig: Option<Item> = None;
+    let sluit = |h: &mut Option<Item>, uit: &mut Vec<Item>| {
+        if let Some(i) = h.take() {
+            let geldig = match i.klasse.as_str() {
+                "genp" => !i.dienst.is_empty(),
+                "inet" => i.server.is_some(),
+                _ => false,
+            };
+            if geldig {
+                uit.push(i);
             }
         }
     };
     for regel in tekst.lines() {
         let r = regel.trim();
         if r.starts_with("keychain:") {
-            sluit(&mut huidig, is_genp, &mut uit);
-            huidig = Some((None, None, None));
-            is_genp = false;
+            sluit(&mut huidig, &mut uit);
+            huidig = Some(Item::default());
         } else if let Some(k) = r.strip_prefix("class:") {
-            is_genp = k.trim() == "\"genp\"";
+            if let Some(h) = huidig.as_mut() {
+                h.klasse = k.trim().trim_matches('"').to_string();
+            }
         } else if let Some(h) = huidig.as_mut() {
-            if r.starts_with("\"svce\"") {
-                h.0 = attribuut_waarde(r);
-            } else if r.starts_with("\"acct\"") {
-                h.1 = attribuut_waarde(r);
-            } else if r.starts_with("0x00000007") {
-                h.2 = attribuut_waarde(r);
+            let sleutel = r.split('<').next().unwrap_or_default().trim();
+            match sleutel {
+                "\"svce\"" => h.dienst = attribuut_waarde(r).unwrap_or_default(),
+                "\"acct\"" => h.account = attribuut_waarde(r).unwrap_or_default(),
+                "0x00000007" => h.label = attribuut_waarde(r),
+                "\"srvr\"" => h.server = attribuut_waarde(r),
+                "\"ptcl\"" => h.protocol = attribuut_waarde(r).filter(|p| p.len() == 4),
+                "\"port\"" => h.poort = uint_waarde(r).filter(|p| *p != 0),
+                "\"path\"" => h.pad = attribuut_waarde(r),
+                "\"sdmn\"" => h.domein = attribuut_waarde(r),
+                "\"desc\"" => h.soort = attribuut_waarde(r),
+                _ => {}
             }
         }
     }
-    sluit(&mut huidig, is_genp, &mut uit);
+    sluit(&mut huidig, &mut uit);
     uit
 }
 
@@ -190,6 +236,103 @@ impl<'a> Sleutelhanger<'a> {
         Ok(())
     }
 
+    fn item_args<'b>(i: &'b Item, a: &mut Vec<&'b str>) {
+        if i.is_inet() {
+            if let Some(s) = &i.server {
+                a.extend(["-s", s.as_str()]);
+            }
+            if !i.account.is_empty() {
+                a.extend(["-a", i.account.as_str()]);
+            }
+            if let Some(p) = &i.protocol {
+                a.extend(["-r", p.as_str()]);
+            }
+        } else {
+            a.extend(["-s", i.dienst.as_str(), "-a", i.account.as_str()]);
+        }
+    }
+
+    fn soort_opdracht(i: &Item, wat: &'static str) -> &'static str {
+        match (i.is_inet(), wat) {
+            (true, "find") => "find-internet-password",
+            (true, _) => "delete-internet-password",
+            (false, "find") => "find-generic-password",
+            (false, _) => "delete-generic-password",
+        }
+    }
+
+    /// Bestaat dit item (algemeen of internet)? Vraagt niets.
+    pub fn bestaat_item(&self, i: &Item) -> Result<bool> {
+        let mut a = vec![Self::soort_opdracht(i, "find")];
+        Self::item_args(i, &mut a);
+        Ok(self.uit.draai("security", &self.met_pad(a), None)?.ok())
+    }
+
+    /// Lees het geheim van een item. De Mac kan om het wachtwoord vragen.
+    pub fn lees_item(&self, i: &Item) -> Result<Vec<u8>> {
+        let mut a = vec![Self::soort_opdracht(i, "find")];
+        Self::item_args(i, &mut a);
+        a.push("-g");
+        let r = self.uit.draai("security", &self.met_pad(a), None)?;
+        if !r.ok() {
+            bail!("item niet gelezen (geweigerd of niet gevonden)");
+        }
+        lees_wachtwoord_regel(&r.fout())
+            .or_else(|| lees_wachtwoord_regel(&r.tekst()))
+            .ok_or_else(|| anyhow!("geen wachtwoord in het antwoord van security"))
+    }
+
+    /// Schrijf een item (algemeen of internet), via stdin met het geheim als hex.
+    pub fn schrijf_item(&self, i: &Item, geheim: &[u8], apps: &[&Path]) -> Result<()> {
+        if !i.is_inet() {
+            return self.schrijf(&i.dienst, &i.account, i.label.as_deref(), geheim, apps);
+        }
+        let server = i.server.as_deref().ok_or_else(|| anyhow!("internetwachtwoord zonder server"))?;
+        let mut regel = format!("add-internet-password -a {} -s {}", citeer(&i.account)?, citeer(server)?);
+        if let Some(p) = &i.protocol {
+            regel.push_str(&format!(" -r {}", citeer(p)?));
+        }
+        if let Some(p) = i.poort {
+            regel.push_str(&format!(" -P {p}"));
+        }
+        if let Some(p) = &i.pad {
+            regel.push_str(&format!(" -p {}", citeer(p)?));
+        }
+        if let Some(d) = &i.domein {
+            regel.push_str(&format!(" -d {}", citeer(d)?));
+        }
+        if let Some(l) = &i.label {
+            regel.push_str(&format!(" -l {}", citeer(l)?));
+        }
+        if let Some(d) = &i.soort {
+            regel.push_str(&format!(" -D {}", citeer(d)?));
+        }
+        regel.push_str(&format!(" -X {}", hex(geheim)));
+        for app in apps {
+            regel.push_str(&format!(" -T {}", citeer(&app.to_string_lossy())?));
+        }
+        if let Some(p) = &self.pad {
+            regel.push_str(&format!(" {}", citeer(&p.to_string_lossy())?));
+        }
+        regel.push('\n');
+        let r = self.uit.draai("security", &["-i"], Some(regel.as_bytes()))?;
+        if !r.ok() || r.fout().contains("rror") {
+            bail!("internetwachtwoord niet opgeslagen: {}", r.fout().trim());
+        }
+        Ok(())
+    }
+
+    /// De tegen-opdracht van `schrijf_item`.
+    pub fn verwijder_item_opdracht(&self, i: &Item) -> Vec<String> {
+        let mut a = vec![Self::soort_opdracht(i, "delete")];
+        Self::item_args(i, &mut a);
+        let mut v: Vec<String> = a.into_iter().map(String::from).collect();
+        if let Some(p) = &self.pad {
+            v.push(p.to_string_lossy().into_owned());
+        }
+        v
+    }
+
     /// De tegen-opdracht van `schrijf`, voor `Herstel::bij_terugdraaien`.
     pub fn verwijder_opdracht(&self, dienst: &str, account: &str) -> Vec<String> {
         let mut v = vec!["delete-generic-password".to_string(), "-s".into(), dienst.into(), "-a".into(), account.into()];
@@ -218,6 +361,8 @@ version: 256
 class: "inet"
 attributes:
     "acct"<blob>="iemand"
+    "port"<uint32>=0x000001BB
+    "ptcl"<uint32>="htps"
     "srvr"<blob>="voorbeeld.nl"
 keychain: "/x/login.keychain-db"
 version: 256
@@ -228,10 +373,11 @@ attributes:
     "svce"<blob>="gh:github.com"
 "#;
         let l = lees_lijst(t);
-        assert_eq!(l.len(), 2);
-        assert_eq!(l[0], Item { dienst: "Chrome Safe Storage".into(), account: "Chrome".into(), label: Some("Chrome Safe Storage".into()) });
-        assert_eq!(l[1].account, "x y");
-        assert_eq!(l[1].dienst, "gh:github.com");
+        assert_eq!(l.len(), 3);
+        assert_eq!(l[0], Item { klasse: "genp".into(), dienst: "Chrome Safe Storage".into(), account: "Chrome".into(), label: Some("Chrome Safe Storage".into()), ..Item::default() });
+        assert_eq!((l[1].klasse.as_str(), l[1].server.as_deref(), l[1].protocol.as_deref(), l[1].poort), ("inet", Some("voorbeeld.nl"), Some("htps"), Some(443)));
+        assert_eq!(l[2].account, "x y");
+        assert_eq!(l[2].dienst, "gh:github.com");
     }
 
     #[test]
