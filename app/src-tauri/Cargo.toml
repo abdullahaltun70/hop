@@ -6,7 +6,7 @@ edition.workspace = true
 authors.workspace = true
 
 [[bin]]
-name = "verhuis"
+name = "hop"
 path = "src/main.rs"
 
 # Tauri staat vast op het stel versies dat bij 2.11.5 hoort en waarmee de bouw voor

@@ -227,7 +227,10 @@ pub fn windows_profiel(n: &Netwerk) -> String {
 }
 
 fn tijdelijke_map(naam: &str) -> Result<PathBuf> {
-    let p = std::env::temp_dir().join(format!("hop-b-wifi-{}-{naam}", std::process::id()));
+    // Uniek per aanroep: twee tegelijk (tests, of scan en inpakken) mogen elkaars map niet weggooien.
+    static TELLER: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
+    let n = TELLER.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+    let p = std::env::temp_dir().join(format!("hop-b-wifi-{}-{n}-{naam}", std::process::id()));
     let _ = fs::remove_dir_all(&p);
     fs::create_dir_all(&p)?;
     Ok(p)

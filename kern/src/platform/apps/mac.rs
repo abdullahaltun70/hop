@@ -98,6 +98,11 @@ pub fn lees_app(pad: &Path, uit: &dyn Uitvoerder, werk: &Path) -> Option<MacApp>
     }
     let bestand = pad.file_name()?.to_string_lossy().into_owned();
     let stam = bestand.trim_end_matches(".app").to_string();
+    // Een los verwijderprogramma ("... Uninstaller.app") is geen programma om te verhuizen.
+    let klein = stam.to_lowercase();
+    if klein.contains("uninstall") || klein.starts_with("verwijder") {
+        return None;
+    }
     let naam = plist_tekst(d, "CFBundleDisplayName").or_else(|| plist_tekst(d, "CFBundleName")).unwrap_or(stam);
     let versie = plist_tekst(d, "CFBundleShortVersionString").or_else(|| plist_tekst(d, "CFBundleVersion"));
     let uitvoerbaar = plist_tekst(d, "CFBundleExecutable");

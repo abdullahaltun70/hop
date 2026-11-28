@@ -93,7 +93,7 @@ fn onderdeel(id: String, titel: &str, cask: Option<&str>, os: Os, meta: serde_js
         grootte: 0,
         aantal: None,
         standaard_aan: true,
-        hoort_bij: cask.map(|c| format!("app:{c}")),
+        hoort_bij: cask.map(|c| crate::platform::apps::app_id(Some(c), c)),
         naar_mac: if os == Os::Mac { Dekking::Volledig } else { niet_kruislings() },
         naar_windows: if os == Os::Windows { Dekking::Volledig } else { niet_kruislings() },
         icoon: None,
@@ -125,18 +125,22 @@ impl Verzamelaar for ElectronVerzamelaar {
                         continue;
                     }
                     let app = app_op_naam(naam);
-                    let id = format!("sleutels:{}", app.map(|a| a.cask.to_string()).unwrap_or_else(|| slak(naam)));
+                    // Niet in onze lijst: de catalogus kent de app vaak wel ("logioptionsplus"
+                    // is Logi Options+), zodat de inlog onder de juiste app hangt.
+                    let cat = if app.is_none() { crate::catalogus::zoek_mac(None, &format!("{naam}.app")) } else { None };
+                    let sleutel = app.map(|a| a.cask.to_string()).or_else(|| cat.map(|c| c.sleutel.clone()));
+                    let id = format!("sleutels:{}", crate::platform::apps::app_id(sleutel.as_deref(), naam).trim_start_matches("app:"));
                     if !gezien.insert(id.clone()) {
                         continue;
                     }
-                    let titel = app.map(|a| a.titel).unwrap_or(naam);
+                    let titel = app.map(|a| a.titel).or_else(|| cat.map(|c| c.naam.as_str())).unwrap_or(naam);
                     let proces = app.map(|a| a.mac_proces).unwrap_or(naam);
                     let meta = serde_json::json!({
                         "dienst": i.dienst, "account": i.account, "naam": naam,
                         "mac_app": app.map(|a| a.mac_app.to_string()).unwrap_or_else(|| format!("{naam}.app")),
                         "proces_mac": proces, "proces_win": app.map(|a| a.win_proces).unwrap_or(naam),
                     });
-                    uit.push(onderdeel(id, titel, app.map(|a| a.cask), Os::Mac, meta, proces));
+                    uit.push(onderdeel(id, titel, sleutel.as_deref(), Os::Mac, meta, proces));
                 }
             }
             Os::Windows => {
@@ -155,14 +159,16 @@ impl Verzamelaar for ElectronVerzamelaar {
                         continue;
                     }
                     let app = app_op_map(&m);
-                    let id = format!("sleutels:{}", app.map(|a| a.cask.to_string()).unwrap_or_else(|| slak(&m)));
-                    let titel = app.map(|a| a.titel).unwrap_or(&m);
+                    let cat = if app.is_none() { crate::catalogus::zoek_windows(None, &m) } else { None };
+                    let sleutel = app.map(|a| a.cask.to_string()).or_else(|| cat.map(|c| c.sleutel.clone()));
+                    let id = format!("sleutels:{}", crate::platform::apps::app_id(sleutel.as_deref(), &m).trim_start_matches("app:"));
+                    let titel = app.map(|a| a.titel).or_else(|| cat.map(|c| c.naam.as_str())).unwrap_or(&m);
                     let proces = app.map(|a| a.win_proces).unwrap_or(&m);
                     let meta = serde_json::json!({
                         "map": m, "naam": app.map(|a| a.naam).unwrap_or(&m),
                         "proces_mac": app.map(|a| a.mac_proces).unwrap_or(&m), "proces_win": proces,
                     });
-                    uit.push(onderdeel(id, titel, app.map(|a| a.cask), Os::Windows, meta, proces));
+                    uit.push(onderdeel(id, titel, sleutel.as_deref(), Os::Windows, meta, proces));
                 }
             }
         }

@@ -314,6 +314,14 @@ pub fn scan(verzamelaars: &[Box<dyn Verzamelaar>], omg: &Omgeving, klus: &Klus) 
             )),
         }
     }
+    // Een onderdeel dat hoort bij iets dat er niet is (een sleutel van een CLI zonder
+    // configmap), hangt anders onzichtbaar aan niets: maak het zelfstandig.
+    let ids: std::collections::HashSet<String> = s.onderdelen.iter().map(|o| o.id.clone()).collect();
+    for o in s.onderdelen.iter_mut() {
+        if o.hoort_bij.as_ref().is_some_and(|h| !ids.contains(h)) {
+            o.hoort_bij = None;
+        }
+    }
     klus.meld("scannen", None, None, totaal, totaal);
     s
 }

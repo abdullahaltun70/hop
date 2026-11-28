@@ -232,6 +232,9 @@ export function maakProefKern(params: URLSearchParams): Brug {
         await wacht(360);
       }
       sein("voortgang", { fase: "scannen", onderdeel: null, tekst: null, gedaan: SCAN_STAPPEN.length, totaal: SCAN_STAPPEN.length });
+      // ?echt=<adres>: een echte scan (uitvoer van `cargo run --example scanjson`) tonen.
+      const echt = new URLSearchParams(window.location.search).get("echt");
+      if (echt) return await (await fetch(echt)).json();
       return { apparaat: ditApparaat(), onderdelen: alleOnderdelen() };
     },
 

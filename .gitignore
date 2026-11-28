@@ -5,3 +5,4 @@ dist/
 *.verhuis
 signing/*.key
 .env
+app/public/*.local.json
