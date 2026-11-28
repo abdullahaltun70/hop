@@ -23,8 +23,11 @@ jobs:
       - name: Pakketten
         working-directory: app
         run: npm ci
-      - name: Bouwen
+      - name: Bouwen (met updater-handtekening)
         working-directory: app
+        env:
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
         run: npx tauri build --bundles nsis
       - name: Installatie zoeken
         shell: pwsh
@@ -32,6 +35,8 @@ jobs:
           $exe = Get-ChildItem C:/ct/release/bundle/nsis/*.exe | Select-Object -First 1
           if (-not $exe) { throw "geen installatie gevonden" }
           Copy-Item $exe.FullName Hop-setup.exe
+          if (-not (Test-Path "$($exe.FullName).sig")) { throw "updater-handtekening ontbreekt" }
+          Copy-Item "$($exe.FullName).sig" Hop-setup.exe.sig
           (Get-FileHash Hop-setup.exe -Algorithm SHA256).Hash
           (Get-Item Hop-setup.exe).Length
       - name: Rooktest (installeren, starten, afsluiten)
@@ -49,5 +54,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: hop-windows
-          path: Hop-setup.exe
+          path: |
+            Hop-setup.exe
+            Hop-setup.exe.sig
           retention-days: 14

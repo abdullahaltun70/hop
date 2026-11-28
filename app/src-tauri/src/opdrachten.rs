@@ -396,3 +396,75 @@ pub async fn annuleer() -> Antwoord<()> {
 pub async fn open(adres: String) -> Antwoord<()> {
     op_achtergrond(move || werk::open_adres(&adres, &Echt).map_err(fout)).await
 }
+
+// ── Versie en zelf bijwerken ──
+
+#[derive(Serialize)]
+pub struct VersieInfo {
+    pub versie: String,
+}
+
+#[derive(Serialize)]
+pub struct UpdateInfo {
+    pub versie: String,
+    pub datum: Option<String>,
+    /// Wat er nieuw is, uit de notities in latest.json (een json-lijst van `Tekst`).
+    pub punten: Vec<Tekst>,
+}
+
+fn wachtende_update() -> &'static Mutex<Option<tauri_plugin_updater::Update>> {
+    static U: OnceLock<Mutex<Option<tauri_plugin_updater::Update>>> = OnceLock::new();
+    U.get_or_init(|| Mutex::new(None))
+}
+
+#[tauri::command]
+pub async fn versie_info(app: AppHandle) -> Antwoord<VersieInfo> {
+    Ok(VersieInfo { versie: app.package_info().version.to_string() })
+}
+
+/// Kijkt op hop.aaltun.nl of er een nieuwere versie is. `None` als dit de nieuwste is
+/// of als er geen internet is (dat is geen fout voor de gebruiker).
+#[tauri::command]
+pub async fn zoek_update(app: AppHandle) -> Antwoord<Option<UpdateInfo>> {
+    use tauri_plugin_updater::UpdaterExt;
+    let Ok(updater) = app.updater() else { return Ok(None) };
+    let Ok(Some(u)) = updater.check().await else { return Ok(None) };
+    let punten: Vec<Tekst> = u
+        .body
+        .as_deref()
+        .and_then(|b| serde_json::from_str(b).ok())
+        .unwrap_or_else(|| u.body.clone().map(|b| vec![Tekst::new(b.clone(), b)]).unwrap_or_default());
+    let info = UpdateInfo {
+        versie: u.version.clone(),
+        datum: u.date.map(|d| d.date().to_string()),
+        punten,
+    };
+    *wachtende_update().lock().unwrap() = Some(u);
+    Ok(Some(info))
+}
+
+/// Downloadt en installeert de gevonden versie (handtekening wordt gecontroleerd met
+/// de publieke sleutel in tauri.conf.json) en start Hop daarna opnieuw.
+#[tauri::command]
+pub async fn installeer_update(app: AppHandle) -> Antwoord<()> {
+    let u = wachtende_update().lock().unwrap().take().ok_or_else(|| {
+        Tekst::new("Er staat geen nieuwe versie klaar.", "No new version is ready.")
+    })?;
+    let a = app.clone();
+    let mut gedaan: u64 = 0;
+    u.download_and_install(
+        move |stuk, totaal| {
+            gedaan += stuk as u64;
+            let _ = a.emit("update_voortgang", serde_json::json!({ "gedaan": gedaan, "totaal": totaal.unwrap_or(0) }));
+        },
+        || {},
+    )
+    .await
+    .map_err(|e| {
+        Tekst::new(
+            format!("Bijwerken lukte niet: {e}. Download de nieuwe versie op hop.aaltun.nl."),
+            format!("Updating failed: {e}. Download the new version at hop.aaltun.nl."),
+        )
+    })?;
+    app.restart();
+}

@@ -115,6 +115,7 @@ pub(crate) fn meet(map: &Path, filter: &dyn Fn(&Path, &Metadata) -> bool) -> (u6
 }
 
 /// Een id-deel dat alleen [a-z0-9._-] bevat.
+#[allow(dead_code)]
 pub(crate) fn slak(s: &str) -> String {
     let mut uit = String::new();
     for c in s.to_lowercase().chars() {

@@ -13,6 +13,10 @@ IDENTITY=$(security find-identity -v -p codesigning "$KEYCHAIN" | grep "Develope
 APPLE_PASSWORD=$(security find-generic-password -s velo-notarize -w "$KEYCHAIN")
 APPLE_ID=$(security find-generic-password -s velo-notarize "$KEYCHAIN" | sed -n 's/.*"acct"<blob>="\(.*\)"/\1/p')
 export APPLE_SIGNING_IDENTITY="$IDENTITY" APPLE_ID APPLE_PASSWORD APPLE_TEAM_ID="ZF2TQF5Y2P"
+# Updater: het pakket voor zelf bijwerken wordt ondertekend met de sleutel van Hop.
+TAURI_SIGNING_PRIVATE_KEY=$(security find-generic-password -s hop-updater-key -w "$KEYCHAIN")
+TAURI_SIGNING_PRIVATE_KEY_PASSWORD=$(security find-generic-password -s hop-updater-password -w "$KEYCHAIN")
+export TAURI_SIGNING_PRIVATE_KEY TAURI_SIGNING_PRIVATE_KEY_PASSWORD
 VERSIE=$(python3 -c "import json;print(json.load(open('app/src-tauri/tauri.conf.json'))['version'])")
 echo "▸ Hop $VERSIE bouwen, ondertekenen met: $IDENTITY"
 
@@ -29,6 +33,8 @@ spctl -a -t open --context context:primary-signature -v "$DMG"
 spctl -a -t exec -v "$BUNDEL/macos/Hop.app"
 mkdir -p build
 cp "$DMG" "build/Hop-$VERSIE.dmg"
+cp "$BUNDEL/macos/Hop.app.tar.gz" "build/Hop-$VERSIE.app.tar.gz"
+cp "$BUNDEL/macos/Hop.app.tar.gz.sig" "build/Hop-$VERSIE.app.tar.gz.sig"
 shasum -a 256 "build/Hop-$VERSIE.dmg"
 lipo -archs "$BUNDEL/macos/Hop.app/Contents/MacOS/hop"
 echo "Klaar: build/Hop-$VERSIE.dmg"

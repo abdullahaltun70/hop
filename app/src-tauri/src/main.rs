@@ -16,6 +16,8 @@ fn main() {
             }
         }))
         .plugin(tauri_plugin_dialog::init())
+        .plugin(tauri_plugin_updater::Builder::new().build())
+        .plugin(tauri_plugin_process::init())
         .setup(|_app| {
             // Nieuwste app-catalogus van de site op de achtergrond; zonder internet
             // blijft de ingebakken versie staan.
@@ -48,6 +50,9 @@ fn main() {
             opdrachten::bewaar_verslag,
             opdrachten::annuleer,
             opdrachten::open,
+            opdrachten::versie_info,
+            opdrachten::zoek_update,
+            opdrachten::installeer_update,
         ])
         .run(tauri::generate_context!())
         .expect("Hop kon niet starten");

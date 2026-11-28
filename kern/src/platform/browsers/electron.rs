@@ -12,7 +12,7 @@ use super::chromium::BROWSERS;
 use super::dpapi_win::{sleutel_in_local_state, sleutel_uit_local_state};
 use super::generiek::sleutelhanger_pad;
 use super::sleutelhanger_mac::Sleutelhanger;
-use super::{bron_os, meta_str, onder, os_str, slak, t, Diensten};
+use super::{bron_os, meta_str, onder, os_str, t, Diensten};
 use crate::bundel::onderdeel_map;
 use crate::herstel::Herstel;
 use crate::model::{Dekking, Onderdeel, OnderdeelInhoud, Os, Soort, Status, Toestemming, Uitkomst};

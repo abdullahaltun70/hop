@@ -1,7 +1,7 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
   "productName": "Hop",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "identifier": "nl.aaltun.hop",
   "build": {
     "beforeDevCommand": "npm run dev",
@@ -73,6 +73,18 @@
           "Dutch",
           "English"
         ]
+      }
+    },
+    "createUpdaterArtifacts": true
+  },
+  "plugins": {
+    "updater": {
+      "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IEY5Qzk2RDlCOEEyM0QxMTQKUldRVTBTT0ttMjNKK2ZPeHhtYnZlbHQ5WllCL203aTh4dmlCS1N2T1g2QnJPVTVBaEMzQ0VyUlcK",
+      "endpoints": [
+        "https://hop.aaltun.nl/latest.json"
+      ],
+      "windows": {
+        "installMode": "passive"
       }
     }
   }

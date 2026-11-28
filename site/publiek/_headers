@@ -14,3 +14,9 @@
 /download/*
   Cache-Control: no-cache
   Content-Disposition: attachment
+
+/latest.json
+  Cache-Control: no-cache
+
+/wijzigingen.json
+  Cache-Control: no-cache
