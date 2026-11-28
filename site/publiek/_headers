@@ -10,3 +10,7 @@
 
 /versie.json
   Cache-Control: no-cache
+
+/download/*
+  Cache-Control: no-cache
+  Content-Disposition: attachment

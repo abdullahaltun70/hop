@@ -7,3 +7,4 @@ signing/*.key
 .env
 app/public/*.local.json
 build/
+site/publiek/download/
