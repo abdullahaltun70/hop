@@ -79,15 +79,6 @@ pub fn kies_variant(json: &Value, os_versie: &str, arch: &str) -> std::result::R
         }
     }
     let naam = v.get("name").and_then(|n| n.get(0)).and_then(|n| n.as_str()).unwrap_or("").to_string();
-    if let Some(lijst) = json.get("supported_platforms").and_then(|s| s.as_array()) {
-        let ok = lijst.is_empty() || lijst.iter().any(|p| p.as_str() == Some(&sleutel));
-        if !ok {
-            return Err(t(
-                "Deze app is er niet voor deze versie van macOS of deze Mac.",
-                "This app is not available for this macOS version or this Mac.",
-            ));
-        }
-    }
     let mut rosetta = false;
     if let Some(dep) = v.get("depends_on") {
         if let Some(min) = dep.pointer("/macos/>=").and_then(|m| m.get(0)).and_then(|m| m.as_str()) {
@@ -111,6 +102,15 @@ pub fn kies_variant(json: &Value, os_versie: &str, arch: &str) -> std::result::R
                     ));
                 }
             }
+        }
+    }
+    if let Some(lijst) = json.get("supported_platforms").and_then(|s| s.as_array()) {
+        let ok = lijst.is_empty() || lijst.iter().any(|p| p.as_str() == Some(&sleutel));
+        if !ok {
+            return Err(t(
+                "Deze app is er niet voor deze versie van macOS of deze Mac.",
+                "This app is not available for this macOS version or this Mac.",
+            ));
         }
     }
     let url = v.get("url").and_then(|u| u.as_str()).unwrap_or("").to_string();

@@ -1,0 +1,173 @@
+{
+ "token": "itsycal",
+ "full_token": "itsycal",
+ "old_tokens": [],
+ "tap": "homebrew/cask",
+ "name": [
+  "Itsycal"
+ ],
+ "desc": "Menu bar calendar",
+ "homepage": "https://www.mowglii.com/itsycal/",
+ "url": "https://itsycal.s3.amazonaws.com/Itsycal-0.29.0.zip",
+ "url_specs": {},
+ "version": "0.29.0",
+ "autobump": true,
+ "no_autobump_message": null,
+ "skip_livecheck": false,
+ "installed": null,
+ "installed_time": null,
+ "bundle_version": null,
+ "bundle_short_version": null,
+ "pinned": false,
+ "pinned_version": null,
+ "outdated": false,
+ "sha256": "612f2300340a48b6ea959982a754b5596aa78138485717b1a94bec6df7b9d8b0",
+ "artifacts": [
+  {
+   "uninstall": [
+    {
+     "quit": "com.mowglii.ItsycalApp"
+    }
+   ]
+  },
+  {
+   "app": [
+    "Itsycal.app"
+   ],
+   "target": "/Applications/Itsycal.app"
+  },
+  {
+   "zap": [
+    {
+     "trash": [
+      "~/Library/Application Support/com.mowglii.ItsycalApp",
+      "~/Library/HTTPStorages/com.mowglii.ItsycalApp",
+      "~/Library/Preferences/com.mowglii.ItsycalApp.plist"
+     ]
+    }
+   ]
+  }
+ ],
+ "caveats_rosetta": null,
+ "depends_on": {
+  "macos": {}
+ },
+ "conflicts_with": null,
+ "container": null,
+ "rename": [],
+ "auto_updates": true,
+ "deprecated": false,
+ "deprecation_date": null,
+ "deprecation_reason": null,
+ "deprecation_replacement_formula": null,
+ "deprecation_replacement_cask": null,
+ "deprecate_args": null,
+ "disabled": false,
+ "disable_date": null,
+ "disable_reason": null,
+ "disable_replacement_formula": null,
+ "disable_replacement_cask": null,
+ "disable_args": null,
+ "languages": [],
+ "ruby_source_path": "Casks/i/itsycal.rb",
+ "variations": {
+  "tahoe": {
+   "url": "https://itsycal.s3.amazonaws.com/Itsycal-0.15.15.zip",
+   "version": "0.15.15",
+   "skip_livecheck": true,
+   "sha256": "35116fb8a6afe79ca6177554774be9a4c961f1bf47371c7a8f0f39a8b0c7d331"
+  },
+  "arm64_tahoe": {
+   "url": "https://itsycal.s3.amazonaws.com/Itsycal-0.15.15.zip",
+   "version": "0.15.15",
+   "skip_livecheck": true,
+   "sha256": "35116fb8a6afe79ca6177554774be9a4c961f1bf47371c7a8f0f39a8b0c7d331"
+  },
+  "sequoia": {
+   "url": "https://itsycal.s3.amazonaws.com/Itsycal-0.15.15.zip",
+   "version": "0.15.15",
+   "skip_livecheck": true,
+   "sha256": "35116fb8a6afe79ca6177554774be9a4c961f1bf47371c7a8f0f39a8b0c7d331"
+  },
+  "arm64_sequoia": {
+   "url": "https://itsycal.s3.amazonaws.com/Itsycal-0.15.15.zip",
+   "version": "0.15.15",
+   "skip_livecheck": true,
+   "sha256": "35116fb8a6afe79ca6177554774be9a4c961f1bf47371c7a8f0f39a8b0c7d331"
+  },
+  "sonoma": {
+   "url": "https://itsycal.s3.amazonaws.com/Itsycal-0.15.15.zip",
+   "version": "0.15.15",
+   "skip_livecheck": true,
+   "sha256": "35116fb8a6afe79ca6177554774be9a4c961f1bf47371c7a8f0f39a8b0c7d331"
+  },
+  "arm64_sonoma": {
+   "url": "https://itsycal.s3.amazonaws.com/Itsycal-0.15.15.zip",
+   "version": "0.15.15",
+   "skip_livecheck": true,
+   "sha256": "35116fb8a6afe79ca6177554774be9a4c961f1bf47371c7a8f0f39a8b0c7d331"
+  },
+  "ventura": {
+   "url": "https://itsycal.s3.amazonaws.com/Itsycal-0.15.15.zip",
+   "version": "0.15.15",
+   "skip_livecheck": true,
+   "sha256": "35116fb8a6afe79ca6177554774be9a4c961f1bf47371c7a8f0f39a8b0c7d331"
+  },
+  "arm64_ventura": {
+   "url": "https://itsycal.s3.amazonaws.com/Itsycal-0.15.15.zip",
+   "version": "0.15.15",
+   "skip_livecheck": true,
+   "sha256": "35116fb8a6afe79ca6177554774be9a4c961f1bf47371c7a8f0f39a8b0c7d331"
+  },
+  "monterey": {
+   "url": "https://itsycal.s3.amazonaws.com/Itsycal-0.15.15.zip",
+   "version": "0.15.15",
+   "skip_livecheck": true,
+   "sha256": "35116fb8a6afe79ca6177554774be9a4c961f1bf47371c7a8f0f39a8b0c7d331"
+  },
+  "arm64_monterey": {
+   "url": "https://itsycal.s3.amazonaws.com/Itsycal-0.15.15.zip",
+   "version": "0.15.15",
+   "skip_livecheck": true,
+   "sha256": "35116fb8a6afe79ca6177554774be9a4c961f1bf47371c7a8f0f39a8b0c7d331"
+  },
+  "big_sur": {
+   "url": "https://itsycal.s3.amazonaws.com/Itsycal-0.15.15.zip",
+   "version": "0.15.15",
+   "skip_livecheck": true,
+   "sha256": "35116fb8a6afe79ca6177554774be9a4c961f1bf47371c7a8f0f39a8b0c7d331"
+  },
+  "arm64_big_sur": {
+   "url": "https://itsycal.s3.amazonaws.com/Itsycal-0.15.15.zip",
+   "version": "0.15.15",
+   "skip_livecheck": true,
+   "sha256": "35116fb8a6afe79ca6177554774be9a4c961f1bf47371c7a8f0f39a8b0c7d331"
+  },
+  "x86_64_linux": {
+   "url": "https://itsycal.s3.amazonaws.com/Itsycal-.zip",
+   "version": null,
+   "sha256": null
+  },
+  "arm64_linux": {
+   "url": "https://itsycal.s3.amazonaws.com/Itsycal-.zip",
+   "version": null,
+   "sha256": null
+  }
+ },
+ "supported_platforms": [
+  "golden_gate",
+  "arm64_golden_gate",
+  "tahoe",
+  "arm64_tahoe",
+  "sequoia",
+  "arm64_sequoia",
+  "sonoma",
+  "arm64_sonoma",
+  "ventura",
+  "arm64_ventura",
+  "monterey",
+  "arm64_monterey",
+  "big_sur",
+  "arm64_big_sur"
+ ]
+}

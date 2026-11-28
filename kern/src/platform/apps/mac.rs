@@ -73,7 +73,16 @@ fn is_app(p: &Path) -> bool {
 }
 
 fn plist_tekst(d: &plist::Dictionary, k: &str) -> Option<String> {
-    d.get(k).and_then(|v| v.as_string()).map(|s| s.trim().to_string()).filter(|s| !s.is_empty())
+    d.get(k).and_then(|v| v.as_string()).map(zonder_richtingstekens).filter(|s| !s.is_empty())
+}
+
+/// Onzichtbare richtingstekens weg ("\u{200e}WhatsApp" -> "WhatsApp").
+fn zonder_richtingstekens(s: &str) -> String {
+    s.chars()
+        .filter(|c| !matches!(c, '\u{200e}' | '\u{200f}' | '\u{202a}'..='\u{202e}' | '\u{2066}'..='\u{2069}' | '\u{feff}'))
+        .collect::<String>()
+        .trim()
+        .to_string()
 }
 
 /// Lees een app-bundel. None als het geen bruikbare app is of hij overgeslagen wordt.
@@ -281,6 +290,18 @@ pub fn app_onderdeel(a: &MacApp, d: &Diensten) -> Onderdeel {
         meta.mac_apps = vec![a.bestand.clone()];
     }
     meta.bundel_mee = !a.app_store && meta.cask.is_none();
+    let mut grootte = a.grootte;
+    if meta.bundel_mee && grootte == 0 {
+        // Spotlight wist het niet: zelf tellen.
+        grootte = walkdir::WalkDir::new(&a.pad)
+            .follow_links(false)
+            .into_iter()
+            .flatten()
+            .filter_map(|e| e.metadata().ok())
+            .filter(|m| m.is_file())
+            .map(|m| m.len())
+            .sum();
+    }
     let id = app_id(meta.sleutel.as_deref(), &a.bundel_id);
     let (naar_mac, uitleg) = if a.app_store {
         if meta.mas.is_some() {
@@ -309,7 +330,7 @@ pub fn app_onderdeel(a: &MacApp, d: &Diensten) -> Onderdeel {
         soort: Soort::Apps,
         naam: t(&a.naam, &a.naam),
         uitleg: Some(uitleg),
-        grootte: if meta.bundel_mee { a.grootte } else { 0 },
+        grootte: if meta.bundel_mee { grootte } else { 0 },
         aantal: None,
         standaard_aan: true,
         hoort_bij: None,
