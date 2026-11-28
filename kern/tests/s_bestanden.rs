@@ -80,6 +80,8 @@ fn documenten_mac_naar_mac_zonder_cloudbestanden() {
     assert!(!h.thuis.join("Documents/werk").exists());
 }
 
+// Namen met ":" of "CON" kunnen op Windows niet eens bestaan; de bron is hier een Mac.
+#[cfg(unix)]
 #[test]
 fn films_naar_videos_met_veilige_namen() {
     let t = tempfile::tempdir().unwrap();
