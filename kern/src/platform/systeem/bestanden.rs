@@ -110,7 +110,64 @@ pub struct Telling {
 }
 
 /// Tel een map zonder iets te openen. Cloudmappen worden niet ingelopen.
+/// De submappen van het eerste niveau worden over meerdere draden verdeeld:
+/// één grote map (180 GB, een miljoen bestanden) kostte anders 25 seconden.
 pub fn tel(map: &Path, wolk: &dyn Wolk, zonder_fotobib: bool) -> Telling {
+    let Ok(rd) = std::fs::read_dir(map) else { return Telling::default() };
+    let mut t = Telling::default();
+    let mut submappen = vec![];
+    for e in rd.flatten() {
+        let p = e.path();
+        let Ok(m) = p.symlink_metadata() else { continue };
+        let rel = p.strip_prefix(map).unwrap_or(&p).to_path_buf();
+        if wolk.alleen_in_wolk(&p, &m) {
+            t.wolk += 1;
+            continue;
+        }
+        if m.is_dir() {
+            if zonder_fotobib && is_fotobib(&rel) {
+                continue;
+            }
+            submappen.push(p);
+        } else if m.is_file() && !is_ruis(&rel) {
+            t.bytes += m.len();
+            t.bestanden += 1;
+        }
+    }
+    if submappen.is_empty() {
+        return t;
+    }
+    let draden = std::thread::available_parallelism().map(|n| n.get()).unwrap_or(4).clamp(2, 12);
+    let volgende = std::sync::atomic::AtomicUsize::new(0);
+    let delen: Vec<Telling> = std::thread::scope(|s| {
+        let h: Vec<_> = (0..draden.min(submappen.len()))
+            .map(|_| {
+                s.spawn(|| {
+                    let mut d = Telling::default();
+                    loop {
+                        let i = volgende.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+                        let Some(sub) = submappen.get(i) else { break };
+                        let x = tel_reeks(sub, wolk);
+                        d.bytes += x.bytes;
+                        d.bestanden += x.bestanden;
+                        d.wolk += x.wolk;
+                    }
+                    d
+                })
+            })
+            .collect();
+        h.into_iter().map(|x| x.join().unwrap_or_default()).collect()
+    });
+    for d in delen {
+        t.bytes += d.bytes;
+        t.bestanden += d.bestanden;
+        t.wolk += d.wolk;
+    }
+    t
+}
+
+/// Tel één submap, als geheel (inclusief de map zelf niet).
+fn tel_reeks(map: &Path, wolk: &dyn Wolk) -> Telling {
     let mut t = Telling::default();
     let mut it = walkdir::WalkDir::new(map).follow_links(false).min_depth(1).into_iter();
     while let Some(e) = it.next() {
@@ -122,10 +179,6 @@ pub fn tel(map: &Path, wolk: &dyn Wolk, zonder_fotobib: bool) -> Telling {
                 it.skip_current_dir();
             }
             t.wolk += 1;
-            continue;
-        }
-        if zonder_fotobib && is_fotobib(rel) {
-            it.skip_current_dir();
             continue;
         }
         if m.is_file() && !is_ruis(rel) {

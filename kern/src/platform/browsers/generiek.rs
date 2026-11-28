@@ -59,6 +59,9 @@ pub struct SleutelsVerzamelaar {
     pub d: Diensten,
 }
 
+/// Boven dit aantal wachtwoordvragen staat de sleutelhanger standaard uit.
+const VEEL_VRAGEN: u32 = 5;
+
 impl Verzamelaar for SleutelsVerzamelaar {
     fn naam(&self) -> &'static str {
         "sleutels"
@@ -80,13 +83,22 @@ impl Verzamelaar for SleutelsVerzamelaar {
                     id: "sleutels:sleutelhanger".into(),
                     soort: Soort::Sleutels,
                     naam: t("Sleutelhanger", "Keychain"),
-                    uitleg: Some(t(
-                        &format!("{n} opgeslagen inloggegevens van programma's. Je Mac vraagt per item je wachtwoord."),
-                        &format!("{n} saved sign-ins of apps. Your Mac asks for your password for each one."),
-                    )),
+                    // Meer dan een handvol vragen is voor de meeste mensen te veel: dan
+                    // staat het uit, en zegt de uitleg waarom.
+                    uitleg: Some(if n <= VEEL_VRAGEN {
+                        t(
+                            &format!("{n} opgeslagen inloggegevens van programma's. Je Mac vraagt per item je wachtwoord."),
+                            &format!("{n} saved sign-ins of apps. Your Mac asks for your password for each one."),
+                        )
+                    } else {
+                        t(
+                            &format!("{n} opgeslagen inloggegevens van programma's. Staat uit: je Mac zou {n} keer je wachtwoord vragen."),
+                            &format!("{n} saved sign-ins of apps. Off by default: your Mac would ask for your password {n} times."),
+                        )
+                    }),
                     grootte: 0,
                     aantal: Some(n as u64),
-                    standaard_aan: true,
+                    standaard_aan: n <= VEEL_VRAGEN,
                     hoort_bij: None,
                     naar_mac: Dekking::Volledig,
                     naar_windows: Dekking::Niet(t(
