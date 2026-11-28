@@ -49,12 +49,12 @@ Chrome en Firefox sturen het cookie mee naar 127.0.0.1, en geen `mislukt` in het
 Na terugdraaien: niets niet gelukt, de bestanden weg, ssh, git, VS Code, systeem, Firefox-profielen en
 KeePassXC zoals voor het neerzetten, en Chrome stuurt het cookie niet meer.
 
-| Paar | Route | Run 2 (46151265339) |
+| Paar | Route | Run 4 (46152428252), eindstand |
 |---|---|---|
-| Mac naar Mac | internet | 17 van 17 en 14 van 14 controles goed. 18 gelukt, 1 deels (tekstvervanging: zelf het bestand in de lijst slepen, zo ontworpen), 1 overgeslagen (Firefox stond er al). |
-| Windows naar Windows | internet | 17 van 17 en 14 van 14. 17 gelukt, 1 overgeslagen (Firefox). |
-| Mac naar Windows | bestand | 17 van 17 en 14 van 14. 11 gelukt, 9 overgeslagen (Mac-instellingen zonder Windows-tegenhanger: Dock, hoeken, toetsenbord, regio, Finder, schermafbeeldingen, tekstvervanging, inlogonderdelen; Firefox stond er al). |
-| Windows naar Mac | bestand | 17 van 17 en 14 van 14. 14 gelukt, 4 overgeslagen (taakbalk, Verkenner, inlogonderdelen; Firefox). |
+| Mac naar Mac | internet | 17 van 17 en 15 van 15 controles goed. 18 gelukt, 1 deels (tekstvervanging: zelf het bestand in de lijst slepen, zo ontworpen), 1 overgeslagen (Firefox stond er al). |
+| Windows naar Windows | internet | 17 van 17 en 15 van 15. 17 gelukt, 1 overgeslagen (Firefox). |
+| Mac naar Windows | bestand | 17 van 17 en 15 van 15. 11 gelukt, 9 overgeslagen (Mac-instellingen zonder Windows-tegenhanger: Dock, hoeken, toetsenbord, regio, Finder, schermafbeeldingen, tekstvervanging, inlogonderdelen; Firefox stond er al). |
+| Windows naar Mac | bestand | 17 van 17 en 15 van 15. 14 gelukt, 4 overgeslagen (taakbalk, Verkenner, inlogonderdelen; Firefox). |
 
 ## Gevonden en gerepareerd
 
@@ -67,6 +67,16 @@ KeePassXC zoals voor het neerzetten, en Chrome stuurt het cookie niet meer.
 
 Tests: `kern/tests/e_naden.rs` (1, 2, 3) en `kern/tests/a_kruis.rs` (4). `cargo test -p verhuis-kern`,
 de Windows-check en clippy blijven groen.
+
+Ook gevonden, in de proef zelf (geen fout van Hop): `firefox.exe` op Windows keert meteen terug; de proef
+wacht nu met `--wait-for-browser` (`dd15aef`).
+
+## Open
+
+- Terugdraaien terwijl Firefox of Chrome nog open staat: een browser die daarna afsluit, schrijft zijn
+  bestanden opnieuw (gezien in run 3, door de proef veroorzaakt). Hop vraagt bij terugdraaien niet om
+  browsers te sluiten zoals bij neerzetten (`sluit_eerst`). Niet gerepareerd: buiten deze proef, voor stroom K/U.
+- `E2E_MAG_MISLUKKEN` en `E2E_ZACHT` zijn leeg: niets hoeft verklaard te worden.
 
 ## Eerlijk: wat deze proef niet laat zien
 
@@ -90,4 +100,4 @@ de Windows-check en clippy blijven groen.
 | 46150336595 | `10edd68` | Bronnen groen; Windows naar Windows groen; de andere drie rood door fout 1 (Mac-doelen) en 2 (Mac-bron). Al het andere kwam over en terugdraaien werkte. |
 | 46151265339 | `e222af4` | Alle zes jobs groen. Fout 3 en 4 gezien in het log van het terugdraaien op Windows (de controle keek toen nog niet naar KeePassXC). |
 | 46151908765 | `e7dde75` | Fout 3 en 4 opgelost: `winget uninstall` geeft code 0 en KeePassXC is na terugdraaien weg op beide Windows-doelen. Vijf jobs groen; Mac naar Windows rood op `profiles.ini` van Firefox die na terugdraaien weer bestond. Oorzaak in de proef zelf: `firefox.exe` op Windows is een starter die meteen terugkeert, de browser sloot pas na het terugdraaien af en schreef het bestand opnieuw (in run 2 viel de timing goed uit). Proef wacht nu met `--wait-for-browser` en tot er geen `firefox.exe` meer draait. |
-| (volgt) | | |
+| 46152428252 | `dd15aef` | **Alle zes jobs groen.** Per paar 17 van 17 controles na het neerzetten en 15 van 15 na terugdraaien, 0 mislukt in het verslag, 0 regels niet teruggedraaid, geen opdracht over de tijdgrens. |
