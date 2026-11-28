@@ -41,14 +41,19 @@ Id's: `app:<catalogussleutel>`, zonder treffer `app:<bundel-id in kleine letters
 - Controles: `cargo test -p verhuis-kern` groen, Windows-check groen, clippy zonder waarschuwingen
   in mijn bestanden, streepjescontrole 0.
 
-## Windows op de runner (groen, run 46145276833)
+## Windows op de runner (groen, run 46145866927)
 
 - `a-windows.yml` draait bij push op `s/a` (alleen bij wijzigingen in `kern/`) en met de hand.
 - `a_mac`, `a_kruis`, `a_cask` slagen ook op Windows.
-- `a_windows.rs`: echte inventaris (48 onderdelen, 39 apps met winget-id, 8,8 s) en een echte
-  `winget install jqlang.jq` via onze hersteller, daarna ongedaan gemaakt (pakket weer weg).
+- `a_windows.rs`: echte inventaris, 44 programma's waarvan 37 met winget-id, in 3,8 s (was 12 s:
+  register, `winget list` en `winget export` lopen nu tegelijk). Namen en id's zonder versie,
+  geen onderhoudsdiensten, frameworks of App Installer. Echte `winget install jqlang.jq` via onze
+  hersteller, daarna ongedaan gemaakt.
+- De code -1978335212 (0x8A150014) na ongedaan maken komt van de controle `winget list` daarna:
+  "geen geïnstalleerd pakket gevonden", dus het verwijderen werkte. Geen fout.
 - Gevonden en hersteld: de voortgangsdraaier van winget laat een regel met alleen spaties achter
-  die als streepjesregel telde, waardoor niets herkend werd.
+  die als streepjesregel telde, waardoor niets herkend werd (de run van de dirigent, 46144902007,
+  draaide nog op de code van daarvoor).
 
 ## Oude apparaten
 
