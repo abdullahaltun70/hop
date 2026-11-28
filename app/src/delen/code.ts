@@ -104,7 +104,13 @@ export function cijferinvoer(opties: { begin?: string; fout?: boolean; bijWijzig
 
 /** Zet een internetcode in de vorm XXXXX-XXXXX-XXXXX-XXXXX. */
 export function vormInternetcode(ruw: string): string {
-  const schoon = ruw.toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 20);
+  // Crockford-base32 kent geen O, I of L: wie die typt bedoelt 0 of 1.
+  const schoon = ruw
+    .toUpperCase()
+    .replace(/[^A-Z0-9]/g, "")
+    .replace(/O/g, "0")
+    .replace(/[IL]/g, "1")
+    .slice(0, 20);
   return schoon.match(/.{1,5}/g)?.join("-") ?? "";
 }
 

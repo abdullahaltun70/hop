@@ -1,6 +1,6 @@
 [package]
 name = "verhuis-app"
-description = "Verhuis: alles van je oude computer naar je nieuwe"
+description = "Hop: alles van je oude computer naar je nieuwe"
 version.workspace = true
 edition.workspace = true
 authors.workspace = true

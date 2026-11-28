@@ -2,7 +2,7 @@
 import { createRequire } from "node:module";
 import { mkdirSync } from "node:fs";
 const require = createRequire(import.meta.url);
-const { chromium } = require("/Users/prive/.npm/_npx/9833c18b2d85bc59/node_modules/playwright");
+const { chromium } = require(process.env.HOP_PLAYWRIGHT ?? "playwright");
 
 const uit = new URL("../proefbeeld/", import.meta.url).pathname;
 mkdirSync(uit, { recursive: true });

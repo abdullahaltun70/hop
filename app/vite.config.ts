@@ -1,6 +1,6 @@
 import { defineConfig } from "vite";
 
-// Het scherm van Verhuis. De proefserver draait op een vaste poort, zodat
+// Het scherm van Hop. De proefserver draait op een vaste poort, zodat
 // Tauri en de schermfoto's hem altijd op dezelfde plek vinden.
 export default defineConfig({
   clearScreen: false,

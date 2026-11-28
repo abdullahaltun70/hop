@@ -2,18 +2,14 @@
    Het beeld komt uit een verhuisdag: karton, plakband, en het groen van een
    kamer waar al een plant staat. Geel is de plakband: de ene knop die telt. */
 
-/* Cijfers zonder streepnul: Atkinson zet een streep door de nul ("6Ø"), en dat lezen
-   gewone mensen als een vreemd teken. Alleen de cijfers komen uit de systeemletter. */
+/* Cijfers komen uit de koppenletter (Aleo): een gewone nul, zonder streep, en alle cijfers
+   even breed. Atkinson heeft alleen een nul met een streep, en die leest als een Ø. */
 @font-face {
   font-family: "Hop Cijfers";
-  src: local("Segoe UI"), local("HelveticaNeue"), local("Helvetica Neue"), local("Arial");
-  font-weight: 100 500;
-  unicode-range: U+0030-0039;
-}
-@font-face {
-  font-family: "Hop Cijfers";
-  src: local("Segoe UI Semibold"), local("HelveticaNeue-Bold"), local("Helvetica Neue Bold"), local("Arial Bold");
-  font-weight: 501 900;
+  font-style: normal;
+  font-display: block;
+  font-weight: 100 900;
+  src: url("../../node_modules/@fontsource-variable/aleo/files/aleo-latin-wght-normal.woff2") format("woff2-variations");
   unicode-range: U+0030-0039;
 }
 
@@ -230,6 +226,14 @@ svg {
 
 .cijfers {
   font-variant-numeric: tabular-nums;
+  font-kerning: none;
+}
+
+/* Eén cijfer in een vak van vaste breedte (zie vasteCijfers in ui.ts). */
+.vc {
+  display: inline-block;
+  width: 0.62em;
+  text-align: center;
 }
 
 :focus-visible {

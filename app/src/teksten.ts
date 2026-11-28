@@ -9,7 +9,7 @@ export const teksten = {
   stop: ["Stop", "Stop"],
   ga_door: ["Ga door", "Keep going"],
   sluit: ["Sluit", "Close"],
-  sluit_verhuis: ["Sluit Hop", "Close Hop"],
+  sluit_app: ["Sluit Hop", "Close Hop"],
   opnieuw: ["Probeer opnieuw", "Try again"],
   naar_begin: ["Terug naar het begin", "Back to the start"],
   fout_kop: ["Er ging iets mis", "Something went wrong"],
@@ -379,7 +379,7 @@ export const teksten = {
     "De code heeft 20 tekens. Kijk nog eens op je oude apparaat.",
     "The code has 20 characters. Check your old device again.",
   ],
-  obestand_kop: ["Open je Hop-bestand", "Open your Hop file"],
+  obestand_kop: ["Open je verhuisbestand", "Open your move file"],
   obestand_kies: ["Kies het bestand", "Choose the file"],
   obestand_kies_anders: ["Kies een ander bestand", "Choose another file"],
   obestand_uitleg: [

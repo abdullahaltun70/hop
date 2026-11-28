@@ -4,7 +4,7 @@
 import { createRequire } from "node:module";
 import { readFileSync } from "node:fs";
 const require = createRequire(import.meta.url);
-const { chromium } = require("/Users/prive/.npm/_npx/9833c18b2d85bc59/node_modules/playwright");
+const { chromium } = require(process.env.HOP_PLAYWRIGHT ?? "playwright");
 
 const svg = readFileSync(new URL("../public/pictogram.svg", import.meta.url), "utf8");
 const uit = process.argv[2] ?? "pictogram.png";

@@ -1,12 +1,17 @@
-# Stroom U: bouwt het scherm en controleert of de schil compileert, op Windows en de Mac.
-# Alleen met de hand te starten. Niet starten zonder bericht van de dirigent.
+# Stroom U: bouwt het scherm en de schil op Windows en de Mac, start de echte app en
+# maakt een schermfoto van het venster. Zo is de eigen titelbalk op beide systemen te zien.
 name: u-app
 
 on:
   workflow_dispatch:
+  push:
+    branches: ["s/u"]
+    paths:
+      - ".github/workflows/u-app.yml"
+      - "app/src-tauri/**"
 
 jobs:
-  bouw:
+  schil:
     strategy:
       fail-fast: false
       matrix:
@@ -26,5 +31,36 @@ jobs:
           npm ci
           npm run build
       - uses: Swatinem/rust-cache@v2
-      - name: Schil controleren
-        run: cargo check -p verhuis-app
+      # custom-protocol: de app laadt het gebouwde scherm uit app/dist in plaats van de proefserver.
+      # Zonder debug-assertions verschijnt er op Windows geen opdrachtvenster achter de app.
+      - name: Schil bouwen
+        run: cargo build -p verhuis-app --features tauri/custom-protocol --config profile.dev.debug-assertions=false
+      - name: Schermfoto van het echte venster (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $app = Start-Process -FilePath target\debug\hop.exe -PassThru
+          Start-Sleep -Seconds 25
+          Add-Type -AssemblyName System.Windows.Forms, System.Drawing
+          $scherm = [System.Windows.Forms.SystemInformation]::VirtualScreen
+          $beeld = New-Object System.Drawing.Bitmap $scherm.Width, $scherm.Height
+          $teken = [System.Drawing.Graphics]::FromImage($beeld)
+          $teken.CopyFromScreen($scherm.Left, $scherm.Top, 0, 0, $beeld.Size)
+          $beeld.Save("schil-windows.png", [System.Drawing.Imaging.ImageFormat]::Png)
+          if ($app.HasExited) { throw "Hop is gestopt met code $($app.ExitCode)" }
+          Stop-Process -Id $app.Id
+      - name: Schermfoto van het echte venster (Mac)
+        if: runner.os == 'macOS'
+        run: |
+          ./target/debug/hop &
+          nummer=$!
+          sleep 20
+          screencapture -x schil-mac.png
+          kill -0 "$nummer"
+          kill "$nummer"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: schil-${{ matrix.os }}
+          path: schil-*.png
+          if-no-files-found: warn

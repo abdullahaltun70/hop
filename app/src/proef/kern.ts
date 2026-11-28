@@ -413,7 +413,7 @@ export function maakProefKern(params: URLSearchParams): Brug {
 
     async bewaar_verslag() {
       await wacht(300);
-      return ditApparaat().os === "windows" ? "C:\\Users\\sara\\Desktop\\Verhuisverslag.html" : "/Users/sara/Desktop/Verhuisverslag.html";
+      return ditApparaat().os === "windows" ? "C:\\Users\\sara\\Desktop\\Hop-verslag.html" : "/Users/sara/Desktop/Hop-verslag.html";
     },
 
     async annuleer() {

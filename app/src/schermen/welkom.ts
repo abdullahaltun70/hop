@@ -39,6 +39,6 @@ export function welkom(): Beeld {
       { class: "beloftes" },
       beloftes.map(([beeld, sleutel]) => h("li", null, icoon(beeld), t(sleutel))),
     ),
-    rechts: staat.apparaat ? h("span", { class: "som" }, t("welkom_dit_is", { naam: staat.apparaat.naam })) : null,
+    rechts: staat.apparaat?.naam ? h("span", { class: "som" }, t("welkom_dit_is", { naam: staat.apparaat.naam })) : null,
   };
 }

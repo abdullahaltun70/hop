@@ -27,7 +27,7 @@ export function zetTaal(nieuw: Taal, onthoud = true): void {
   document.documentElement.lang = nieuw;
   if (onthoud) {
     try {
-      localStorage.setItem("verhuis.taal", nieuw);
+      localStorage.setItem("hop.taal", nieuw);
     } catch {
       // Geen opslag: de keuze geldt dan tot de app sluit.
     }
@@ -37,7 +37,7 @@ export function zetTaal(nieuw: Taal, onthoud = true): void {
 
 export function bewaardeTaal(): Taal | null {
   try {
-    const v = localStorage.getItem("verhuis.taal");
+    const v = localStorage.getItem("hop.taal");
     return v === "nl" || v === "en" ? v : null;
   } catch {
     return null;
