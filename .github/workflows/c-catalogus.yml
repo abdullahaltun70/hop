@@ -1,9 +1,12 @@
-# Stroom C: de catalogus op een echte Windows-machine. Alleen met de hand starten.
+# Stroom C: de catalogus op een echte Windows-machine. Met de hand of bij een push op s/c.
 # Leest de weergavenamen uit "Apps en onderdelen" (register) en, als winget er is,
 # de winget-lijst, en zoekt elke regel op in de catalogus.
 name: c-catalogus
 on:
   workflow_dispatch:
+  push:
+    branches: [s/c]
+    paths: ['kern/src/catalogus.rs', 'kern/data/**', 'kern/tests/c_*', '.github/workflows/c-catalogus.yml']
 jobs:
   windows:
     runs-on: windows-latest
@@ -35,5 +38,5 @@ jobs:
             }
           }
           $regels | Set-Content -Encoding utf8 $lijst
-          $env:VERHUIS_CATALOGUS_PROEF = $lijst
+          $env:HOP_CATALOGUS_PROEF = $lijst
           cargo test --release -p verhuis-kern --test c_catalogus -- --ignored --nocapture proef_met_echte_lijst

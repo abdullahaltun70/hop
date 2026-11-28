@@ -1,11 +1,11 @@
-"""Genereert kern/data/catalogus.json.gz voor Verhuis (stroom C).
+"""Genereert kern/data/catalogus.json.gz voor Hop (stroom C).
 
 Draaien vanuit de repo-wortel:
 
     python3 -I catalogus/genereer.py --cache <map voor downloads> [--vers]
 
 --cache  map waar de ruwe downloads en caches komen (niet in git); standaard
-         ~/.cache/verhuis-catalogus
+         ~/.cache/hop-catalogus
 --vers   haal cask.json en de winget-index opnieuw op (anders de cache gebruiken)
 
 Stappen: casks en winget-pakketten inlezen, koppelen op naam EN homepage-domein (streng),
@@ -497,7 +497,7 @@ def bouw(casks, winget, koppelingen, handmatig, mas, store):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--cache", default=os.path.expanduser("~/.cache/verhuis-catalogus"))
+    ap.add_argument("--cache", default=os.path.expanduser("~/.cache/hop-catalogus"))
     ap.add_argument("--vers", action="store_true")
     ap.add_argument("--uit", default=UIT)
     args = ap.parse_args()

@@ -150,6 +150,10 @@ fn lastige_windows_namen() {
         ("Docker Desktop", "docker-desktop"),
         ("WhatsApp", "whatsapp"),
         ("Git", "winget:Git.Git"),
+        ("PowerShell 7-x64", "winget:Microsoft.PowerShell"),
+        ("R for Windows 4.6.2", "r-app"),
+        ("Unity Hub 3.22.6", "unity-hub"),
+        ("Inno Setup version 6.7.1", "winget:JRSoftware.InnoSetup"),
     ];
     let mut fouten = Vec::new();
     for (naam, verwacht) in gevallen {
@@ -235,11 +239,11 @@ fn aantallen_en_formaat() {
 /// Handmatige proef met een echte lijst, bijvoorbeeld de apps van een Mac of de
 /// weergavenamen uit "Apps en onderdelen" van een Windows-runner. Elke regel:
 /// `mac<TAB>bundel-id<TAB>bestand` of `win<TAB>winget-id<TAB>weergavenaam`.
-/// `VERHUIS_CATALOGUS_PROEF=lijst.tsv cargo test -p verhuis-kern --test c_catalogus -- --ignored --nocapture`
+/// `HOP_CATALOGUS_PROEF=lijst.tsv cargo test -p verhuis-kern --test c_catalogus -- --ignored --nocapture`
 #[test]
 #[ignore]
 fn proef_met_echte_lijst() {
-    let Ok(pad) = std::env::var("VERHUIS_CATALOGUS_PROEF") else { return };
+    let Ok(pad) = std::env::var("HOP_CATALOGUS_PROEF") else { return };
     let tekst = std::fs::read_to_string(pad).expect("lijst");
     let (mut gevonden, mut totaal) = (0, 0);
     for regel in tekst.lines() {
