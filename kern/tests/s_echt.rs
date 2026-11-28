@@ -103,6 +103,10 @@ fn echte_scan_alleen_lezen() {
     println!("scan in {:?}", begin.elapsed());
 }
 
+fn wacht(seconden: u64) {
+    std::thread::sleep(std::time::Duration::from_secs(seconden));
+}
+
 fn op_runner() -> bool {
     std::env::var("GITHUB_ACTIONS").as_deref() == Ok("true")
 }
@@ -190,5 +194,10 @@ fn runner_dock_trackpad_achtergrond_echt() {
     assert!(fouten.iter().all(|f| f.contains("WallpaperAgent") || f.contains("killall")), "{fouten:?}");
     assert_eq!(dock_tilesize(), voor_tile);
     assert!(!thuis.join("Pictures/Achtergronden/hop-proef.bmp").exists());
+    // WallpaperAgent leest de oude keuze opnieuw; geef hem even.
+    wacht(3);
+    let na_achtergrond = huidige_achtergrond();
+    println!("na terugdraaien: achtergrond {na_achtergrond}");
+    assert!(!na_achtergrond.ends_with("hop-proef.bmp"), "achtergrond is niet teruggezet");
     let _ = Echt.draai("killall", &["Dock"], None);
 }
