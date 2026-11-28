@@ -1,0 +1,252 @@
+{
+ "token": "zoom",
+ "full_token": "zoom",
+ "old_tokens": [],
+ "tap": "homebrew/cask",
+ "name": [
+  "Zoom"
+ ],
+ "desc": "Video communication and virtual meeting platform",
+ "homepage": "https://www.zoom.us/",
+ "url": "https://cdn.zoom.us/prod/7.2.5.90525/arm64/zoomusInstallerFull.pkg",
+ "url_specs": {},
+ "version": "7.2.5.90525",
+ "autobump": true,
+ "no_autobump_message": null,
+ "skip_livecheck": false,
+ "installed": null,
+ "installed_time": null,
+ "bundle_version": null,
+ "bundle_short_version": null,
+ "pinned": false,
+ "pinned_version": null,
+ "outdated": false,
+ "sha256": "4c26ebed8bd29ce258ac9dbe0f2b327fad0a0734246ea588339a2cc5fd10533e",
+ "artifacts": [
+  {
+   "uninstall": [
+    {
+     "launchctl": [
+      "us.zoom.updater",
+      "us.zoom.updater.login.check",
+      "us.zoom.ZoomDaemon"
+     ],
+     "signal": [
+      "KILL",
+      "us.zoom.xos"
+     ],
+     "pkgutil": "us.zoom.pkg.videomeeting",
+     "delete": [
+      "/Applications/zoom.us.app",
+      "/Library/Internet Plug-Ins/ZoomUsPlugIn.plugin",
+      "/Library/Logs/DiagnosticReports/zoom.us*",
+      "/Library/PrivilegedHelperTools/us.zoom.ZoomDaemon"
+     ]
+    }
+   ]
+  },
+  {
+   "pkg": [
+    "zoomusInstallerFull.pkg"
+   ]
+  },
+  {
+   "postflight_steps": [
+    {
+     "steps": [
+      {
+       "name": "/Applications/zoom.us.app",
+       "match": "full",
+       "attempts": 3,
+       "notices": [
+        "The Zoom package postinstall script launches the Zoom app",
+        "Attempting to close zoom.us.app to avoid unwanted user intervention"
+       ],
+       "failure_message": "Unable to forcibly close zoom.us.app",
+       "type": "terminate_process"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "zap": [
+    {
+     "delete": "/Library/Logs/zoomusinstall.log",
+     "trash": [
+      "~/.zoomus",
+      "~/Desktop/Zoom",
+      "~/Documents/Zoom",
+      "~/Library/Application Scripts/*.ZoomClient3rd",
+      "~/Library/Application Support/CloudDocs/session/containers/iCloud.us.zoom.videomeetings",
+      "~/Library/Application Support/CloudDocs/session/containers/iCloud.us.zoom.videomeetings.plist",
+      "~/Library/Application Support/com.apple.sharedfilelist/com.apple.LSSharedFileList.ApplicationRecentDocuments/us.zoom*.sfl*",
+      "~/Library/Application Support/CrashReporter/zoom.us*",
+      "~/Library/Application Support/zoom.us",
+      "~/Library/Application Support/ZoomUpdater",
+      "~/Library/Caches/us.zoom.xos",
+      "~/Library/Cookies/us.zoom.xos.binarycookies",
+      "~/Library/Group Containers/*.ZoomClient3rd",
+      "~/Library/HTTPStorages/us.zoom.xos",
+      "~/Library/HTTPStorages/us.zoom.xos.binarycookies",
+      "~/Library/Internet Plug-Ins/ZoomUsPlugIn.plugin",
+      "~/Library/Logs/zoom.us",
+      "~/Library/Logs/zoominstall.log",
+      "~/Library/Logs/ZoomPhone",
+      "~/Library/Preferences/us.zoom.*.plist",
+      "~/Library/Preferences/ZoomChat.plist",
+      "~/Library/Saved Application State/us.zoom.xos.savedState",
+      "~/Library/WebKit/us.zoom.xos"
+     ]
+    }
+   ]
+  }
+ ],
+ "caveats_rosetta": null,
+ "depends_on": {},
+ "conflicts_with": {
+  "cask": [
+   "zoom-for-it-admins"
+  ]
+ },
+ "container": null,
+ "rename": [],
+ "auto_updates": true,
+ "deprecated": false,
+ "deprecation_date": null,
+ "deprecation_reason": null,
+ "deprecation_replacement_formula": null,
+ "deprecation_replacement_cask": null,
+ "deprecate_args": null,
+ "disabled": false,
+ "disable_date": null,
+ "disable_reason": null,
+ "disable_replacement_formula": null,
+ "disable_replacement_cask": null,
+ "disable_args": null,
+ "languages": [],
+ "ruby_source_path": "Casks/z/zoom.rb",
+ "variations": {
+  "golden_gate": {
+   "url": "https://cdn.zoom.us/prod/7.2.5.90525/zoomusInstallerFull.pkg",
+   "sha256": "1750c316d15ed69d8fc8bfd3720b2c366291bd29144d6cb7c0032cd9b92114cb"
+  },
+  "tahoe": {
+   "url": "https://cdn.zoom.us/prod/7.2.5.90525/zoomusInstallerFull.pkg",
+   "sha256": "1750c316d15ed69d8fc8bfd3720b2c366291bd29144d6cb7c0032cd9b92114cb"
+  },
+  "sequoia": {
+   "url": "https://cdn.zoom.us/prod/7.2.5.90525/zoomusInstallerFull.pkg",
+   "sha256": "1750c316d15ed69d8fc8bfd3720b2c366291bd29144d6cb7c0032cd9b92114cb"
+  },
+  "sonoma": {
+   "url": "https://cdn.zoom.us/prod/7.2.5.90525/zoomusInstallerFull.pkg",
+   "sha256": "1750c316d15ed69d8fc8bfd3720b2c366291bd29144d6cb7c0032cd9b92114cb"
+  },
+  "ventura": {
+   "url": "https://cdn.zoom.us/prod/7.2.5.90525/zoomusInstallerFull.pkg",
+   "sha256": "1750c316d15ed69d8fc8bfd3720b2c366291bd29144d6cb7c0032cd9b92114cb"
+  },
+  "monterey": {
+   "url": "https://cdn.zoom.us/prod/7.2.5.90525/zoomusInstallerFull.pkg",
+   "sha256": "1750c316d15ed69d8fc8bfd3720b2c366291bd29144d6cb7c0032cd9b92114cb"
+  },
+  "big_sur": {
+   "url": "https://cdn.zoom.us/prod/7.2.5.90525/zoomusInstallerFull.pkg",
+   "sha256": "1750c316d15ed69d8fc8bfd3720b2c366291bd29144d6cb7c0032cd9b92114cb"
+  },
+  "x86_64_linux": {
+   "url": "https://cdn.zoom.us/prod/7.2.5.6661/zoom_x86_64.tar.xz",
+   "version": "7.2.5.6661",
+   "sha256": "257ba8c65a92b12fd82a90a73da7859e48c3365ef71f74abb84361f087525f30",
+   "artifacts": [
+    {
+     "binary": [
+      "zoom/ZoomLauncher",
+      {
+       "target": "zoom"
+      }
+     ],
+     "target": "$HOMEBREW_PREFIX/bin/zoom"
+    },
+    {
+     "zap": [
+      {
+       "trash": [
+        "~/.config/zoom",
+        "~/.config/zoom.conf",
+        "~/.config/zoomus.conf",
+        "~/.zoom"
+       ]
+      }
+     ]
+    }
+   ],
+   "depends_on": {
+    "arch": [
+     {
+      "type": "intel",
+      "bits": 64
+     }
+    ]
+   },
+   "conflicts_with": null,
+   "auto_updates": null
+  },
+  "arm64_linux": {
+   "url": "https://cdn.zoom.us/prod/7.2.5.6661/zoom_x86_64.tar.xz",
+   "version": "7.2.5.6661",
+   "sha256": null,
+   "artifacts": [
+    {
+     "binary": [
+      "zoom/ZoomLauncher",
+      {
+       "target": "zoom"
+      }
+     ],
+     "target": "$HOMEBREW_PREFIX/bin/zoom"
+    },
+    {
+     "zap": [
+      {
+       "trash": [
+        "~/.config/zoom",
+        "~/.config/zoom.conf",
+        "~/.config/zoomus.conf",
+        "~/.zoom"
+       ]
+      }
+     ]
+    }
+   ],
+   "depends_on": {
+    "arch": [
+     {
+      "type": "intel",
+      "bits": 64
+     }
+    ]
+   },
+   "conflicts_with": null,
+   "auto_updates": null
+  }
+ },
+ "supported_platforms": [
+  "golden_gate",
+  "arm64_golden_gate",
+  "tahoe",
+  "arm64_tahoe",
+  "sequoia",
+  "arm64_sequoia",
+  "sonoma",
+  "arm64_sonoma",
+  "ventura",
+  "arm64_ventura",
+  "monterey",
+  "arm64_monterey",
+  "big_sur",
+  "arm64_big_sur",
+  "x86_64_linux"
+ ]
+}

@@ -13,6 +13,11 @@ walkdir = "2"
 # ── stroom K (kern, routes) ──
 
 # ── stroom A (apps) ──
+base64 = "0.22"
+sha2 = "0.10"
+hex = "0.4"
+plist = "1"
+tempfile = "3"
 
 # ── stroom B (browsers, sleutels) ──
 
