@@ -350,8 +350,8 @@ fn namen(lijst: &[&Identiteit]) -> String {
 
 fn tekst_niet_mee(n: usize) -> crate::model::Tekst {
     t(
-        &format!("{n} certificaten kunnen niet mee: hun sleutel zit vast in de beveiligingschip of op een smartcard."),
-        &format!("{n} certificates cannot move: their key is locked in the security chip or on a smart card."),
+        &format!("{n} certificaten kunnen niet mee: hun sleutel mag het apparaat niet uit (bijvoorbeeld omdat hij in de beveiligingschip of op een smartcard zit)."),
+        &format!("{n} certificates cannot move: their key may not leave the device (for example because it is in the security chip or on a smart card)."),
     )
 }
 
@@ -593,11 +593,11 @@ impl Hersteller for CertificatenHersteller {
             u.handmatig.push(Stap {
                 tekst: t(
                     &format!(
-                        "Deze certificaten konden niet mee, ook niet met Hop: {}. Hun sleutel zit vast in de beveiligingschip of op een smartcard van je oude computer. Vraag een nieuw certificaat aan bij wie het je gaf, bijvoorbeeld je werk of school.",
+                        "Deze certificaten konden niet mee, ook niet met Hop: {}. Hun sleutel mag je oude computer niet uit, bijvoorbeeld omdat hij in de beveiligingschip of op een smartcard zit. Vraag een nieuw certificaat aan bij wie het je gaf, bijvoorbeeld je werk of school.",
                         lijst_namen(&niet_mee)
                     ),
                     &format!(
-                        "These certificates could not move, not even with Hop: {}. Their key is locked in the security chip or on a smart card of your old computer. Ask whoever gave it to you, such as your work or school, for a new one.",
+                        "These certificates could not move, not even with Hop: {}. Their key may not leave your old computer, for example because it is in the security chip or on a smart card. Ask whoever gave it to you, such as your work or school, for a new one.",
                         lijst_namen(&niet_mee)
                     ),
                 ),

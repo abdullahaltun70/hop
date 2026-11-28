@@ -92,12 +92,12 @@ Twee nieuwe onderdelen in het domein browsers (soort Sleutels), geregistreerd in
 - Onderdeel: "Certificaten met sleutel". Uitleg: "2 certificaten met sleutel: "Developer ID
   Application: ...", "VPN". Je Mac kan per certificaat om je wachtwoord vragen." Boven de vijf staat
   het uit: "Staat uit: je Mac kan 7 keer om je wachtwoord vragen."
-- Windows met chip: "1 certificaten kunnen niet mee: hun sleutel zit vast in de beveiligingschip of
-  op een smartcard."
+- Windows met chip: "1 certificaten kunnen niet mee: hun sleutel mag het apparaat niet uit
+  (bijvoorbeeld omdat hij in de beveiligingschip of op een smartcard zit)."
 - Verslag: "1 certificaten gezet: ...", "De eerste keer dat een programma een certificaat gebruikt,
   kan je Mac vragen of dat mag. Typ je wachtwoord en kies Altijd toestaan."
 - Stap: "Deze certificaten konden niet mee, ook niet met Hop: "Werkplek". Hun sleutel zit vast in de
-  beveiligingschip of op een smartcard van je oude computer. Vraag een nieuw certificaat aan bij wie
+  beveiligingschip of op een smartcard zit. Vraag een nieuw certificaat aan bij wie
   het je gaf, bijvoorbeeld je werk of school."
 - Onderdeel: "Passkeys en wachtwoordbeheer". Uitleg bijvoorbeeld: "iCloud-sleutelhanger staat aan,
   Google Chrome met account, 1Password. Je krijgt stappen voor je nieuwe computer." Dekking:

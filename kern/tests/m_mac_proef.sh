@@ -51,6 +51,9 @@ done
 if [[ ${M_ONDERTEKEN:-} == 1 ]]; then
   # Zoals de gebruiker die Altijd toestaan kiest: apple-tools mogen de sleutel gebruiken.
   grens 60 security set-key-partition-list -S apple-tool:,apple: -s -k proef "$K" >/dev/null
+  # codesign zoekt de identiteit via de zoeklijst; zet de proefsleutelhanger erop (alleen runner).
+  security list-keychains -d user -s "$K" ${(f)"$(security list-keychains -d user | tr -d '" ')"}
+  security find-identity -p codesigning "$K"
   for h in ${=HASHES}; do
     cp /bin/echo "$W/proef-$h"
     grens 120 codesign --force --sign "$h" --keychain "$K" --timestamp=none "$W/proef-$h"
