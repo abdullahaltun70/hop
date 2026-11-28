@@ -1,0 +1,195 @@
+# Eindproef: een hele verhuizing op verse runners, met de echte verzamelaars, routes,
+# herstellers en het echte doel, daarna terugdraaien. Vier paren:
+#   Mac naar Mac (internet), Windows naar Windows (internet),
+#   Mac naar Windows (bestand), Windows naar Mac (bestand).
+# De oude runner zet nepgegevens klaar (kern/tests/e_e2e/e2e.py bereid), scant en verstuurt
+# via internet en via een .hop-bestand; code en bestand gaan als artefact naar de nieuwe runner.
+# Alleen nepgegevens: de repo is openbaar, logboeken en artefacten ook.
+name: e2e
+on:
+  workflow_dispatch:
+  push:
+    branches: [s/e2e]
+    paths:
+      - "kern/**"
+      - "Cargo.*"
+      - ".github/workflows/e2e.yml"
+concurrency:
+  group: e2e-${{ github.ref }}
+  cancel-in-progress: true
+env:
+  CARGO_TERM_COLOR: never
+  E2E_WACHTWOORD: proef-wachtwoord-e2e
+  E2E_GRENS: "300"
+  # Wat de oude runner kiest (zie kies() in kern/examples/e2e.rs en verslag/e2e.md).
+  E2E_APPS: app:keepassxc,app:firefox
+  E2E_BESTANDEN: bestanden:Documents,bestanden:Desktop
+  E2E_OVERSLAAN: "dev:homebrew,dev:npm,dev:pipx,dev:cargo,dev:config,dev:cli:,sleutels:"
+  E2E_TOESTAAN: browser:chrome
+  E2E_MAX_MB: "300"
+  # Wat in het verslag mislukt mag zijn en welke controles zacht zijn (verklaard in verslag/e2e.md).
+  E2E_MAG_MISLUKKEN: ""
+  E2E_ZACHT: ""
+
+jobs:
+  mac-oud:
+    runs-on: macos-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with: { persist-credentials: false }
+      - name: Rust
+        run: rustup show active-toolchain || rustup toolchain install
+      - uses: Swatinem/rust-cache@v2
+        with: { shared-key: e2e }
+      - name: Bouwen
+        run: cargo build --release -p verhuis-kern --example e2e
+      - name: Voorbereiden (nepgegevens, KeePassXC)
+        run: |
+          sw_vers; "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome" --version; /Applications/Firefox.app/Contents/MacOS/firefox --version
+          brew install --cask keepassxc
+          python3 -I kern/tests/e_e2e/e2e.py bereid "$RUNNER_TEMP/e2e"
+      - name: Scannen en versturen (internet en bestand)
+        run: target/release/examples/e2e oud "$RUNNER_TEMP/e2e"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: mac-oud
+          path: ${{ runner.temp }}/e2e
+          retention-days: 2
+
+  win-oud:
+    runs-on: windows-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with: { persist-credentials: false }
+      - name: Rust
+        run: rustup show active-toolchain || rustup toolchain install
+      - uses: Swatinem/rust-cache@v2
+        with: { shared-key: e2e }
+      - name: Bouwen
+        run: cargo build --release -p verhuis-kern --example e2e
+      - name: Voorbereiden (nepgegevens, KeePassXC)
+        shell: pwsh
+        run: |
+          [System.Environment]::OSVersion.VersionString
+          (Get-Item "C:\Program Files\Google\Chrome\Application\chrome.exe").VersionInfo.ProductVersion
+          (Get-Item "C:\Program Files\Mozilla Firefox\firefox.exe").VersionInfo.ProductVersion
+          choco install keepassxc -y --no-progress
+          python -I kern/tests/e_e2e/e2e.py bereid "$env:RUNNER_TEMP\e2e"
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+      - name: Scannen en versturen (internet en bestand)
+        shell: pwsh
+        run: |
+          target\release\examples\e2e.exe oud "$env:RUNNER_TEMP\e2e"
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: win-oud
+          path: ${{ runner.temp }}/e2e
+          retention-days: 2
+
+  mac-nieuw:
+    needs: [mac-oud, win-oud]
+    if: ${{ !cancelled() }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { van: mac-oud, route: internet, bron: code.txt, naam: mac-naar-mac }
+          - { van: win-oud, route: bestand, bron: bundel.hop, naam: windows-naar-mac }
+    name: ${{ matrix.naam }}
+    runs-on: macos-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with: { persist-credentials: false }
+      - name: Rust
+        run: rustup show active-toolchain || rustup toolchain install
+      - uses: Swatinem/rust-cache@v2
+        with: { shared-key: e2e }
+      - name: Bouwen
+        run: cargo build --release -p verhuis-kern --example e2e
+      - uses: actions/download-artifact@v4
+        with:
+          name: ${{ matrix.van }}
+          path: ${{ runner.temp }}/bron
+      - name: Stand voor het neerzetten
+        run: python3 -I kern/tests/e_e2e/e2e.py voor "$RUNNER_TEMP/doel"
+      - name: Ontvangen en neerzetten
+        run: target/release/examples/e2e nieuw ${{ matrix.route }} "$RUNNER_TEMP/bron/${{ matrix.bron }}" "$RUNNER_TEMP/doel"
+      - name: Nakijken
+        run: python3 -I kern/tests/e_e2e/e2e.py na "$RUNNER_TEMP/doel" "$RUNNER_TEMP/bron/verwacht.json"
+      - name: Terugdraaien
+        if: ${{ !cancelled() }}
+        run: target/release/examples/e2e terug "$RUNNER_TEMP/doel"
+      - name: Nakijken na terugdraaien
+        if: ${{ !cancelled() }}
+        run: python3 -I kern/tests/e_e2e/e2e.py terug "$RUNNER_TEMP/doel" "$RUNNER_TEMP/bron/verwacht.json"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ${{ matrix.naam }}
+          path: ${{ runner.temp }}/doel
+          retention-days: 2
+
+  win-nieuw:
+    needs: [mac-oud, win-oud]
+    if: ${{ !cancelled() }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { van: win-oud, route: internet, bron: code.txt, naam: windows-naar-windows }
+          - { van: mac-oud, route: bestand, bron: bundel.hop, naam: mac-naar-windows }
+    name: ${{ matrix.naam }}
+    runs-on: windows-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with: { persist-credentials: false }
+      - name: Rust
+        run: rustup show active-toolchain || rustup toolchain install
+      - uses: Swatinem/rust-cache@v2
+        with: { shared-key: e2e }
+      - name: Bouwen
+        run: cargo build --release -p verhuis-kern --example e2e
+      - uses: actions/download-artifact@v4
+        with:
+          name: ${{ matrix.van }}
+          path: ${{ runner.temp }}/bron
+      - name: Stand voor het neerzetten
+        shell: pwsh
+        run: |
+          python -I kern/tests/e_e2e/e2e.py voor "$env:RUNNER_TEMP\doel"
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+      - name: Ontvangen en neerzetten
+        shell: pwsh
+        run: |
+          target\release\examples\e2e.exe nieuw ${{ matrix.route }} "$env:RUNNER_TEMP\bron\${{ matrix.bron }}" "$env:RUNNER_TEMP\doel"
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+      - name: Nakijken
+        shell: pwsh
+        run: |
+          python -I kern/tests/e_e2e/e2e.py na "$env:RUNNER_TEMP\doel" "$env:RUNNER_TEMP\bron\verwacht.json"
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+      - name: Terugdraaien
+        if: ${{ !cancelled() }}
+        shell: pwsh
+        run: |
+          target\release\examples\e2e.exe terug "$env:RUNNER_TEMP\doel"
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+      - name: Nakijken na terugdraaien
+        if: ${{ !cancelled() }}
+        shell: pwsh
+        run: |
+          python -I kern/tests/e_e2e/e2e.py terug "$env:RUNNER_TEMP\doel" "$env:RUNNER_TEMP\bron\verwacht.json"
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ${{ matrix.naam }}
+          path: ${{ runner.temp }}/doel
+          retention-days: 2
