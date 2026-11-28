@@ -23,6 +23,7 @@ socket2 = { version = "0.5", features = ["all"] }
 reqwest = { version = "0.12", default-features = false, features = ["blocking", "rustls-tls", "json"] }
 qrcode = { version = "0.14", default-features = false, features = ["svg"] }
 hex = "0.4"
+if-addrs = "0.13"
 
 # ── stroom A (apps) ──
 

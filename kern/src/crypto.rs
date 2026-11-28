@@ -152,6 +152,15 @@ impl<R: Read> Ontsleutelaar<R> {
         self.voorvoegsel
     }
 
+    /// Lees en controleer het eerste frame alvast. Zo blijkt een verkeerd wachtwoord
+    /// of een verkeerde sleutel meteen, voordat er iets wordt uitgepakt.
+    pub fn begin(&mut self) -> io::Result<()> {
+        if self.voorvoegsel.is_none() {
+            self.volgend_frame()?;
+        }
+        Ok(())
+    }
+
     /// Is het laatste frame gelezen?
     pub fn klaar(&self) -> bool {
         self.klaar

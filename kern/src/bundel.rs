@@ -261,6 +261,18 @@ impl<W: Write> BundelSchrijver<W> {
         Ok(())
     }
 
+    /// De onderliggende schrijver.
+    pub fn binnen_mut(&mut self) -> &mut W {
+        self.tar.get_mut()
+    }
+
+    /// Stuur wat er al is door naar de lijn (na `plan.json`, zodat de ontvanger het
+    /// plan meteen heeft; bij internet wordt het een eigen deel).
+    pub fn spoel(&mut self) -> Result<()> {
+        self.tar.get_mut().flush()?;
+        Ok(())
+    }
+
     /// Sluit de bundel af met `manifest.json` en geeft de onderliggende schrijver terug.
     pub fn afsluiten(mut self, manifest: &Manifest) -> Result<W> {
         let json = serde_json::to_vec_pretty(manifest)?;
@@ -297,7 +309,12 @@ impl<R: Read> Read for Precies<R> {
                 max
             }
             Ok(n) => n,
-            Err(e) => return Err(e),
+            Err(e) if e.kind() == io::ErrorKind::Interrupted => 0,
+            // Een leesfout midden in een bestand: aanvullen, zodat de stroom heel blijft.
+            Err(_) => {
+                buf[..max].fill(0);
+                max
+            }
         };
         self.over -= n as u64;
         Ok(n)
