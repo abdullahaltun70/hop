@@ -73,7 +73,7 @@
 /* De delen van een nieuw blad komen na elkaar binnen, uit de richting waarin je loopt. */
 .scherm > .blad.komt > * {
   animation: van-onder 0.42s var(--zacht) backwards;
-  animation-delay: calc(var(--deel, 0) * 55ms);
+  animation-delay: calc(70ms + var(--deel, 0) * 55ms);
 }
 
 .scherm[data-richting="vooruit"] > .blad.komt > * {
@@ -475,6 +475,292 @@
   margin: -4px 0 0 -4px;
 }
 
+/* ── Schakelaars en vinkjes ── */
+
+.schakelaar {
+  transition:
+    background-color 0.18s,
+    transform 0.16s var(--veer);
+}
+
+.schakelaar::after {
+  transition: transform 0.24s var(--veer);
+}
+
+.schakelaar:active:not([disabled]) {
+  transform: scale(0.93);
+}
+
+.vinkje input {
+  transition:
+    background-color 0.12s,
+    border-color 0.12s,
+    transform 0.16s var(--veer);
+}
+
+.vinkje input:active:not(:disabled) {
+  transform: scale(0.86);
+}
+
+.stap-tekst {
+  transition: opacity 0.2s;
+}
+
+.groep,
+.uitgroep {
+  transition:
+    border-color 0.18s,
+    box-shadow 0.18s;
+}
+
+.uitgroep-kop .winkel {
+  transition: transform 0.22s var(--veer);
+}
+
+.groep-open .winkel {
+  transition: transform 0.22s var(--veer);
+}
+
+.duo button {
+  transition:
+    background-color 0.14s,
+    color 0.14s,
+    transform 0.16s var(--veer);
+}
+
+.duo button:active {
+  transform: scale(0.95);
+}
+
+/* ── Voortgang: het doosje huppelt over de weg ── */
+
+@keyframes huppel {
+  0%,
+  100% {
+    transform: none;
+  }
+  18% {
+    transform: scale(1.06, 0.9);
+  }
+  45% {
+    transform: translateY(-7px) rotate(-5deg);
+  }
+  70% {
+    transform: translateY(0) scale(1.05, 0.93);
+  }
+  84% {
+    transform: translateY(-1.5px);
+  }
+}
+
+@keyframes glans {
+  from {
+    transform: translateX(-32px);
+  }
+  to {
+    transform: translateX(0);
+  }
+}
+
+.weg .doosje svg {
+  transform-origin: 50% 100%;
+}
+
+.weg.loopt .doosje svg {
+  animation: huppel 1.15s ease-in-out infinite;
+}
+
+/* Lichte strepen die meelopen, zodat je ook bij een trage verbinding ziet dat het leeft. */
+.weg .gedaan::after {
+  content: "";
+  position: absolute;
+  inset: 0 0 0 -32px;
+  /* 29 px langs de schuine lijn is precies 32 px opzij: zo sluit de herhaling naadloos aan. */
+  background: repeating-linear-gradient(115deg, transparent 0 14.5px, rgba(255, 255, 255, 0.13) 14.5px 29px);
+  opacity: 0;
+  transition: opacity 0.3s;
+}
+
+.weg .gedaan {
+  overflow: hidden;
+}
+
+.weg.loopt .gedaan::after {
+  opacity: 1;
+  animation: glans 0.9s linear infinite;
+}
+
+.rit.bezig li.nu .stip {
+  transform-origin: 50% 100%;
+  animation: huppel 1.4s ease-in-out infinite;
+}
+
+.voortgang-nu strong {
+  display: inline-block;
+}
+
+/* De dozen onder de voortgang: de doos die nu gaat wipt, wie weg is krijgt een vink. */
+
+@keyframes wip {
+  0%,
+  100% {
+    transform: none;
+  }
+  50% {
+    transform: translateY(-5px) rotate(-3deg);
+  }
+}
+
+@keyframes doos-klaar {
+  0% {
+    transform: translateY(-7px);
+  }
+  55% {
+    transform: scale(1.08, 0.88);
+  }
+  80% {
+    transform: scale(0.97, 1.04);
+  }
+  100% {
+    transform: none;
+  }
+}
+
+.dozenrij .doos-tegel,
+.zetrij .doos-tegel {
+  transform-origin: 50% 100%;
+}
+
+.dozenrij li.bezig .doos-tegel,
+.zetrij.bezig .doos-tegel {
+  animation: wip 0.9s ease-in-out infinite;
+}
+
+.dozenrij li.klaar .doos-tegel,
+.zetrij.klaar .doos-tegel {
+  animation: doos-klaar 0.42s ease-out;
+}
+
+.doos-vink {
+  transition: transform 0.36s var(--veer);
+}
+
+.zetrij {
+  transition:
+    border-color 0.2s,
+    box-shadow 0.2s,
+    color 0.2s;
+}
+
+.zetrij.klaar .zet-stand .icoon {
+  animation: plop 0.4s var(--veer) backwards;
+}
+
+.blad.komt .zetrij,
+.blad.komt .dozenrij li {
+  animation: rij-komt 0.4s var(--zacht) backwards;
+  animation-delay: calc(0.16s + var(--n, 0) * 40ms);
+}
+
+.zetrij:nth-child(2),
+.dozenrij li:nth-child(2) {
+  --n: 1;
+}
+
+.zetrij:nth-child(3),
+.dozenrij li:nth-child(3) {
+  --n: 2;
+}
+
+.zetrij:nth-child(4),
+.dozenrij li:nth-child(4) {
+  --n: 3;
+}
+
+.zetrij:nth-child(5),
+.dozenrij li:nth-child(5) {
+  --n: 4;
+}
+
+.zetrij:nth-child(6),
+.dozenrij li:nth-child(6) {
+  --n: 5;
+}
+
+.zetrij:nth-child(7),
+.dozenrij li:nth-child(7) {
+  --n: 6;
+}
+
+.scherm > .blad.komt > .zetlijst,
+.scherm > .blad.komt > .dozenrij {
+  animation: none;
+}
+
+/* ── De zes cijfers verschijnen rustig, een voor een ── */
+
+@keyframes cijfer-komt {
+  from {
+    opacity: 0;
+    transform: translateY(16px) scale(0.94);
+  }
+}
+
+.cijfercode.toon.vers .vak {
+  animation: cijfer-komt 0.62s var(--zacht) backwards;
+  animation-delay: calc(0.08s + var(--n, 0) * 95ms);
+}
+
+@keyframes schud {
+  0%,
+  100% {
+    transform: none;
+  }
+  20% {
+    transform: translateX(-7px);
+  }
+  45% {
+    transform: translateX(6px);
+  }
+  70% {
+    transform: translateX(-3px);
+  }
+}
+
+.blad.komt .cijfercode.fout {
+  animation: schud 0.42s ease-out 0.3s;
+}
+
+.cijfercode input.vak {
+  transition: border-color 0.14s;
+}
+
+/* ── Meldingen en lijsten die later in beeld komen ── */
+
+.blad.komt .keuzerij,
+.blad.komt .genummerd li {
+  animation: rij-komt 0.4s var(--zacht) backwards;
+  animation-delay: calc(0.14s + var(--n, 0) * 55ms);
+}
+
+.keuzerij:nth-of-type(2),
+.genummerd li:nth-child(2) {
+  --n: 1;
+}
+
+.keuzerij:nth-of-type(3),
+.genummerd li:nth-child(3) {
+  --n: 2;
+}
+
+.scherm > .blad.komt > .route-kolommen {
+  animation: none;
+}
+
+.blad.komt .route-kolommen > section > h2 {
+  animation: vervaag 0.4s ease-out backwards 0.08s;
+}
+
 /* ── Vensters ── */
 
 @keyframes venster-komt {
@@ -490,6 +776,57 @@ dialog[open] {
 
 dialog[open]::backdrop {
   animation: vervaag 0.2s ease-out backwards;
+}
+
+/* ── Over Hop en bijwerken ── */
+
+.balkknop svg {
+  transition: transform 0.24s var(--veer);
+}
+
+.balkknop:hover svg {
+  transform: scale(1.1);
+}
+
+.nieuwpil {
+  transition:
+    background-color 0.14s,
+    transform 0.16s var(--veer);
+}
+
+.nieuwpil:active {
+  transform: scale(0.95);
+}
+
+dialog.paneel[open] .nieuw-punten li {
+  animation: rij-komt 0.42s var(--zacht) backwards;
+  animation-delay: calc(0.12s + var(--n, 0) * 60ms);
+}
+
+.nieuw-punten li:nth-child(2) {
+  --n: 1;
+}
+
+.nieuw-punten li:nth-child(3) {
+  --n: 2;
+}
+
+.nieuw-punten li:nth-child(4) {
+  --n: 3;
+}
+
+.nieuw-punten li:nth-child(n + 5) {
+  --n: 4;
+}
+
+dialog.paneel[open] .over-merk > svg,
+dialog.paneel[open] .over-merk > span:first-child > svg {
+  transform-origin: 50% 100%;
+  animation: doos-neer 0.5s ease-out backwards 0.05s;
+}
+
+dialog.paneel[open] .over-merk.met-vink .doos-vink {
+  animation: plop 0.5s var(--veer) backwards 0.42s;
 }
 
 /* ── Minder beweging: alleen rustig vervagen, niets verplaatst ── */

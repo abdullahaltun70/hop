@@ -14,14 +14,14 @@ const { chromium } = require(process.env.HOP_PLAYWRIGHT ?? "playwright");
 
 const uit = new URL("../schermen/", import.meta.url).pathname;
 mkdirSync(uit, { recursive: true });
-const basis = "http://localhost:5310/";
+const basis = process.env.HOP_BASIS ?? "http://localhost:5310/";
 const alleen = process.argv[2] && process.argv[2] !== "alles" ? process.argv[2] : null;
 const alleenVariant = process.argv[3] ?? null; // bijvoorbeeld "licht-nl"
 const mislukt = process.env.HOP_MISLUKT ?? "/private/tmp/";
 
 // Welke foto's in het Engels en bij een smal venster bewaard worden (de rest wordt wel doorlopen).
-const ENGELS = new Set(["01-welkom", "04-overzicht", "05-overzicht-open", "07-route", "08-code", "10-versturen", "20-ontvangen", "22-watkomt", "23-neerzetten", "24-klaar"]);
-const SMAL = new Set(["01-welkom", "04-overzicht", "05-overzicht-open", "07-route", "08-code", "10-versturen", "12-versturen-internet", "20-ontvangen", "22-watkomt", "23-neerzetten", "24-klaar"]);
+const ENGELS = new Set(["31-over-hop", "33-update", "34-bijgewerkt", "01-welkom", "04-overzicht", "05-overzicht-open", "07-route", "08-code", "10-versturen", "20-ontvangen", "22-watkomt", "23-neerzetten", "24-klaar"]);
+const SMAL = new Set(["31-over-hop", "32-nieuwe-versie", "33-update", "01-welkom", "04-overzicht", "05-overzicht-open", "07-route", "08-code", "10-versturen", "12-versturen-internet", "20-ontvangen", "22-watkomt", "23-neerzetten", "24-klaar"]);
 
 const varianten = [
   { naam: "licht-nl", thema: "licht", taal: "nl", breed: 980, hoog: 700, filter: null },
@@ -143,7 +143,7 @@ const verlopen = {
 
   // Scannen duurt maar een paar seconden: apart, op gewone snelheid.
   async scannen(h) {
-    await h.open("?rol=oud&toegang=ja");
+    await h.open("?rol=oud&toegang=ja&stil=1");
     await h.zie(".scan");
     await h.wacht(1100);
     await h.foto("03-scannen", 0);
@@ -413,6 +413,106 @@ const verlopen = {
     await h.open("?rol=nieuw&doel=windows&scherm=klaar&snel=1");
     await h.scherm("klaar");
     await h.foto("24-klaar-windows");
+  },
+
+  // Over Hop en "Wat is er nieuw", ook met het toetsenbord.
+  async over_hop(h) {
+    await h.open("?snel=1");
+    // Terug-Tab vanaf de kop: eerst de taalknop, dan Over Hop.
+    await h.page.keyboard.press("Shift+Tab");
+    await h.page.keyboard.press("Shift+Tab");
+    const focus = () => h.page.evaluate(() => document.activeElement?.getAttribute("data-focus"));
+    if ((await focus()) !== "overknop") throw new Error(`Terug-Tab kwam uit op ${await focus()}, niet op Over Hop`);
+    await h.page.keyboard.press("Enter");
+    await h.zie("dialog.paneel.over[open]");
+    if ((await focus()) !== "paneel-klaar") throw new Error(`In het venster staat de focus op ${await focus()}`);
+    await h.foto("31-over-hop");
+    await h.klik("zoek-update");
+    await h.zie(".over-stand.goed");
+    await h.foto("31-over-hop-nieuwste");
+    await h.klik("site");
+    await h.page.keyboard.press("Escape");
+    await h.page.waitForSelector("dialog.paneel", { state: "detached" });
+    if ((await focus()) !== "overknop") throw new Error(`Na sluiten staat de focus op ${await focus()}, niet terug op Over Hop`);
+  },
+
+  // Er is een nieuwe versie: het pilletje, het venster, bijwerken, en daarna "Bijgewerkt".
+  async bijwerken(h) {
+    await h.open("?update=ja&snel=1");
+    await h.zie("#nieuwpil:not([hidden])");
+    await h.foto("32-nieuwe-versie");
+    await h.klik("overknop");
+    await h.zie(".over-update");
+    await h.foto("31-over-hop-update");
+    await h.klik("naar-update");
+    await h.zie("dialog.paneel.update[open]");
+    await h.foto("33-update");
+    await h.klik("update-later");
+    await h.page.waitForSelector("dialog.paneel", { state: "detached" });
+    // Met het toetsenbord: het pilletje staat voor Over Hop in de titelbalk.
+    await h.page.focus(f("nieuwpil"));
+    await h.page.keyboard.press("Enter");
+    await h.zie("dialog.paneel.update[open]");
+    const focus = await h.page.evaluate(() => document.activeElement?.getAttribute("data-focus"));
+    if (focus !== "update-nu") throw new Error(`In het updatevenster staat de focus op ${focus}`);
+    await h.page.keyboard.press("Escape");
+    await h.page.waitForSelector("dialog.paneel", { state: "detached" });
+
+    // Op gewone snelheid, om het ophalen halverwege te zien. Escape breekt dan niets af.
+    await h.open("?update=ja&paneel=update&stil=1");
+    await h.zie("dialog.paneel.update[open]");
+    await h.klik("update-nu");
+    await h.zie(".update-loopt");
+    await h.wacht(1300);
+    await h.page.keyboard.press("Escape");
+    await h.foto("33-update-bezig", 0);
+    await h.zie("dialog.paneel.update[open]");
+    // De app start opnieuw op in de nieuwe versie en laat één keer zien wat er nieuw is.
+    await h.page.waitForURL(/update=klaar/, { timeout: 15000 });
+    await h.zie("dialog.paneel.bijgewerkt[open]");
+    await h.foto("34-bijgewerkt");
+    await h.klik("bijgewerkt-klaar");
+    await h.page.waitForSelector("dialog.paneel", { state: "detached" });
+    await h.klik("rol:nieuw");
+    await h.scherm("ontvangen");
+    if (await h.page.$("dialog.paneel")) throw new Error("Bijgewerkt verscheen een tweede keer");
+  },
+
+  // Bijwerken mislukt: de melding, en opnieuw proberen.
+  async bijwerken_fout(h) {
+    await h.open("?update=fout&paneel=update&snel=1");
+    await h.zie("dialog.paneel.update[open]");
+    await h.klik("update-nu");
+    await h.zie("dialog.paneel .melding.fout");
+    await h.foto("33-update-fout");
+    await h.klik("update-later");
+    await h.page.waitForSelector("dialog.paneel", { state: "detached" });
+  },
+
+  // Nooit storen: tijdens het versturen is er geen pilletje, en bijwerken kan dan niet.
+  async bijwerken_wacht(h) {
+    await h.open("?rol=oud&toegang=ja&update=ja&snel=1&bevries=0.3");
+    await h.zie(".groepen");
+    await h.zie("#nieuwpil:not([hidden])");
+    await h.klik("verder");
+    await h.zie(f("ontvanger:o1"));
+    await h.klik("ontvanger:o1");
+    await h.typ("cijfer:0", "428613");
+    await h.klik("verder");
+    await h.scherm("voorbereiden");
+    await h.klik("sluit-apps");
+    await h.zie(".melding.goed");
+    await h.klik("start");
+    await h.scherm("versturen");
+    await h.wacht(600);
+    if (await h.page.isVisible("#nieuwpil")) throw new Error("Het pilletje staat er tijdens het versturen");
+    await h.klik("overknop");
+    await h.zie(".over-update");
+    await h.klik("naar-update");
+    await h.zie("dialog.paneel.update[open]");
+    if (!(await h.page.isDisabled(f("update-nu")))) throw new Error("Bijwerken kan tijdens het versturen");
+    await h.foto("33-update-wacht");
+    await h.klik("update-later");
   },
 };
 

@@ -10,7 +10,7 @@ import { bewaarVerslag, maakOngedaan, openAdres } from "../verloop";
 import { doosTegel, icoon, tekeningKlaar, type IcoonNaam } from "../delen/iconen";
 import { groepNaam } from "../delen/groepen";
 import { uitpakken } from "../delen/feest";
-import { loopOp } from "../beweging";
+import { VORM, loopOp, schuifMee, speel } from "../beweging";
 
 const VOLGORDE: Status[] = ["mislukt", "deels", "overgeslagen", "gelukt"];
 const STATUS_NAAM: Record<Status, Sleutel> = {
@@ -92,6 +92,7 @@ export function klaar(): Beeld {
             if ((e.target as HTMLInputElement).checked) staat.afgevinkt.add(s.sleutel);
             else staat.afgevinkt.delete(s.sleutel);
             li.classList.toggle("af", staat.afgevinkt.has(s.sleutel));
+            speel(e.target as HTMLElement, [{ transform: "scale(0.8)" }, { transform: "none" }], { duration: 300, easing: VORM.veer });
             zetTeller();
           },
         }),
@@ -123,7 +124,7 @@ export function klaar(): Beeld {
     const gesorteerd = VOLGORDE.flatMap((s) => lijst.filter((u) => u.status === s));
     return h(
       "section",
-      { class: `uitgroep${open ? " open" : ""}` },
+      { class: `uitgroep${open ? " open" : ""}`, "data-sleutel": soort },
       h(
         "button",
         {
@@ -133,9 +134,17 @@ export function klaar(): Beeld {
           "aria-controls": paneel,
           "data-focus": `u:${soort}`,
           onclick: () => {
+            const scherm = document.getElementById("scherm") as HTMLElement;
+            const schuif = schuifMee(scherm, ".uitgroep");
             if (open) staat.open.delete(soort);
             else staat.open.add(soort);
             herteken();
+            schuif();
+            if (!open) {
+              scherm.querySelectorAll<HTMLElement>(`.uitgroep[data-sleutel="${soort}"] .uitkomst`).forEach((rij, i) => {
+                if (i < 14) speel(rij, [{ opacity: 0, transform: "translateY(-8px)" }, { opacity: 1, transform: "none" }], { duration: 280, delay: 50 + i * 22 });
+              });
+            }
           },
         },
         doosTegel(soort, true),

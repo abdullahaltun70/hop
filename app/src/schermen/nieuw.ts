@@ -29,6 +29,7 @@ import { vraagOngedaan } from "./klaar";
 
 export function ontvangen(): Beeld {
   const midden = h("div", { class: "ontvang-midden" });
+  let getoond = "";
 
   const teken = (): void => {
     const w = staat.wacht;
@@ -40,9 +41,12 @@ export function ontvangen(): Beeld {
       vul(midden, h("div", { class: "zoekt" }, h("div", { class: "draai" }), h("strong", null, t("ontvang_start"))));
       return;
     }
+    // Een code die net binnen is verschijnt rustig, cijfer voor cijfer.
+    const vers = w.code !== getoond;
+    getoond = w.code;
     vul(
       midden,
-      cijfertoon(w.code),
+      cijfertoon(w.code, vers),
       staat.kreegNieuweCode ? melding("let-op", null, t("nieuwe_code")) : null,
       h(
         "div",
@@ -227,6 +231,7 @@ export function binnenkomen(): Beeld {
       blok.el,
     ),
     halte: 0,
+    bezig: true,
     weg: stop,
     links: knop(
       t("stop"),
@@ -356,7 +361,7 @@ export function neerzetten(): Beeld {
       klaarTotaal += af;
       const klaar = af === ids.length;
       r.rij.className = `zetrij${klaar ? " klaar" : bezigHier ? " bezig" : begonnen ? " bezig" : ""}`;
-      (r.balk.firstElementChild as HTMLElement).style.width = `${(af / ids.length) * 100}%`;
+      (r.balk.firstElementChild as HTMLElement).style.transform = af > 0 ? `translateX(${((af / ids.length - 1) * 100).toFixed(2)}%)` : "";
       const stand = klaar ? "klaar" : begonnen ? t("zet_bezig", { a: getal(af), n: getal(ids.length) }) : "wacht";
       if (r.stand.dataset.stand !== stand) {
         r.stand.dataset.stand = stand;
@@ -391,6 +396,7 @@ export function neerzetten(): Beeld {
       lijst,
     ),
     halte: 2,
+    bezig: true,
     weg: stop,
     links: knop(
       t("stop"),

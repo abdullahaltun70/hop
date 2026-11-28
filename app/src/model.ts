@@ -134,6 +134,19 @@ export interface Opdrachten {
   bewaar_verslag: { in: { sessie: string }; uit: string };
   annuleer: { in: void; uit: void };
   open: { in: { adres: string }; uit: void };
+  /** De versie van de app die nu draait. */
+  versie_info: { in: void; uit: { versie: string } };
+  /** Kijkt of er een nieuwere versie is; null als dit de nieuwste is. */
+  zoek_update: { in: void; uit: Uitgave | null };
+  /** Haalt de nieuwe versie op en zet hem neer. Daarna start de app vanzelf opnieuw. */
+  installeer_update: { in: void; uit: void };
+}
+
+/** Eén versie met wat erin veranderd is (zie wijzigingen.json). */
+export interface Uitgave {
+  versie: string;
+  datum: string | null;
+  punten: Tekst[];
 }
 
 /** Alle seintjes uit SPEC 6. */
@@ -147,6 +160,8 @@ export interface Seintjes {
   ontvangen: { sessie: string };
   /** Niet in SPEC 6: de ontvanger kreeg een nieuwe code na drie foute pogingen. */
   nieuwe_code: { code: string };
+  /** Hoe ver het ophalen van een nieuwe versie is, in bytes. */
+  update_voortgang: { gedaan: number; totaal: number };
 }
 
 export type Roep = <K extends keyof Opdrachten>(

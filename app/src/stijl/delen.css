@@ -482,21 +482,31 @@
 
 .weg .gedaan {
   position: absolute;
-  inset: 0 auto 0 0;
-  width: 0;
+  inset: 0;
   border-radius: 999px;
   background: var(--den);
-  transition: width 0.4s linear;
+  transform: translateX(-100%);
+  transition: transform 0.4s linear;
+}
+
+/* Het spoor is zo breed als de baan en schuift als geheel op; het doosje staat vooraan. */
+.weg .spoor {
+  position: absolute;
+  left: 17px;
+  right: 17px;
+  bottom: 12px;
+  height: 30px;
+  pointer-events: none;
+  transition: transform 0.4s linear;
 }
 
 .weg .doosje {
   position: absolute;
-  bottom: 12px;
+  bottom: 0;
   left: 0;
   width: 34px;
   height: 30px;
   margin-left: -17px;
-  transition: left 0.4s linear;
   filter: drop-shadow(0 3px 3px rgba(0, 0, 0, 0.22));
 }
 
@@ -670,5 +680,344 @@ dl {
     height: 62px;
     font-size: 34px;
     border-radius: 10px;
+  }
+}
+
+/* ── Titelbalk: Over Hop en het pilletje "Nieuwe versie" ── */
+
+.balkknop {
+  width: 28px;
+  height: 28px;
+  flex: none;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--inkt-zacht);
+}
+
+.balkknop svg {
+  width: 21px;
+  height: 21px;
+}
+
+.balkknop:hover {
+  background: var(--vlak);
+  color: var(--inkt);
+}
+
+.nieuwpil {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  height: 28px;
+  padding: 0 12px 0 10px;
+  margin-right: 4px;
+  border-radius: 999px;
+  border: 1.5px solid var(--band-diep);
+  background: var(--band-waas);
+  color: var(--inkt);
+  font-size: 13.5px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.nieuwpil[hidden] {
+  display: none;
+}
+
+.nieuwpil:hover {
+  background: color-mix(in srgb, var(--band) 45%, var(--band-waas));
+}
+
+.pil-stip {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--band-diep);
+}
+
+/* ── Het venster Over Hop, Wat is er nieuw en bijwerken ── */
+
+dialog.paneel {
+  border: 0;
+  padding: 0;
+  border-radius: 22px;
+  background: var(--vlak);
+  color: var(--inkt);
+  width: min(560px, calc(100vw - 40px));
+  max-height: min(640px, calc(100vh - 56px));
+  box-shadow: 0 30px 80px -20px rgba(0, 0, 0, 0.55);
+  overflow: hidden;
+}
+
+dialog.paneel[open] {
+  display: flex;
+}
+
+dialog.paneel::backdrop {
+  background: color-mix(in srgb, var(--vlak-diep) 70%, transparent);
+  backdrop-filter: blur(3px);
+}
+
+dialog.paneel .binnen {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-height: 0;
+  width: 100%;
+  padding: 26px 28px 22px;
+  /* Bij een heel klein venster schuift het geheel; anders alleen de lijst met versies. */
+  overflow-y: auto;
+}
+
+dialog.paneel .binnen > * {
+  flex: none;
+}
+
+dialog.paneel .binnen > .uitgaven {
+  flex: 1 1 auto;
+  min-height: 110px;
+}
+
+.over-kop,
+.paneel-kop {
+  display: grid;
+  grid-template-columns: 54px minmax(0, 1fr) auto;
+  gap: 16px;
+  align-items: center;
+}
+
+.over-merk {
+  position: relative;
+  display: block;
+  width: 54px;
+  height: 54px;
+}
+
+.over-merk > svg,
+.over-merk > span:first-child > svg {
+  width: 54px;
+  height: 54px;
+}
+
+.over-merk.met-vink > span:first-child {
+  display: block;
+}
+
+.over-merk.met-vink .doos-vink {
+  transform: scale(1);
+  right: -6px;
+  top: auto;
+  bottom: -3px;
+  width: 24px;
+  height: 24px;
+  box-shadow: 0 0 0 2.5px var(--vlak);
+}
+
+.over-merk.met-vink .doos-vink .icoon {
+  width: 15px;
+  height: 15px;
+}
+
+dialog.paneel h2 {
+  font-size: 26px;
+}
+
+.over-kop h2 {
+  font-size: 30px;
+  font-weight: 800;
+}
+
+.over-versie,
+.uitgave-datum {
+  color: var(--inkt-zacht);
+  font-size: 15px;
+}
+
+.paneel-kop .uitgave-datum {
+  margin-top: 3px;
+}
+
+.paneel-sluit {
+  align-self: start;
+  width: 34px;
+  height: 34px;
+  margin: -6px -8px 0 0;
+  display: grid;
+  place-items: center;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--inkt-stil);
+}
+
+.paneel-sluit:hover {
+  background: var(--vlak-diep);
+  color: var(--inkt);
+}
+
+.paneel-sluit .icoon {
+  width: 18px;
+  height: 18px;
+}
+
+.over-uitleg {
+  color: var(--inkt-zacht);
+  font-size: 16.5px;
+  text-wrap: pretty;
+}
+
+.over-update-vak {
+  min-height: 28px;
+  display: flex;
+  align-items: center;
+}
+
+.over-update-vak > .melding {
+  flex: 1;
+}
+
+.over-stand {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  color: var(--inkt-zacht);
+  font-size: 16px;
+}
+
+.over-stand.goed {
+  color: var(--den-diep);
+  font-weight: 700;
+}
+
+.over-stand .icoon {
+  width: 20px;
+  height: 20px;
+}
+
+.paneel-tussenkop {
+  font-size: 18px;
+  padding-top: 14px;
+  border-top: 1.5px solid var(--lijn);
+}
+
+.uitgaven {
+  display: grid;
+  gap: 18px;
+  align-content: start;
+  overflow-y: auto;
+  margin: -4px -12px -4px -4px;
+  padding: 4px 12px 4px 4px;
+  border-radius: 8px;
+  scrollbar-color: var(--lijn-sterk) transparent;
+}
+
+.uitgave h3 {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 18px;
+  margin-bottom: 8px;
+}
+
+.uitgave h3 .plak {
+  font-family: var(--lees);
+}
+
+.uitgave h3 .uitgave-datum {
+  margin-left: auto;
+  font-family: var(--lees);
+  font-weight: 400;
+  letter-spacing: 0;
+}
+
+.nieuw-punten {
+  display: grid;
+  gap: 9px;
+}
+
+.nieuw-punten li {
+  display: grid;
+  grid-template-columns: 22px minmax(0, 1fr);
+  gap: 10px;
+  align-items: start;
+  font-size: 16.5px;
+  line-height: 1.4;
+  text-wrap: pretty;
+}
+
+.nieuw-punten .icoon {
+  width: 20px;
+  height: 20px;
+  margin-top: 1.5px;
+  color: var(--den);
+}
+
+.nieuw-punten svg {
+  stroke-width: 2.6;
+}
+
+.paneel-noot {
+  color: var(--inkt-zacht);
+  font-size: 15.5px;
+  text-wrap: pretty;
+}
+
+.paneel-voet {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding-top: 4px;
+}
+
+.paneel-voet .links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 20px;
+}
+
+.buitenlink {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 15.5px;
+}
+
+.buitenlink .icoon {
+  width: 16px;
+  height: 16px;
+}
+
+.update-loopt {
+  padding-top: 4px;
+}
+
+.update-regel {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 16px;
+}
+
+.update-regel .cijfers {
+  color: var(--inkt-zacht);
+  font-size: 15px;
+}
+
+@media (max-width: 560px) {
+  .nieuwpil .pil-tekst {
+    display: none;
+  }
+  .nieuwpil {
+    padding: 0 9px;
+  }
+  dialog.paneel .binnen {
+    padding: 22px 20px 18px;
   }
 }

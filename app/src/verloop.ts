@@ -119,11 +119,9 @@ export function naarWelkom(): void {
 
 // ── Oud apparaat ──
 
-let scanBezig = false;
-
 export async function scan(): Promise<void> {
-  if (scanBezig || staat.gescand) return;
-  scanBezig = true;
+  if (staat.scanBezig || staat.gescand) return;
+  staat.scanBezig = true;
   staat.scanFout = null;
   staat.scanVoortgang = null;
   try {
@@ -134,7 +132,7 @@ export async function scan(): Promise<void> {
   } catch (e) {
     staat.scanFout = alsTekst(e);
   } finally {
-    scanBezig = false;
+    staat.scanBezig = false;
   }
   if (huidigScherm() === "overzicht") ga("overzicht");
 }

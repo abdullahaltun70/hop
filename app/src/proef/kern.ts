@@ -12,13 +12,19 @@
 //   ?toegang=ja           Volledige schijftoegang staat al aan
 //   ?snel=1               alles twintig keer zo snel en zonder beweging (voor de schermfoto's)
 //   ?tempo=0.5            het nagemaakte werk duurt half zo lang; de beweging van het scherm blijft gewoon
+//   ?stil=1               geen beweging, op gewone snelheid (voor een schermfoto halverwege)
 //   ?bevries=0.42         een lopende klus blijft op 42 procent hangen, op gewone snelheid
 //   ?wacht=1              het nieuwe apparaat blijft wachten op het oude
 //   ?schil=mac | windows  teken de titelbalk zoals in de echte app op dat systeem
 //   ?scherm=klaar | watkomt   spring meteen naar dat scherm (zie sprong.ts)
+//   ?update=ja            er is een nieuwe versie: het pilletje verschijnt, bijwerken lukt
+//   ?update=fout          er is een nieuwe versie, maar het bijwerken breekt halverwege af
+//   ?update=klaar         de app is net bijgewerkt: "Bijgewerkt naar ..." verschijnt één keer
+//   ?paneel=over | update    open meteen Over Hop of het paneel van de nieuwe versie
 //   ?thema=licht | donker, ?taal=nl | en
 
-import type { Apparaat, Brug, Onderdeel, Opdrachten, Os, Seintjes, Tekst, Voortgang } from "../model";
+import type { Apparaat, Brug, Onderdeel, Opdrachten, Os, Seintjes, Tekst, Uitgave, Voortgang } from "../model";
+import wijzigingen from "../wijzigingen.json";
 import { SCAN_STAPPEN, apparaatNieuw, apparaatOud, maakVerslag, onderdelenVanMac } from "./gegevens";
 
 const T = (nl: string, en: string): Tekst => ({ nl, en });
@@ -35,6 +41,21 @@ export function maakProefKern(params: URLSearchParams): Brug {
   let toegang = params.get("toegang") === "ja";
   let pogingen = 0;
   let open = new Set(["Google Chrome", "Slack", "Spotify", "Safari"]);
+
+  // Bijwerken: de proef doet alsof deze app één versie achterloopt op wijzigingen.json.
+  const update = params.get("update");
+  const uitgaven = wijzigingen as Uitgave[];
+  const nieuwste = uitgaven[0];
+  const vorige = uitgaven[1] ?? nieuwste;
+  const loptAchter = update === "ja" || update === "fout";
+  try {
+    // Wat de app van de vorige keer onthield, passend bij de proefstand.
+    if (update === "klaar") localStorage.setItem("hop.versie", vorige.versie);
+    else if (update) localStorage.setItem("hop.versie", vorige.versie);
+    else localStorage.removeItem("hop.versie");
+  } catch {
+    // Zonder opslag verschijnt "Bijgewerkt" gewoon niet.
+  }
   let sluitPogingen = 0;
 
   const luisteraars = new Map<string, Set<Luisteraar>>();
@@ -425,6 +446,36 @@ export function maakProefKern(params: URLSearchParams): Brug {
 
     async open({ adres }) {
       melding(`opent ${adres}`);
+    },
+
+    async versie_info() {
+      return { versie: loptAchter ? vorige.versie : nieuwste.versie };
+    },
+
+    async zoek_update() {
+      await wacht(700);
+      return loptAchter ? nieuwste : null;
+    },
+
+    async installeer_update() {
+      const totaal = 9.4 * MB;
+      for (let i = 1; i <= 24; i++) {
+        await wacht(130);
+        sein("update_voortgang", { gedaan: Math.round((totaal * i) / 24), totaal });
+        if (update === "fout" && i === 10) {
+          throw T(
+            "De nieuwe versie kon niet worden opgehaald. Je huidige versie werkt gewoon door.",
+            "The new version could not be downloaded. Your current version keeps working.",
+          );
+        }
+      }
+      await wacht(900);
+      // De echte app start nu opnieuw op in de nieuwe versie.
+      const adres = new URL(window.location.href);
+      adres.searchParams.set("update", "klaar");
+      adres.searchParams.delete("paneel");
+      window.location.href = adres.toString();
+      await new Promise(() => undefined);
     },
   };
 

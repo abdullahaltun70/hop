@@ -1,6 +1,7 @@
 // De schermen van het oude apparaat na het overzicht: toegang, route, code, bestand,
 // voorbereiden, versturen en verzonden.
 
+import { VORM, speel } from "../beweging";
 import { h, uid, vul, type Kind } from "../ui";
 import { SOORTEN, type Soort } from "../model";
 import { t, tk, mv, grootte, getal, geduurd } from "../taal";
@@ -86,12 +87,19 @@ export function route(): Beeld {
   const gevonden = h("div", { class: "gevonden", "aria-live": "polite" });
   let adresFout = false;
 
+  const gezien = new Set<string>();
   const tekenGevonden = (): void => {
     vul(
       gevonden,
-      staat.ontvangers.map((o) =>
-        keuzerij("laptop", o.naam, t("route_klaar_om"), () => kiesOntvanger(o), `ontvanger:${o.id}`, osNaam(o.os)),
-      ),
+      staat.ontvangers.map((o) => {
+        const rij = keuzerij("laptop", o.naam, t("route_klaar_om"), () => kiesOntvanger(o), `ontvanger:${o.id}`, osNaam(o.os));
+        // Een apparaat dat net gevonden is komt met een hupje in de lijst.
+        if (!gezien.has(o.id)) {
+          gezien.add(o.id);
+          speel(rij, [{ opacity: 0, transform: "translateY(12px) scale(0.97)" }, { opacity: 1, transform: "none" }], { duration: 420, easing: VORM.veer });
+        }
+        return rij;
+      }),
       h(
         "div",
         { class: `zoekt${staat.ontvangers.length ? " klein" : ""}` },
@@ -404,6 +412,7 @@ export function versturen(): Beeld {
   return {
     blad: h("div", { class: `versturen${r.soort === "internet" ? " met-code" : ""}` }, h("div", { class: "kop" }, h("div", null, titel, onder)), codeVak, blok.el, sleutel, dozen.el),
     halte: 2,
+    bezig: true,
     weg: stop,
     links: knop(t("stop"), () => void vraagStop(), { soort: "stil", focus: "stop" }),
   };

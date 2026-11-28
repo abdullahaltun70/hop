@@ -3,15 +3,16 @@
 import { h } from "../ui";
 import { t } from "../taal";
 import { icoon } from "./iconen";
+import { VORM, speel } from "../beweging";
 
 /** De zes cijfers groot in beeld, in twee groepjes van drie. */
-export function cijfertoon(code: string): HTMLElement {
+export function cijfertoon(code: string, vers = false): HTMLElement {
   const cijfers = code.replace(/\D/g, "").padEnd(6, " ").slice(0, 6).split("");
   const gesproken = cijfers.join(" ");
   return h(
     "div",
-    { class: "cijfercode toon", role: "img", "aria-label": t("ontvang_code_label", { code: gesproken }) },
-    cijfers.map((c, i) => [i === 3 ? h("span", { class: "gat" }) : null, h("span", { class: "vak kiesbaar", "aria-hidden": "true" }, c.trim())]),
+    { class: `cijfercode toon${vers ? " vers" : ""}`, role: "img", "aria-label": t("ontvang_code_label", { code: gesproken }) },
+    cijfers.map((c, i) => [i === 3 ? h("span", { class: "gat" }) : null, h("span", { class: "vak kiesbaar", "aria-hidden": "true", style: `--n:${i}` }, c.trim())]),
   );
 }
 
@@ -32,6 +33,8 @@ export function cijferinvoer(opties: { begin?: string; fout?: boolean; bijWijzig
     for (const c of cijfers) {
       if (i >= vakken.length) break;
       vakken[i].value = c;
+      // Een tikje terug bij elk cijfer dat erin valt.
+      speel(vakken[i], [{ transform: "translateY(3px) scale(0.94)" }, { transform: "none" }], { duration: 240, easing: VORM.veer, delay: (i - vanaf) * 30 });
       i += 1;
     }
     vakken[Math.min(i, vakken.length - 1)].focus();

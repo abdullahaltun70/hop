@@ -6,7 +6,7 @@ const { chromium } = require(process.env.HOP_PLAYWRIGHT ?? "playwright");
 
 const uit = new URL("../proefbeeld/", import.meta.url).pathname;
 mkdirSync(uit, { recursive: true });
-const basis = "http://localhost:5310/";
+const basis = process.env.HOP_BASIS ?? "http://localhost:5310/";
 const schermen = [
   ["1-welkom", "?snel=1", null],
   ["2-overzicht", "?rol=oud&toegang=ja&snel=1", "open-apps"],

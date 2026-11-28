@@ -110,3 +110,38 @@ export function tijdlijn(): { na: (ms: number, doe: () => void) => void; stop: (
     },
   };
 }
+
+/**
+ * Voor een stuk scherm dat opnieuw wordt opgebouwd (een groep klapt open, er komt een rij bij):
+ * onthoudt waar de elementen met `data-sleutel` staan. Roep na het opbouwen de teruggegeven
+ * functie aan; dan schuift elk element van zijn oude plek naar de nieuwe, en wat gegroeid is
+ * groeit zichtbaar mee. De opmaak staat dan al goed; alleen transform en clip-path bewegen.
+ */
+export function schuifMee(wortel: ParentNode, kies: string): () => void {
+  if (rustig()) return () => undefined;
+  const voor = new Map<string, DOMRect>();
+  for (const el of wortel.querySelectorAll<HTMLElement>(kies)) {
+    if (el.dataset.sleutel) voor.set(el.dataset.sleutel, el.getBoundingClientRect());
+  }
+  return () => {
+    const werk: { el: HTMLElement; dy: number; groei: number }[] = [];
+    for (const el of wortel.querySelectorAll<HTMLElement>(kies)) {
+      const oud = el.dataset.sleutel ? voor.get(el.dataset.sleutel) : undefined;
+      if (!oud) continue;
+      const nu = el.getBoundingClientRect();
+      const dy = oud.top - nu.top;
+      const groei = nu.height - oud.height;
+      if (Math.abs(dy) > 0.5 || groei > 0.5) werk.push({ el, dy, groei: Math.max(0, groei) });
+    }
+    for (const { el, dy, groei } of werk) {
+      const van: Keyframe = { transform: `translateY(${dy.toFixed(1)}px)` };
+      const naar: Keyframe = { transform: "none" };
+      if (groei > 0.5) {
+        // Ruim buiten de randen, zodat de schaduw opzij en boven blijft staan.
+        van.clipPath = `inset(-40px -40px ${groei.toFixed(1)}px -40px)`;
+        naar.clipPath = "inset(-40px -40px 0px -40px)";
+      }
+      el.animate([van, naar], { duration: 300, easing: VORM.zacht });
+    }
+  };
+}

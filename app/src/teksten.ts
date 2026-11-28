@@ -28,6 +28,51 @@ export const teksten = {
   verberg_wachtwoord: ["Verberg wachtwoord", "Hide password"],
   bezig: ["Bezig", "Working"],
 
+  // Over Hop, wat is er nieuw en bijwerken
+  over_knop: ["Over Hop", "About Hop"],
+  over_uitleg: [
+    "Hop zet alles van je oude computer op je nieuwe. Gratis, en iedereen mag de broncode lezen.",
+    "Hop moves everything from your old computer to your new one. Free, and anyone can read the source code.",
+  ],
+  over_versie: ["Versie {v}", "Version {v}"],
+  over_deze: ["deze versie", "this version"],
+  over_nieuw_kop: ["Wat is er nieuw", "What's new"],
+  over_site: ["Naar hop.aaltun.nl", "Go to hop.aaltun.nl"],
+  over_bron: ["Bekijk de broncode", "View the source code"],
+  over_zoek: ["Zoek naar een nieuwe versie", "Check for a new version"],
+  over_zoeken: ["Even kijken of er iets nieuws is", "Checking for something new"],
+  over_nieuwste: ["Je hebt de nieuwste versie", "You have the latest version"],
+  over_zoek_fout: [
+    "Dat lukte nu niet. Controleer je internet en probeer het later nog eens.",
+    "That didn't work just now. Check your internet and try again later.",
+  ],
+  update_pil: ["Nieuwe versie", "New version"],
+  update_pil_label: ["Er is een nieuwe versie van Hop: {v}. Bekijk wat er nieuw is.", "There is a new version of Hop: {v}. See what's new."],
+  update_kop: ["Wat is er nieuw in {v}", "What's new in {v}"],
+  update_staat_klaar: ["Versie {v} staat klaar", "Version {v} is ready"],
+  update_bekijk: ["Bekijk wat er nieuw is", "See what's new"],
+  update_uitleg: [
+    "Hop sluit even en gaat daarna vanzelf weer open. Je keuzes hoef je niet opnieuw te maken.",
+    "Hop closes for a moment and then opens again by itself. You don't have to make your choices again.",
+  ],
+  update_knop: ["Bijwerken en opnieuw openen", "Update and reopen"],
+  update_later: ["Later", "Later"],
+  update_ophalen: ["De nieuwe versie wordt opgehaald", "Getting the new version"],
+  update_neerzetten: ["De nieuwe versie wordt neergezet", "Putting the new version in place"],
+  update_herstart: ["Gelukt. Hop gaat nu opnieuw open.", "Done. Hop is reopening now."],
+  update_fout_kop: ["Bijwerken lukte niet", "Updating didn't work"],
+  update_fout: [
+    "Je huidige versie werkt gewoon door. Controleer je internet en probeer het opnieuw.",
+    "Your current version keeps working. Check your internet and try again.",
+  ],
+  update_wacht: [
+    "Bijwerken kan zodra je verhuizing klaar is. Hop stoort je nu niet.",
+    "You can update as soon as your move is done. Hop won't interrupt you now.",
+  ],
+  bijgewerkt_kop: ["Bijgewerkt naar {v}", "Updated to {v}"],
+  bijgewerkt_uitleg: ["Dit is er nieuw:", "Here is what's new:"],
+  bijgewerkt_knop: ["Mooi, verder", "Great, continue"],
+
   // Tijd
   duur_seconden: ["minder dan een minuut", "less than a minute"],
   duur_minuut: ["{n} minuut", "{n} minute"],

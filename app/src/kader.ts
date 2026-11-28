@@ -6,6 +6,9 @@ import type { Sleutel } from "./teksten";
 import { staat } from "./staat";
 import { icoon, merkSvg, svg } from "./delen/iconen";
 import { VORM, boog, helemaalStil, rustig, speel } from "./beweging";
+import { haalIn, magStoren, update, volgUpdate } from "./bijwerken";
+import { openPaneel, paneelOpen } from "./delen/overhop";
+import { volg } from "./staat";
 
 export interface Beeld {
   /** De inhoud van het scherm. */
@@ -17,6 +20,8 @@ export interface Beeld {
   halte?: number | null;
   /** De hele rit is klaar. */
   ritKlaar?: boolean;
+  /** Er wordt nu gewerkt (versturen, ontvangen, neerzetten): het doosje in de rit huppelt mee. */
+  bezig?: boolean;
   /** Opruimen als het scherm verdwijnt. */
   weg?: () => void;
   /** Eén keer, als het scherm net binnen is (niet bij opnieuw tekenen): voor een feestje of een teller. */
@@ -143,10 +148,35 @@ function laatGaan(blad: HTMLElement, richting: Richting, scroll: number, naam: S
   blad.style.marginTop = `${-scroll}px`;
   schim.dataset.scherm = naam;
   schim.appendChild(blad);
-  const naar = rustig() ? "none" : richting === "vooruit" ? "translateX(-40px)" : richting === "terug" ? "translateX(40px)" : "translateY(-8px)";
-  const weg = blad.animate([{ opacity: 1, transform: "none" }, { opacity: 0, transform: naar }], { duration: 170, easing: VORM.weg, fill: "forwards" });
+  const naar = rustig() ? "none" : richting === "vooruit" ? "translateX(-30px)" : richting === "terug" ? "translateX(30px)" : "translateY(-8px)";
+  // Kort en snel weg: het oude blad is al bijna verdwenen als het nieuwe binnenkomt, zodat er
+  // nooit twee teksten door elkaar staan.
+  const weg = blad.animate([{ opacity: 1, transform: "none" }, { opacity: 0, transform: naar }], { duration: 130, easing: "ease-out", fill: "forwards" });
   const ruim = (): void => blad.remove();
   weg.finished.then(ruim, ruim);
+}
+
+/**
+ * Het pilletje "Nieuwe versie". Het staat er alleen als er een nieuwe versie is en er niets loopt:
+ * tijdens scannen, versturen, ontvangen of neerzetten blijft de titelbalk zoals hij was.
+ */
+function tekenUpdateknop(): void {
+  const pil = document.getElementById("nieuwpil") as HTMLButtonElement | null;
+  if (!pil) return;
+  const toon = update.nieuw !== null && update.stand === "rust" && magStoren();
+  if (toon) {
+    const tekst = pil.querySelector<HTMLElement>(".pil-tekst");
+    if (tekst) tekst.textContent = t("update_pil");
+    pil.setAttribute("aria-label", t("update_pil_label", { v: update.nieuw?.versie ?? "" }));
+    pil.title = t("update_bekijk");
+  }
+  if (pil.hidden === toon) {
+    pil.hidden = !toon;
+    if (toon) speel(pil, [{ opacity: 0, transform: "translateY(-8px) scale(0.9)" }, { opacity: 1, transform: "none" }], { duration: 420, easing: VORM.veer });
+  }
+  haalIn();
+  // Net bijgewerkt: laat één keer zien wat er nieuw is, zodra er niets loopt.
+  if (update.bijgewerktVan && magStoren() && !paneelOpen() && document.querySelector("#scherm > .blad")) openPaneel("bijgewerkt");
 }
 
 function tekenTitelbalk(): void {
@@ -154,6 +184,10 @@ function tekenTitelbalk(): void {
   knop.textContent = t("taal_kort");
   knop.setAttribute("aria-label", t("taal_knop"));
   knop.title = t("taal_knop");
+  const over = el<HTMLButtonElement>("overknop");
+  over.setAttribute("aria-label", t("over_knop"));
+  over.title = t("over_knop");
+  tekenUpdateknop();
   document.title = t("app_naam");
   for (const [id, sleutel] of [
     ["venster-klein", "venster_klein"],
@@ -210,6 +244,7 @@ function teken(naam: SchermNaam, metFocus: boolean): void {
   }
 
   tekenRit(beeld.halte, Boolean(beeld.ritKlaar));
+  el<HTMLElement>("rit").classList.toggle("bezig", Boolean(beeld.bezig));
   tekenTitelbalk();
 
   if (metFocus) beeld.binnen?.();
@@ -268,6 +303,13 @@ export function bouwKader(): void {
       h(
         "div",
         { class: "titel-rechts", "data-tauri-drag-region": true },
+        h(
+          "button",
+          { class: "nieuwpil", id: "nieuwpil", type: "button", hidden: true, "data-focus": "nieuwpil", onclick: () => openPaneel("update") },
+          h("span", { class: "pil-stip", "aria-hidden": "true" }),
+          h("span", { class: "pil-tekst" }),
+        ),
+        h("button", { class: "balkknop", id: "overknop", type: "button", "data-focus": "overknop", html: svg.info, onclick: () => openPaneel("over") }),
         h("button", {
           class: "taalknop",
           id: "taalknop",
@@ -287,6 +329,9 @@ export function bouwKader(): void {
     h("div", { class: "alleen-lezer", id: "omroep", "aria-live": "polite" }),
     h("div", { class: "alleen-lezer", id: "omroep-nu", "aria-live": "assertive" }),
   );
+  // Het pilletje volgt zowel het bijwerken als de stand van de app (loopt er iets of niet).
+  volgUpdate(tekenUpdateknop);
+  volg(tekenUpdateknop);
 }
 
 async function venster(wat: "klein" | "groot" | "sluit"): Promise<void> {

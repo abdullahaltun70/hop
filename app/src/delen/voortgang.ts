@@ -14,20 +14,23 @@ export interface Voortgangsweg {
 export function voortgangsweg(): Voortgangsweg {
   const gedaan = h("div", { class: "gedaan" });
   const doosje = h("div", { class: "doosje", html: merkSvg });
+  // Het spoor is zo breed als de baan; het schuift als geheel op, met het doosje vooraan.
+  const spoor = h("div", { class: "spoor" }, doosje);
   const el = h(
     "div",
     { class: "weg", role: "progressbar", "aria-label": t("voortgang_label"), "aria-valuemin": "0", "aria-valuemax": "100", "aria-valuenow": "0" },
     h("div", { class: "baan" }, gedaan),
-    doosje,
+    spoor,
   );
   return {
     el,
     zet(fractie: number) {
       const f = Math.min(1, Math.max(0, fractie));
       const procent = Math.round(f * 100);
-      gedaan.style.width = `${f * 100}%`;
-      // Het doosje blijft binnen de baan.
-      doosje.style.left = `calc(17px + (100% - 34px) * ${f})`;
+      // Alleen transform: de balk en het doosje schuiven zonder dat de opmaak opnieuw berekend wordt.
+      gedaan.style.transform = `translateX(${((f - 1) * 100).toFixed(2)}%)`;
+      spoor.style.transform = `translateX(${(f * 100).toFixed(2)}%)`;
+      el.classList.toggle("loopt", f > 0 && f < 1);
       el.setAttribute("aria-valuenow", String(procent));
       el.setAttribute("aria-valuetext", t("voortgang_procent", { n: getal(procent) }));
     },
