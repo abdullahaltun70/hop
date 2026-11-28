@@ -1,13 +1,13 @@
 //! Directe route: zelfde wifi, netwerkkabel, Thunderbolt- of USB-C-kabel.
 //!
 //! De ontvanger luistert op TCP (willekeurige poort, alle netwerkkaarten, IPv4 en
-//! IPv6) en meldt zich via mDNS als `_verhuis._tcp.local.` met TXT `naam`, `os`, `v`.
+//! IPv6) en meldt zich via mDNS als `_hop._tcp.local.` met TXT `naam`, `os`, `v`.
 //! Link-local adressen (169.254.x.x van een Thunderbolt-brug of directe kabel) werken
 //! gewoon: mDNS meldt ze en `verbind` probeert ze.
 //!
 //! Protocol, per verbinding:
-//! 1. verzender: `"VERHUIS1"` + u16 lengte + SPAKE2-bericht (rol A);
-//! 2. ontvanger: `"VERHUIS1"` + u16 lengte + SPAKE2-bericht (rol B);
+//! 1. verzender: `"HOPLINK1"` + u16 lengte + SPAKE2-bericht (rol A);
+//! 2. ontvanger: `"HOPLINK1"` + u16 lengte + SPAKE2-bericht (rol B);
 //! 3. verzender: bewijs (32 bytes, HKDF van de gedeelde sleutel);
 //! 4. ontvanger: 1 = goed + eigen bewijs (32), of 0 + pogingen over (1 byte; 0 = nieuwe code);
 //! 5. verzender: bericht `Hallo { apparaat, zending }` (versleuteld, sleutel heen);
@@ -34,10 +34,10 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex, OnceLock};
 use std::time::{Duration, Instant};
 
-pub const DIENST: &str = "_verhuis._tcp.local.";
-const MAGIE: &[u8; 8] = b"VERHUIS1";
-const AAD_STROOM: &[u8] = b"verhuis direct stroom v1";
-const AAD_BERICHT: &[u8] = b"verhuis direct bericht v1";
+pub const DIENST: &str = "_hop._tcp.local.";
+const MAGIE: &[u8; 8] = b"HOPLINK1";
+const AAD_STROOM: &[u8] = b"hop direct stroom v1";
+const AAD_BERICHT: &[u8] = b"hop direct bericht v1";
 /// Na zoveel foute codes maakt de ontvanger een nieuwe code.
 pub const MAX_FOUT: u32 = 3;
 const ZENDING_BESTAND: &str = ".zending";
@@ -92,7 +92,7 @@ fn lees_spake(r: &mut impl Read) -> Result<Vec<u8>> {
     let mut m = [0u8; 10];
     r.read_exact(&mut m)?;
     if &m[..8] != MAGIE {
-        bail!("geen Verhuis aan de andere kant");
+        bail!("geen Hop aan de andere kant");
     }
     let len = u16::from_be_bytes([m[8], m[9]]) as usize;
     if len > 1024 {
@@ -375,8 +375,8 @@ pub fn is_netwerkfout(e: &anyhow::Error) -> bool {
 fn kondig_aan(apparaat: &Apparaat, poort: u16) -> Result<(mdns_sd::ServiceDaemon, String)> {
     let d = mdns_sd::ServiceDaemon::new()?;
     let r: [u8; 4] = crypto::willekeurig();
-    let instantie = format!("Verhuis-{}", hex::encode(r));
-    let host = format!("verhuis-{}.local.", hex::encode(r));
+    let instantie = format!("Hop-{}", hex::encode(r));
+    let host = format!("hop-{}.local.", hex::encode(r));
     let mut naam = apparaat.naam.clone();
     while naam.len() > 200 {
         naam.pop();
@@ -474,7 +474,7 @@ impl Zoeker {
                     };
                     let g = Gevonden {
                         id: info.get_fullname().to_string(),
-                        naam: info.get_property_val_str("naam").unwrap_or("Verhuis").to_string(),
+                        naam: info.get_property_val_str("naam").unwrap_or("Hop").to_string(),
                         os,
                         adres: adressen[0].to_string(),
                         adressen,
@@ -521,8 +521,8 @@ pub fn adressen_voor(ontvanger: &str) -> Result<Vec<SocketAddr>> {
         return Ok(g.adressen);
     }
     Err(melding(
-        "Ik kan het nieuwe apparaat niet meer vinden. Kijk of Verhuis daar nog openstaat.",
-        "I can't find the new device anymore. Check that Verhuis is still open there.",
+        "Ik kan het nieuwe apparaat niet meer vinden. Kijk of Hop daar nog openstaat.",
+        "I can't find the new device anymore. Check that Hop is still open there.",
     ))
 }
 

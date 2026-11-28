@@ -12,6 +12,6 @@ jobs:
       - name: Rust 1.99.0
         run: rustup toolchain install 1.99.0 --profile minimal
       - name: Gewone tests
-        run: cargo test -p verhuis-kern
+        run: cargo test -p verhuis-kern --no-fail-fast
       - name: Echte proeven van stroom S
         run: cargo test -p verhuis-kern --test s_windows -- --ignored --nocapture --test-threads=1

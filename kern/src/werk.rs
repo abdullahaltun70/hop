@@ -111,19 +111,19 @@ pub fn als_tekst(e: &anyhow::Error) -> Tekst {
 
 // ── Vaste mappen ──
 
-/// De map van Verhuis zelf. Mac: `~/Library/Application Support/Verhuis`,
-/// Windows: `%LOCALAPPDATA%\Verhuis`.
+/// De map van Hop zelf. Mac: `~/Library/Application Support/Hop`,
+/// Windows: `%LOCALAPPDATA%\Hop`.
 pub fn verhuis_map() -> PathBuf {
     #[cfg(windows)]
     {
         if let Some(l) = std::env::var_os("LOCALAPPDATA") {
-            return PathBuf::from(l).join("Verhuis");
+            return PathBuf::from(l).join("Hop");
         }
-        thuismap().join("AppData").join("Local").join("Verhuis")
+        thuismap().join("AppData").join("Local").join("Hop")
     }
     #[cfg(not(windows))]
     {
-        thuismap().join("Library").join("Application Support").join("Verhuis")
+        thuismap().join("Library").join("Application Support").join("Hop")
     }
 }
 
@@ -191,7 +191,7 @@ pub fn apparaat(uit: &dyn Uitvoerder) -> Apparaat {
     }
 }
 
-/// Heeft Verhuis Volledige schijftoegang? `None` op Windows (niet van toepassing).
+/// Heeft Hop Volledige schijftoegang? `None` op Windows (niet van toepassing).
 pub fn volledige_schijftoegang(thuis: &Path) -> Option<bool> {
     if Os::huidig() == Os::Windows {
         return None;
@@ -546,7 +546,7 @@ pub fn verstuur_internet(
     Ok(())
 }
 
-/// Schrijf de keuze naar een `.verhuis`-bestand met een wachtwoord.
+/// Schrijf de keuze naar een `.hop`-bestand met een wachtwoord.
 pub fn verstuur_bestand(
     pad: &Path,
     wachtwoord: &str,
@@ -636,7 +636,7 @@ pub fn ontvang_internet(code: &str, relay: &Relay, wortel: &Path, klus: &Klus) -
     Ok(sessie)
 }
 
-/// Open een `.verhuis`-bestand en pak het uit.
+/// Open een `.hop`-bestand en pak het uit.
 pub fn ontvang_bestand(pad: &Path, wachtwoord: &str, wortel: &Path, klus: &Klus) -> Result<String> {
     let mut o = bestand::open(pad, wachtwoord)?;
     let (sessie, map) = route::nieuwe_sessie(wortel)?;
@@ -816,7 +816,7 @@ pub fn neerzetten_in(
         let Some(hersteller) = herstellers.iter().find(|x| x.codes().contains(&i.code.as_str())) else {
             uitkomsten.push(mislukt(
                 &i.id,
-                Tekst::new("Deze versie van Verhuis kan dit nog niet neerzetten.", "This version of Verhuis can't place this yet."),
+                Tekst::new("Deze versie van Hop kan dit nog niet neerzetten.", "This version of Hop can't place this yet."),
             ));
             continue;
         };
@@ -907,7 +907,7 @@ pub fn voer_beheer_uit(stappen: &[herstel::BeheerderStap], doel: &Doel) -> Vec<R
     }
     let gestart = match doel.apparaat.os {
         Os::Mac => {
-            let mut script = String::from("#!/bin/sh\n# Gemaakt door Verhuis: stappen die beheerdersrechten vragen.\n");
+            let mut script = String::from("#!/bin/sh\n# Gemaakt door Hop: stappen die beheerdersrechten vragen.\n");
             for (i, s) in stappen.iter().enumerate() {
                 let regel: Vec<String> = s.opdracht.iter().map(|a| sh_quote(a)).collect();
                 script.push_str(&format!("{} </dev/null; echo $? > {}\n", regel.join(" "), sh_quote(&uitkomst(i).to_string_lossy())));
@@ -917,9 +917,9 @@ pub fn voer_beheer_uit(stappen: &[herstel::BeheerderStap], doel: &Doel) -> Vec<R
                 None
             } else {
                 let vraag = if doel.nl {
-                    "Verhuis zet de laatste onderdelen neer en heeft daarvoor één keer je wachtwoord nodig."
+                    "Hop zet de laatste onderdelen neer en heeft daarvoor één keer je wachtwoord nodig."
                 } else {
-                    "Verhuis is placing the last items and needs your password once."
+                    "Hop is placing the last items and needs your password once."
                 };
                 let opdracht = format!(
                     "do shell script {} with administrator privileges with prompt {}",
@@ -930,7 +930,7 @@ pub fn voer_beheer_uit(stappen: &[herstel::BeheerderStap], doel: &Doel) -> Vec<R
             }
         }
         Os::Windows => {
-            let mut script = String::from("# Gemaakt door Verhuis: stappen die beheerdersrechten vragen.\n$ErrorActionPreference = 'Continue'\n");
+            let mut script = String::from("# Gemaakt door Hop: stappen die beheerdersrechten vragen.\n$ErrorActionPreference = 'Continue'\n");
             for (i, s) in stappen.iter().enumerate() {
                 let Some((prog, args)) = s.opdracht.split_first() else { continue };
                 let args: Vec<String> = args.iter().map(|a| ps_quote(a)).collect();
@@ -1004,7 +1004,7 @@ pub fn verslag_html(v: &Verslag, namen: &HashMap<String, Tekst>, nl: bool) -> St
     s.push_str("<!doctype html>\n<html lang=\"");
     s.push_str(if nl { "nl" } else { "en" });
     s.push_str("\"><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">");
-    s.push_str(&format!("<title>{}</title>", html(&kies("Verslag van Verhuis", "Verhuis report"))));
+    s.push_str(&format!("<title>{}</title>", html(&kies("Verslag van Hop", "Hop report"))));
     s.push_str("<style>:root{color-scheme:light dark;--bg:#f7f5f0;--t:#1d1b18;--z:#6b665e;--l:#e4e0d8;--g:#2f7d4f;--d:#a46a00;--m:#b3261e}\
 @media(prefers-color-scheme:dark){:root{--bg:#161513;--t:#f2efe9;--z:#a39d93;--l:#2c2a27;--g:#6fcf97;--d:#f2c14e;--m:#ff8a80}}\
 body{margin:0;background:var(--bg);color:var(--t);font:16px/1.5 -apple-system,BlinkMacSystemFont,'Segoe UI',system-ui,sans-serif}\
@@ -1073,7 +1073,7 @@ pub fn bewaar_verslag_in(sessiemap: &Path, doelmap: &Path, nl: bool) -> Result<P
     let namen: HashMap<String, Tekst> = bundel::lees_manifest(sessiemap)
         .map(|m| m.onderdelen.into_iter().map(|o| (o.id, o.naam)).collect())
         .unwrap_or_default();
-    let pad = doelmap.join(format!("Verhuis-verslag-{}.html", v.sessie));
+    let pad = doelmap.join(format!("Hop-verslag-{}.html", v.sessie));
     fs::write(&pad, verslag_html(&v, &namen, nl))?;
     Ok(pad)
 }

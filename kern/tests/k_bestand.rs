@@ -14,10 +14,10 @@ fn rondgang_bestand_goed_en_fout_wachtwoord() {
     let v: Vec<Box<dyn Verzamelaar>> = vec![Box::new(NepVerzamelaar)];
     let scan = werk::scan(&v, &omg, &Klus::stil());
     let keuze = vec!["bestanden:proef".to_string(), "systeem:proef".to_string()];
-    let pad = t.path().join("Mijn verhuizing.verhuis");
+    let pad = t.path().join("Mijn verhuizing.hop");
     werk::verstuur_bestand(&pad, "paard batterij nietje", &scan, &keuze, &v, &omg, &Klus::stil()).unwrap();
     assert!(pad.exists());
-    assert!(!t.path().join("Mijn verhuizing.verhuis.deel").exists());
+    assert!(!t.path().join("Mijn verhuizing.hop.deel").exists());
     // Geen klare tekst in het bestand.
     let ruw = fs::read(&pad).unwrap();
     assert!(!ruw.windows(11).any(|w| w == b"hallo van h"), "inhoud staat onversleuteld in het bestand");
@@ -36,17 +36,17 @@ fn rondgang_bestand_goed_en_fout_wachtwoord() {
     assert_eq!(fs::read(map.join("onderdelen/systeem_proef/instelling.json")).unwrap(), br#"{"donker": true}"#);
 
     // Afgekapt bestand.
-    let kort = t.path().join("kort.verhuis");
+    let kort = t.path().join("kort.hop");
     fs::write(&kort, &ruw[..ruw.len() - 100]).unwrap();
     let e = werk::ontvang_bestand(&kort, "paard batterij nietje", &wortel, &Klus::stil()).unwrap_err();
     let tekst = werk::als_tekst(&e).nl;
     assert!(tekst.contains("niet compleet") || tekst.contains("verbinding"), "{tekst}");
 
-    // Geen Verhuis-bestand.
-    let nep = t.path().join("nep.verhuis");
+    // Geen Hop-bestand.
+    let nep = t.path().join("nep.hop");
     fs::write(&nep, "dit is iets anders").unwrap();
     let e = werk::ontvang_bestand(&nep, "x", &wortel, &Klus::stil()).unwrap_err();
-    assert!(werk::als_tekst(&e).nl.contains("geen Verhuis-bestand"));
+    assert!(werk::als_tekst(&e).nl.contains("geen Hop-bestand"));
 }
 
 #[test]
@@ -55,6 +55,6 @@ fn leeg_wachtwoord_mag_niet() {
     let omg = omgeving(t.path());
     let v: Vec<Box<dyn Verzamelaar>> = vec![Box::new(NepVerzamelaar)];
     let scan = werk::scan(&v, &omg, &Klus::stil());
-    let e = werk::verstuur_bestand(&t.path().join("a.verhuis"), "", &scan, &[], &v, &omg, &Klus::stil()).unwrap_err();
+    let e = werk::verstuur_bestand(&t.path().join("a.hop"), "", &scan, &[], &v, &omg, &Klus::stil()).unwrap_err();
     assert_eq!(werk::als_tekst(&e).nl, "Kies een wachtwoord.");
 }

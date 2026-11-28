@@ -1,4 +1,4 @@
-//! Versleuteling en sleutels van Verhuis. Van stroom K. Zie SPEC.md 3.2 en 3.3.
+//! Versleuteling en sleutels van Hop. Van stroom K. Zie SPEC.md 3.2 en 3.3.
 //!
 //! ## Frames (STREAM-constructie)
 //! Een versleutelde stroom begint met een willekeurig voorvoegsel van 19 bytes.
@@ -52,7 +52,7 @@ pub struct Versleutelaar<W: Write> {
 }
 
 impl<W: Write> Versleutelaar<W> {
-    /// `aad` bindt de stroom aan zijn doel ("verhuis direct", "verhuis bestand").
+    /// `aad` bindt de stroom aan zijn doel ("hop direct", "hop bestand").
     pub fn new(binnen: W, sleutel: &Sleutel, aad: &[u8]) -> Versleutelaar<W> {
         let mut voorvoegsel = [0u8; VOORVOEGSEL];
         OsRng.fill_bytes(&mut voorvoegsel);
@@ -316,8 +316,8 @@ pub struct Handdruk {
     pub bericht: Vec<u8>,
 }
 
-const ID_VERZENDER: &[u8] = b"verhuis verzender";
-const ID_ONTVANGER: &[u8] = b"verhuis ontvanger";
+const ID_VERZENDER: &[u8] = b"hop verzender";
+const ID_ONTVANGER: &[u8] = b"hop ontvanger";
 
 impl Handdruk {
     pub fn start(rol: Rol, code: &str) -> Handdruk {
@@ -335,10 +335,10 @@ impl Handdruk {
     pub fn af(self, ander: &[u8]) -> Result<Sessiesleutels> {
         let k = self.staat.finish(ander).map_err(|e| anyhow!("handdruk mislukt: {e:?}"))?;
         let mut s = Sessiesleutels { heen: [0; 32], terug: [0; 32], bewijs_verzender: [0; 32], bewijs_ontvanger: [0; 32] };
-        hkdf(&k, b"verhuis direct heen", &mut s.heen);
-        hkdf(&k, b"verhuis direct terug", &mut s.terug);
-        hkdf(&k, b"verhuis bewijs verzender", &mut s.bewijs_verzender);
-        hkdf(&k, b"verhuis bewijs ontvanger", &mut s.bewijs_ontvanger);
+        hkdf(&k, b"hop direct heen", &mut s.heen);
+        hkdf(&k, b"hop direct terug", &mut s.terug);
+        hkdf(&k, b"hop bewijs verzender", &mut s.bewijs_verzender);
+        hkdf(&k, b"hop bewijs ontvanger", &mut s.bewijs_ontvanger);
         Ok(s)
     }
 }
@@ -435,17 +435,17 @@ impl InternetCode {
         b.chunks(5).map(|c| std::str::from_utf8(c).unwrap_or_default()).collect::<Vec<_>>().join("-")
     }
 
-    /// Zending-id voor de relay: HKDF-SHA256(code, info "verhuis id"), 16 bytes, hex.
+    /// Zending-id voor de relay: HKDF-SHA256(code, info "hop id"), 16 bytes, hex.
     pub fn zending_id(&self) -> String {
         let mut id = [0u8; 16];
-        hkdf(self.0.as_bytes(), b"verhuis id", &mut id);
+        hkdf(self.0.as_bytes(), b"hop id", &mut id);
         hex::encode(id)
     }
 
-    /// Sleutel voor de delen: HKDF-SHA256(code, info "verhuis sleutel").
+    /// Sleutel voor de delen: HKDF-SHA256(code, info "hop sleutel").
     pub fn sleutel(&self) -> Sleutel {
         let mut k = [0u8; 32];
-        hkdf(self.0.as_bytes(), b"verhuis sleutel", &mut k);
+        hkdf(self.0.as_bytes(), b"hop sleutel", &mut k);
         k
     }
 }

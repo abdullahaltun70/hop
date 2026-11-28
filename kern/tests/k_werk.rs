@@ -94,7 +94,7 @@ fn neerzetten_en_terugdraaien_van_begin_tot_eind() {
     let regels = uit.opname.regels();
     assert_eq!(regels.iter().filter(|r| r.starts_with("osascript")).count(), 1, "{regels:?}");
     let vraag = regels.iter().find(|r| r.starts_with("osascript")).unwrap();
-    assert!(vraag.contains("with administrator privileges with prompt \"Verhuis zet"), "{vraag}");
+    assert!(vraag.contains("with administrator privileges with prompt \"Hop zet"), "{vraag}");
     assert_eq!(regels.iter().filter(|r| *r == "echo na").count(), 1);
 
     // Verslag als html.

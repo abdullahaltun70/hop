@@ -1,9 +1,9 @@
-//! Route via een bestand: één `<naam>.verhuis`, versleuteld met een wachtwoord.
+//! Route via een bestand: één `<naam>.hop`, versleuteld met een wachtwoord.
 //!
 //! Kop (31 bytes plus zout):
-//! `"VERHUIS\0"` (8) | versie u16 BE (1) | geheugen KiB u32 | rondes u32 | parallel u32 |
+//! `"HOPFILE\0"` (8) | versie u16 BE (1) | geheugen KiB u32 | rondes u32 | parallel u32 |
 //! lengte zout u8 | zout (16). Daarna de versleutelde stroom (`crypto`), met als aad
-//! `"verhuis bestand v1"`. De sleutel komt uit Argon2id(wachtwoord, zout, parameters).
+//! `"hop bestand v1"`. De sleutel komt uit Argon2id(wachtwoord, zout, parameters).
 
 use super::melding;
 use crate::crypto::{self, Argon2Param, Ontsleutelaar, Versleutelaar};
@@ -12,9 +12,9 @@ use std::fs::{self, File};
 use std::io::{BufReader, BufWriter, Read, Write};
 use std::path::{Path, PathBuf};
 
-const MAGIE: &[u8; 8] = b"VERHUIS\0";
+const MAGIE: &[u8; 8] = b"HOPFILE\0";
 const VERSIE: u16 = 1;
-const AAD: &[u8] = b"verhuis bestand v1";
+const AAD: &[u8] = b"hop bestand v1";
 
 /// Schrijf een bundel naar `pad`. `vul` schrijft de bundelstroom. Het bestand
 /// verschijnt pas onder zijn naam als alles erin staat.
@@ -56,32 +56,32 @@ pub fn schrijf(pad: &Path, wachtwoord: &str, param: Argon2Param, vul: impl FnOnc
     }
 }
 
-/// Open een `.verhuis`-bestand. Controleert meteen het wachtwoord: een verkeerd
+/// Open een `.hop`-bestand. Controleert meteen het wachtwoord: een verkeerd
 /// wachtwoord geeft een `Melding` "Het wachtwoord klopt niet".
 pub fn open(pad: &Path, wachtwoord: &str) -> Result<Ontsleutelaar<BufReader<File>>> {
     let f = File::open(pad).map_err(|_| melding("Dit bestand kan ik niet openen.", "I can't open this file."))?;
     let mut r = BufReader::with_capacity(1 << 20, f);
     let mut kop = [0u8; 8 + 2 + 12 + 1];
-    r.read_exact(&mut kop).map_err(|_| geen_verhuisbestand())?;
+    r.read_exact(&mut kop).map_err(|_| geen_hopbestand())?;
     if &kop[..8] != MAGIE {
-        return Err(geen_verhuisbestand());
+        return Err(geen_hopbestand());
     }
     let versie = u16::from_be_bytes([kop[8], kop[9]]);
     if versie > VERSIE {
         return Err(melding(
-            "Dit bestand komt van een nieuwere Verhuis. Werk Verhuis eerst bij.",
-            "This file comes from a newer Verhuis. Update Verhuis first.",
+            "Dit bestand komt van een nieuwere Hop. Werk Hop eerst bij.",
+            "This file comes from a newer Hop. Update Hop first.",
         ));
     }
     let getal = |i: usize| u32::from_be_bytes([kop[i], kop[i + 1], kop[i + 2], kop[i + 3]]);
     let param = Argon2Param { geheugen_kib: getal(10), rondes: getal(14), parallel: getal(18) };
     let zout_len = kop[22] as usize;
     if !(8..=64).contains(&zout_len) {
-        return Err(geen_verhuisbestand());
+        return Err(geen_hopbestand());
     }
     let mut zout = vec![0u8; zout_len];
-    r.read_exact(&mut zout).map_err(|_| geen_verhuisbestand())?;
-    let sleutel = crypto::sleutel_uit_wachtwoord(wachtwoord, &zout, param).map_err(|_| geen_verhuisbestand())?;
+    r.read_exact(&mut zout).map_err(|_| geen_hopbestand())?;
+    let sleutel = crypto::sleutel_uit_wachtwoord(wachtwoord, &zout, param).map_err(|_| geen_hopbestand())?;
     let mut o = Ontsleutelaar::new(r, &sleutel, AAD);
     match o.begin() {
         Ok(()) => Ok(o),
@@ -96,6 +96,6 @@ pub fn open(pad: &Path, wachtwoord: &str) -> Result<Ontsleutelaar<BufReader<File
     }
 }
 
-fn geen_verhuisbestand() -> anyhow::Error {
-    melding("Dit is geen Verhuis-bestand, of het is beschadigd.", "This is not a Verhuis file, or it is damaged.")
+fn geen_hopbestand() -> anyhow::Error {
+    melding("Dit is geen Hop-bestand, of het is beschadigd.", "This is not a Hop file, or it is damaged.")
 }

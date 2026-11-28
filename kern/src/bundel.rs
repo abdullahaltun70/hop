@@ -35,7 +35,7 @@ pub fn onderdeel_map(id: &str) -> String {
 pub const PLAN: &str = "plan.json";
 pub const MANIFEST: &str = "manifest.json";
 /// Achtervoegsel van een bestand dat nog niet compleet binnen is.
-const DEEL: &str = ".verhuisdeel";
+const DEEL: &str = ".hopdeel";
 
 /// Staat als `plan.json` vooraan in de bundel.
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -586,7 +586,7 @@ pub fn pak_uit<R: Read>(r: R, wortel: &Path, opties: &UitpakOpties) -> Result<Ui
                     if rel.as_os_str() == PLAN {
                         let p: Plan = serde_json::from_slice(&data).context("plan.json is kapot")?;
                         if p.versie > BUNDEL_VERSIE {
-                            bail!("deze bundel komt van een nieuwere Verhuis");
+                            bail!("deze bundel komt van een nieuwere Hop");
                         }
                         if let Some(f) = &opties.bij_plan {
                             f(&p);
@@ -595,7 +595,7 @@ pub fn pak_uit<R: Read>(r: R, wortel: &Path, opties: &UitpakOpties) -> Result<Ui
                     } else {
                         let m: Manifest = serde_json::from_slice(&data).context("manifest.json is kapot")?;
                         if m.versie > BUNDEL_VERSIE {
-                            bail!("deze bundel komt van een nieuwere Verhuis");
+                            bail!("deze bundel komt van een nieuwere Hop");
                         }
                         manifest = Some(m);
                     }
