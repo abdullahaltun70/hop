@@ -17,7 +17,7 @@ zelf heet `hop`. De crate- en mapnamen (`verhuis-app`, `verhuis-kern`) zijn gebl
 | `app/src/proef/` | De nagemaakte kern (`kern.ts`, `gegevens.ts`) en de sprong naar één scherm (`sprong.ts`) |
 | `app/src-tauri/` | De schil: Tauri 2, "Hop", `nl.aaltun.hop`, 1.0.0, pictogrammen, `opdrachten.rs` met stubs |
 | `app/gereedschap/` | `schermen.mjs` (doorloopt alles en maakt de schermfoto's), `vel.sh` (overzichtsvellen), `pictogram.mjs`, `proefbeeld.mjs` |
-| `app/schermen/` | 111 schermfoto's; `app/proefbeeld/` het eerste proefbeeld |
+| `app/schermen/` | 113 schermfoto's (111 uit de proefstand, 2 van de echte app op een runner); `app/proefbeeld/` het proefbeeld |
 | `.github/workflows/u-app.yml` | Bouwt scherm en schil op Windows en de Mac, start de echte app en maakt een schermfoto van het venster |
 
 ## Zo draai je het
@@ -49,6 +49,7 @@ Nieuw apparaat: 20 ontvangen (zes cijfers), 21 binnenkomen, 22 wat er komt (ook 
 26 teruggezet (ook met wat niet lukte), 27 internetcode (ook fout), 28 bestand openen, 30 titelbalk Mac en Windows.
 
 Varianten: alles in licht en donker in het Nederlands; een selectie in het Engels en bij een smal venster (720 bij 620).
+40 is de echte app op een runner (Windows en Mac), niet de proefstand.
 
 ## Keuzes in de vormgeving
 
@@ -115,11 +116,16 @@ Varianten: alles in licht en donker in het Nederlands; een selectie in het Engel
 - `cargo check -p verhuis-app` en `--target x86_64-pc-windows-gnu` slagen; `cargo clippy -p verhuis-app` zonder
   waarschuwingen in de schil.
 
+- **De echte app is gestart op een runner**, op Windows en op de Mac (workflow `u-app`, run 46149321879,
+  geslaagd). De schermfoto's staan in `app/schermen/40-echte-app-windows.png` en `40-echte-app-mac.png`: eigen
+  titelbalk met de drie knoppen op Windows, de drie Mac-knoppen op de hoogte van het merk, het scherm uit
+  `app/dist` met de eigen letters, taal naar het systeem. De hoogte van de Mac-knoppen is daar gemeten en
+  bijgesteld (`trafficLightPosition` y 25: het midden van de knoppen ligt op y min 2, de balk is 46 hoog).
+
 ## Niet getest
 
-- De echte app is niet op deze Mac gestart (de Mac is gedeeld). De titelbalk (plek van de drie Mac-knoppen op
-  18, 17; eigen knoppen op Windows) is in de browser nagebootst met `?schil=`, en de workflow `u-app.yml` start
-  de echte app op een runner en bewaart een schermfoto. Slepen en de vensterknoppen zelf zijn niet aangeklikt.
+- De echte app is niet op deze Mac gestart (de Mac is gedeeld) en er is niet in geklikt: slepen aan de
+  titelbalk en de vensterknoppen op Windows zijn niet bediend, en de stubs geven na Welkom een foutmelding.
 - Geen schermlezer gebruikt; de namen en rollen zijn nagekeken in de code, niet beluisterd.
 - De gereedschapsscripts vragen een Playwright van buiten (`HOP_PLAYWRIGHT`); ze draaien niet op een runner.
   In de eerste commits stond daar het pad van de npx-cache van deze Mac; daar staat niets persoonlijks in.
