@@ -417,6 +417,46 @@ fn wachtende_update() -> &'static Mutex<Option<tauri_plugin_updater::Update>> {
     U.get_or_init(|| Mutex::new(None))
 }
 
+/// De updater, met een ander adres voor latest.json als `HOP_UPDATE_ADRES` gezet is
+/// (alleen voor proeven; gebruikers hebben altijd https://hop.aaltun.nl/latest.json).
+fn maak_updater(app: &AppHandle) -> anyhow::Result<tauri_plugin_updater::Updater> {
+    use tauri_plugin_updater::UpdaterExt;
+    let mut b = app.updater_builder();
+    if let Ok(adres) = std::env::var("HOP_UPDATE_ADRES") {
+        b = b.endpoints(vec![adres.parse()?])?;
+    }
+    Ok(b.build()?)
+}
+
+/// Proefstand voor de runner: zoek meteen een update, installeer hem en start opnieuw.
+/// Schrijft wat er gebeurt naar `HOP_PROEF_LOG`. Alleen als `HOP_PROEF_BIJWERKEN=1`.
+pub fn proef_bijwerken(app: AppHandle) {
+    if std::env::var("HOP_PROEF_BIJWERKEN").ok().as_deref() != Some("1") {
+        return;
+    }
+    let log = |r: &str| {
+        if let Ok(p) = std::env::var("HOP_PROEF_LOG") {
+            use std::io::Write;
+            if let Ok(mut f) = std::fs::OpenOptions::new().create(true).append(true).open(p) {
+                let _ = writeln!(f, "{r}");
+            }
+        }
+    };
+    log(&format!("gestart {}", app.package_info().version));
+    tauri::async_runtime::spawn(async move {
+        match zoek_update(app.clone()).await {
+            Ok(Some(u)) => {
+                log(&format!("gevonden {}", u.versie));
+                if let Err(e) = installeer_update(app).await {
+                    log(&format!("fout {}", e.nl));
+                }
+            }
+            Ok(None) => log("geen update"),
+            Err(e) => log(&format!("fout {}", e.nl)),
+        }
+    });
+}
+
 #[tauri::command]
 pub async fn versie_info(app: AppHandle) -> Antwoord<VersieInfo> {
     Ok(VersieInfo { versie: app.package_info().version.to_string() })
@@ -426,8 +466,7 @@ pub async fn versie_info(app: AppHandle) -> Antwoord<VersieInfo> {
 /// of als er geen internet is (dat is geen fout voor de gebruiker).
 #[tauri::command]
 pub async fn zoek_update(app: AppHandle) -> Antwoord<Option<UpdateInfo>> {
-    use tauri_plugin_updater::UpdaterExt;
-    let Ok(updater) = app.updater() else { return Ok(None) };
+    let Ok(updater) = maak_updater(&app) else { return Ok(None) };
     let Ok(Some(u)) = updater.check().await else { return Ok(None) };
     let punten: Vec<Tekst> = u
         .body

@@ -18,7 +18,8 @@ fn main() {
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_updater::Builder::new().build())
         .plugin(tauri_plugin_process::init())
-        .setup(|_app| {
+        .setup(|app| {
+            opdrachten::proef_bijwerken(app.handle().clone());
             // Nieuwste app-catalogus van de site op de achtergrond; zonder internet
             // blijft de ingebakken versie staan.
             std::thread::spawn(|| {

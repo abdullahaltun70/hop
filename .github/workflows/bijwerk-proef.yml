@@ -1,0 +1,122 @@
+# Echte proef van zelf bijwerken: bouw versie A en versie B (A met de laatste cijfer +1),
+# zet B met een latest.json in een tijdelijke GitHub-uitgave, installeer A, laat A zichzelf
+# bijwerken (proefstand HOP_PROEF_BIJWERKEN) en controleer dat daarna B draait.
+name: bijwerk-proef
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  proef:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 45
+    env:
+      TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+      TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+      GH_TOKEN: ${{ github.token }}
+      TAG: bijwerk-proef-${{ github.run_id }}-${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+          cache-dependency-path: app/package-lock.json
+      - name: Rust
+        run: rustup show active-toolchain || rustup toolchain install
+      - uses: Swatinem/rust-cache@v2
+      - name: Pakketten
+        working-directory: app
+        run: npm ci
+      - name: Versies bepalen
+        shell: bash
+        run: |
+          A=$(python3 -c "import json;print(json.load(open('app/src-tauri/tauri.conf.json'))['version'])")
+          B=$(python3 -c "a='$A'.split('.');a[2]=str(int(a[2])+1);print('.'.join(a))")
+          echo "A=$A" >> $GITHUB_ENV; echo "B=$B" >> $GITHUB_ENV; echo "A=$A B=$B"
+      - name: Versie A bouwen
+        working-directory: app
+        shell: bash
+        run: |
+          if [ "$RUNNER_OS" = "Windows" ]; then npx tauri build --bundles nsis; else npx tauri build --bundles app; fi
+          mkdir -p ../proef/a
+          if [ "$RUNNER_OS" = "Windows" ]; then cp ../target/release/bundle/nsis/*.exe ../proef/a/setup.exe; else cp -R ../target/release/bundle/macos/Hop.app ../proef/a/; fi
+      - name: Versie B bouwen
+        working-directory: app
+        shell: bash
+        run: |
+          python3 - <<PY
+          import json; p='src-tauri/tauri.conf.json'; c=json.load(open(p)); c['version']='$B'; json.dump(c,open(p,'w'),indent=2)
+          PY
+          if [ "$RUNNER_OS" = "Windows" ]; then npx tauri build --bundles nsis; else npx tauri build --bundles app; fi
+          mkdir -p ../proef/b
+          if [ "$RUNNER_OS" = "Windows" ]; then
+            f=$(ls ../target/release/bundle/nsis/*$B*.exe); cp "$f" ../proef/b/Hop-setup.exe; cp "$f.sig" ../proef/b/Hop-setup.exe.sig
+          else
+            cp ../target/release/bundle/macos/Hop.app.tar.gz ../proef/b/; cp ../target/release/bundle/macos/Hop.app.tar.gz.sig ../proef/b/
+          fi
+      - name: Versie B als tijdelijke uitgave met latest.json
+        shell: bash
+        run: |
+          U="https://github.com/${GITHUB_REPOSITORY}/releases/download/$TAG"
+          python3 - <<PY
+          import json, os
+          b='proef/b'; os_=os.environ['RUNNER_OS']
+          if os_=='Windows':
+              plat={'windows-x86_64':{'signature':open(b+'/Hop-setup.exe.sig').read().strip(),'url':'$U/Hop-setup.exe'}}
+          else:
+              s={'signature':open(b+'/Hop.app.tar.gz.sig').read().strip(),'url':'$U/Hop.app.tar.gz'}
+              plat={'darwin-aarch64':s,'darwin-x86_64':s}
+          json.dump({'version':'$B','notes':json.dumps([{'nl':'Proef','en':'Test'}]),'pub_date':'2026-11-28T12:00:00Z','platforms':plat},open(b+'/latest.json','w'))
+          PY
+          gh release create "$TAG" --prerelease --title "$TAG (wordt na de proef gewist)" --notes "Tijdelijke proef van zelf bijwerken." proef/b/*
+          echo "HOP_UPDATE_ADRES=$U/latest.json" >> $GITHUB_ENV
+      - name: Versie A installeren en zichzelf laten bijwerken (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          Start-Process -FilePath proef\a\setup.exe -ArgumentList '/S' -Wait
+          $exe = "$env:LOCALAPPDATA\Hop\hop.exe"
+          if (-not (Test-Path $exe)) { throw "A niet geïnstalleerd" }
+          "voor: " + (Get-Item $exe).VersionInfo.ProductVersion
+          $env:HOP_PROEF_BIJWERKEN = "1"; $env:HOP_PROEF_LOG = "$PWD\proef.log"
+          Start-Process -FilePath $exe
+          for ($i = 0; $i -lt 90; $i++) {
+            Start-Sleep -Seconds 2
+            $v = (Get-Item $exe -ErrorAction SilentlyContinue).VersionInfo.ProductVersion
+            if ($v -like "$env:B*" -and (Get-Process hop -ErrorAction SilentlyContinue)) { break }
+          }
+          Get-Content proef.log
+          "na: $v"
+          if (-not ($v -like "$env:B*")) { throw "niet bijgewerkt naar $env:B" }
+          if (-not (Get-Process hop -ErrorAction SilentlyContinue)) { throw "Hop draait niet opnieuw" }
+          "Bijgewerkt naar $env:B en opnieuw gestart"
+          Get-Process hop | Stop-Process
+      - name: Versie A installeren en zichzelf laten bijwerken (Mac)
+        if: runner.os == 'macOS'
+        shell: bash
+        run: |
+          mkdir -p ~/Applications && cp -R proef/a/Hop.app ~/Applications/
+          P=~/Applications/Hop.app/Contents/Info.plist
+          echo "voor: $(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' $P)"
+          export HOP_PROEF_BIJWERKEN=1 HOP_PROEF_LOG=$PWD/proef.log
+          ~/Applications/Hop.app/Contents/MacOS/hop > app.log 2>&1 &
+          for i in $(seq 1 90); do
+            sleep 2
+            v=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' $P 2>/dev/null || true)
+            if [ "$v" = "$B" ] && grep -q "gestart $B" proef.log 2>/dev/null; then break; fi
+          done
+          cat proef.log || true
+          echo "na: $v"
+          [ "$v" = "$B" ] || { echo "niet bijgewerkt naar $B"; tail -30 app.log; exit 1; }
+          grep -q "gestart $B" proef.log || { echo "nieuwe versie niet opnieuw gestart"; exit 1; }
+          echo "Bijgewerkt naar $B en opnieuw gestart"
+          pkill -x hop || true
+      - name: Tijdelijke uitgave wissen
+        if: always()
+        shell: bash
+        run: gh release delete "$TAG" --yes --cleanup-tag || true
