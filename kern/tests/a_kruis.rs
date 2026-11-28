@@ -27,7 +27,8 @@ const REGISTER: &str = r#"[
 
 fn winget_lijst() -> String {
     let r = |a: &str, b: &str, c: &str, d: &str, e: &str| format!("{a:<38}{b:<29}{c:<13}{d:<10}{e}\n");
-    let mut s = String::from("\r-\r\\\r|\r   \r");
+    // Zoals op de runner: draaier, een regel vol spaties, dan de kop.
+    let mut s = format!("\r   - \r{}\r\r   \\ \r{}\r", " ".repeat(120), " ".repeat(120));
     s += &r("Naam", "Id", "Versie", "Beschikb.", "Bron");
     s += &"-".repeat(98);
     s += "\n";

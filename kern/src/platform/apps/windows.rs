@@ -103,7 +103,8 @@ pub struct WingetRegel {
 /// Lees de tabel van `winget list` (kolommen op de plek van de kop, in elke taal).
 pub fn lees_winget_list(tekst: &str) -> Vec<WingetRegel> {
     let regels: Vec<&str> = tekst.split(['\n', '\r']).collect();
-    let Some(streep) = regels.iter().position(|r| r.len() > 10 && r.trim().chars().all(|c| c == '-')) else { return vec![] };
+    // De voortgangsdraaier laat regels met alleen spaties achter: die tellen niet.
+    let Some(streep) = regels.iter().position(|r| r.trim().len() > 10 && r.trim().chars().all(|c| c == '-')) else { return vec![] };
     let Some(kop) = regels[..streep].iter().rev().find(|r| !r.trim().is_empty()) else { return vec![] };
     let kop: Vec<char> = kop.chars().collect();
     let mut starts = vec![];
