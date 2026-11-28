@@ -66,7 +66,22 @@ Twee nieuwe onderdelen in het domein browsers (soort Sleutels), geregistreerd in
   `security import` kwamen, ook niet als alleen codesign toegang had. Een sleutel die er niet uit
   mag (`security import -x`) faalt meteen, zonder te hangen, en komt als "niet gelezen" met naam in
   het verslag.
-- Runners (`.github/workflows/m-proef.yml`): zie hieronder; uitkomst wordt aangevuld.
+- Runners, run 46158921923 (commit e2e7b25), alle vier jobs groen, drie runs gebruikt:
+  - mac-bron: zelfgemaakt certificaat in een proefsleutelhanger, ingepakt met `SecItemExport`
+    (p12: RC2-40 voor het certificaat, 3DES voor de sleutel).
+  - win-bron: twee certificaten via `New-SelfSignedCertificate`, een exporteerbaar en een vast
+    (`NonExportable`). Alleen het exporteerbare ging mee; het vaste staat in `niet_mee`.
+  - mac-doel (verse runner): Mac naar Mac en Windows naar Mac. Identiteit staat er,
+    `codesign` ondertekent er een bestand mee (Authority = het proefcertificaat, "valid on disk"),
+    terugdraaien haalt het weg. Bij Windows naar Mac staat de stap over "Proef vast" in het verslag.
+  - win-doel (verse runner): Mac naar Windows en Windows naar Windows. Certificaat staat in
+    `Cert:\CurrentUser\My` met sleutel, ondertekenen met RSA-SHA256 en controleren met de publieke
+    sleutel klopt, terugdraaien haalt het weg.
+  - Passkeys op echte runners: `defaults` en `certutil` draaien zonder fout; runners hebben geen
+    iCloud, geen account in Chrome en geen Windows Hello, dus alleen de algemene stap.
+  - Gevonden en opgelost: `New-SelfSignedCertificate -KeyExportPolicy Exportable` geeft een sleutel
+    met alleen AllowPlaintextExport; die telt nu ook als exporteerbaar. `codesign` vindt een
+    proefsleutelhanger alleen via de zoeklijst (alleen in de proef).
 
 ## Wat aangenomen is (niet gezien)
 
@@ -96,9 +111,9 @@ Twee nieuwe onderdelen in het domein browsers (soort Sleutels), geregistreerd in
   (bijvoorbeeld omdat hij in de beveiligingschip of op een smartcard zit)."
 - Verslag: "1 certificaten gezet: ...", "De eerste keer dat een programma een certificaat gebruikt,
   kan je Mac vragen of dat mag. Typ je wachtwoord en kies Altijd toestaan."
-- Stap: "Deze certificaten konden niet mee, ook niet met Hop: "Werkplek". Hun sleutel zit vast in de
-  beveiligingschip of op een smartcard zit. Vraag een nieuw certificaat aan bij wie
-  het je gaf, bijvoorbeeld je werk of school."
+- Stap: "Deze certificaten konden niet mee, ook niet met Hop: "Werkplek". Hun sleutel mag je oude
+  computer niet uit, bijvoorbeeld omdat hij in de beveiligingschip of op een smartcard zit. Vraag een
+  nieuw certificaat aan bij wie het je gaf, bijvoorbeeld je werk of school."
 - Onderdeel: "Passkeys en wachtwoordbeheer". Uitleg bijvoorbeeld: "iCloud-sleutelhanger staat aan,
   Google Chrome met account, 1Password. Je krijgt stappen voor je nieuwe computer." Dekking:
   "Passkeys in een beveiligingschip (Windows Hello, of Touch ID zonder iCloud) kunnen nergens heen,
@@ -119,7 +134,6 @@ Twee nieuwe onderdelen in het domein browsers (soort Sleutels), geregistreerd in
 
 ## Open punten
 
-- Runnerproef: uitkomst nog aanvullen.
 - KeePassXC-instellingen op het doel wijzen niet naar het nieuwe pad (stroom A zet `keepassxc.ini`
   eventueel over); de gebruiker opent het bestand zelf via de stap.
 - Firefox-extensies van wachtwoordbeheerders worden niet herkend (alleen Chromium-profielen).
