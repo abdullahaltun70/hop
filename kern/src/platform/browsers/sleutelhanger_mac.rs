@@ -71,7 +71,7 @@ fn van_hex(s: &str) -> Option<Vec<u8>> {
 
 /// Zet een waarde tussen aanhalingstekens voor `security -i`.
 fn citeer(s: &str) -> Result<String> {
-    if s.contains('"') || s.contains('\n') || s.contains('\\') {
+    if s.contains('"') || s.contains('\n') {
         bail!("naam met een teken dat security -i niet aankan");
     }
     Ok(format!("\"{s}\""))

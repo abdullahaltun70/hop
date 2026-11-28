@@ -51,11 +51,10 @@ jobs:
           LOG="$P/server.log"; : > "$LOG"
           python3 -I kern/tests/b_server.py 18732 "$LOG" 2>/dev/null & SERVER=$!
           sleep 2
-          ff() {
-            MOZ_NO_REMOTE=1 "$F" --headless --no-remote --profile "$1" --screenshot "$P/s.png" "http://127.0.0.1:18732$2" > "$P/ff.txt" 2>&1
-            echo "firefox $2: exit $?"; grep -viE 'sandbox|^$' "$P/ff.txt" | tail -5
-          }
-          ff "$B/Profiles/proef.default-release" /ff-zet
+          ff() { bash kern/tests/b_ff.sh "$F" "$1" "$2" "$LOG"; }
+          # Eerste start van Firefox op een vers profiel doet veel eigen werk; daarna pas de proef.
+          ff "$B/Profiles/proef.default-release" /ff-opstart
+          ff "$B/Profiles/proef.default-release" /zet-ff
           ff "$B/Profiles/proef.default-release" /ff-bron
           export B_ONDERDEEL=browser:firefox
           B_BRON_THUIS="$P/bron" B_ARTEFACT="$RUNNER_TEMP/mac-firefox" cargo test -q -p verhuis-kern --test b_runner -- --ignored --nocapture pak_artefact
@@ -140,8 +139,10 @@ jobs:
           $server = Start-Process python -ArgumentList "kern/tests/b_server.py","18732",$log -PassThru -NoNewWindow
           Start-Sleep 2
           $env:MOZ_NO_REMOTE = "1"
-          function FF($prof, $pad) { Start-Process $F -ArgumentList "--headless","--no-remote","--profile","`"$prof`"","--screenshot","`"$P\s.png`"","http://127.0.0.1:18732$pad" -Wait -NoNewWindow }
-          FF "$B\Profiles\proef.default-release" "/ff-zet"
+          function FF($prof, $pad) { pwsh -File kern/tests/b_ff.ps1 $F $prof $pad $log }
+          FF "$B\Profiles\proef.default-release" "/ff-opstart"
+          FF "$B\Profiles\proef.default-release" "/zet-ff"
+          FF "$B\Profiles\proef.default-release" "/ff-bron"
           $env:B_ONDERDEEL = "browser:firefox"
           $env:B_BRON_THUIS = "$P\ffbron"; $env:B_ARTEFACT = "$P\win-firefox"
           cargo test -q -p verhuis-kern --test b_runner -- --ignored --nocapture pak_artefact
@@ -191,9 +192,8 @@ jobs:
           $env:B_ONDERDEEL = "browser:firefox"
           $env:B_ARTEFACT = "$env:RUNNER_TEMP\mac\mac-firefox"; $env:B_DOEL = "$P\mf"
           cargo test -q -p verhuis-kern --test b_runner -- --ignored --nocapture zet_artefact_neer
-          $env:MOZ_NO_REMOTE = "1"
           $F = "C:\Program Files\Mozilla Firefox\firefox.exe"
-          Start-Process $F -ArgumentList "--headless","--no-remote","--profile","`"$P\mf\doel\AppData\Roaming\Mozilla\Firefox\Profiles\proef.default-release`"","--screenshot","`"$P\s.png`"","http://127.0.0.1:18732/ff-van-mac" -Wait -NoNewWindow
+          pwsh -File kern/tests/b_ff.ps1 $F "$P\mf\doel\AppData\Roaming\Mozilla\Firefox\Profiles\proef.default-release" "/ff-van-mac" $log
           Stop-Process -Id $server.Id
           Get-Content $log
           $tekst = Get-Content $log -Raw
@@ -238,8 +238,7 @@ jobs:
           F=/Applications/Firefox.app/Contents/MacOS/firefox
           B_ONDERDEEL=browser:firefox B_ARTEFACT="$RUNNER_TEMP/win/win-firefox" B_DOEL="$P/ff" \
             cargo test -q -p verhuis-kern --test b_runner -- --ignored --nocapture zet_artefact_neer
-          MOZ_NO_REMOTE=1 "$F" --headless --no-remote --profile "$P/ff/doel/Library/Application Support/Firefox/Profiles/proef.default-release" \
-            --screenshot "$P/s.png" "http://127.0.0.1:18732/ff-van-windows" >/dev/null 2>&1
+          bash kern/tests/b_ff.sh "$F" "$P/ff/doel/Library/Application Support/Firefox/Profiles/proef.default-release" /ff-van-windows "$LOG"
           kill $SERVER
           cat "$LOG"
           grep -q "/van-win-bundel-v10	verhuis=ingelogd-42" "$LOG"
