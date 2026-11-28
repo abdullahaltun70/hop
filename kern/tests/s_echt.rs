@@ -49,7 +49,7 @@ fn defaults_echt_schrijven_en_terugdraaien() {
         let w: defaults::Wijziging = vec![
             ("bestaand".into(), Some(Value::Integer(7.into()))),
             ("nieuw".into(), Some(Value::Dictionary(genest.clone()))),
-            ("weg".into(), if host { None } else { None }),
+            ("weg".into(), None),
         ];
         let (gelukt, mis) = defaults::schrijf(&mut h, DOMEIN, host, &w).unwrap();
         assert!(mis.is_empty(), "{mis:?}");
