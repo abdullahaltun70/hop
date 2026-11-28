@@ -128,7 +128,7 @@
   {"naam": "Canva", "cask": "canva", "winget": "Canva.Canva"},
   {"naam": "Snagit", "cask": "snagit", "winget": "TechSmith.Snagit.2026"},
   {"naam": "Camtasia", "cask": "camtasia", "winget": "TechSmith.Camtasia"},
-  {"naam": "PowerShell", "winget": "Microsoft.PowerShell"},
+  {"naam": "PowerShell", "winget": "Microsoft.PowerShell", "namen": ["PowerShell 7-x64", "PowerShell 7-x86", "PowerShell 7-arm64"]},
   {"naam": "WebStorm", "cask": "webstorm", "winget": "JetBrains.WebStorm"},
   {"naam": "PhpStorm", "cask": "phpstorm", "winget": "JetBrains.PhpStorm"},
   {"naam": "GoLand", "cask": "goland", "winget": "JetBrains.GoLand"},

@@ -88,6 +88,12 @@ afsluit, en vallen gedeelde updaters (`com.microsoft.autoupdate2`, Keystone) weg
   Store-id heeft, wijst naar de juiste. Niet gevonden: eigen apps, Safari en TestFlight (horen bij
   macOS), en apps die geen cask hebben.
 - Elk id in de handmatige lijst is tegen de echte bron gecontroleerd door `genereer.py`.
+- Een echte Windows-machine (GitHub-runner `windows-latest`, workflow `c-catalogus`, 28-11):
+  van 109 regels uit "Apps en onderdelen" en `winget export` 89 gevonden, alle juist (onder meer
+  "7-Zip 26.06 (x64)", "Mozilla Firefox (x64 en-US)", "Unity Hub 3.22.6", "R for Windows 4.6.2").
+  Niet gevonden: vooral runtimes en onderdelen van Visual Studio en SQL Server, die stroom A
+  toch weglaat. "PowerShell 7-x64" staat sindsdien in de handmatige lijst. Laden op de runner:
+  90 ms in een release-bouw.
 
 ### 30 steekproeven uit de automatische koppelingen
 
@@ -128,8 +134,6 @@ Willekeurig getrokken (vaste seed 20261128), elk nagekeken op naam, maker en hom
 
 ## Niet gecontroleerd
 
-- Echte weergavenamen uit "Apps en onderdelen" van een Windows-machine: de workflow
-  `.github/workflows/c-catalogus.yml` doet dat, maar is nog niet gedraaid.
 - Bestandsnaam en bundel-id van Adobe Creative Cloud (`Creative Cloud.app`,
   `com.adobe.acc.AdobeCreativeCloud`) en een paar andere pakket-apps uit de handmatige lijst
   komen uit kennis, niet van een echte installatie.

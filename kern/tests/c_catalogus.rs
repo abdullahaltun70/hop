@@ -150,6 +150,10 @@ fn lastige_windows_namen() {
         ("Docker Desktop", "docker-desktop"),
         ("WhatsApp", "whatsapp"),
         ("Git", "winget:Git.Git"),
+        ("PowerShell 7-x64", "winget:Microsoft.PowerShell"),
+        ("R for Windows 4.6.2", "r-app"),
+        ("Unity Hub 3.22.6", "unity-hub"),
+        ("Inno Setup version 6.7.1", "winget:JRSoftware.InnoSetup"),
     ];
     let mut fouten = Vec::new();
     for (naam, verwacht) in gevallen {

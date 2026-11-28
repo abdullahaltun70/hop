@@ -24,8 +24,11 @@
 - Handmatig nagelopen: 138 automatische koppelingen met afwijkende naam of domein via de
   uitgever, en 30 willekeurige. Geen foute.
 
+- Windows-runner (workflow c-catalogus, run 46145948306, geslaagd): alle catalogustests groen,
+  laden 90 ms; echte lijst van de runner 89 van 109 gevonden, alle juist; gemist zijn vooral
+  runtimes. "PowerShell 7-x64" daarna toegevoegd aan de handmatige lijst.
+
 ## Niet getest
-- Echte weergavenamen van een Windows-machine (workflow staat klaar, moet nog op de runner).
 - App-bestand en bundel-id van een paar pakket-apps in de handmatige lijst (Adobe Creative
   Cloud, Acrobat Reader, TeamViewer, Google Drive) komen uit kennis, niet van een installatie.
 
