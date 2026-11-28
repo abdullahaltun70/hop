@@ -160,8 +160,8 @@ pub fn kies_variant(json: &Value, os_versie: &str, arch: &str) -> std::result::R
     }
     if plan.apps.is_empty() && plan.suites.is_empty() && plan.pkgs.is_empty() {
         return Err(t(
-            "Deze app installeer je zelf; Verhuis kan dat hier niet.",
-            "You install this app yourself; Verhuis cannot do it here.",
+            "Deze app installeer je zelf; Hop kan dat hier niet.",
+            "You install this app yourself; Hop cannot do it here.",
         ));
     }
     Ok(plan)
@@ -408,7 +408,7 @@ fn plaats_artefacten(
     let klaar = werk.join("klaar");
     fs::create_dir_all(&klaar)?;
     let quarantaine = format!(
-        "0081;{:x};Verhuis;",
+        "0081;{:x};Hop;",
         std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_secs()).unwrap_or(0)
     );
     for (bron, doelnaam) in plan.apps.iter().chain(plan.suites.iter()) {

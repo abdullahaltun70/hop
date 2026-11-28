@@ -84,7 +84,7 @@ pub fn tonen(i: &RegItem) -> bool {
         return false;
     }
     let l = naam.to_lowercase();
-    if l.contains("(kb") || l == "microsoft edge" || l.starts_with("kb") && l[2..].chars().take(6).all(|c| c.is_ascii_digit()) {
+    if l == "hop" || l.starts_with("hop ") || l.contains("(kb") || l == "microsoft edge" || l.starts_with("kb") && l[2..].chars().take(6).all(|c| c.is_ascii_digit()) {
         return false;
     }
     !NIET_TONEN.iter().any(|w| l.contains(w))
@@ -281,6 +281,20 @@ pub fn voeg_samen(reg: &[RegItem], lijst: &[WingetRegel], export: &[(String, Str
     uit
 }
 
+/// winget geeft deze code bij een onbekende optie (oude winget op Windows 10).
+pub const WINGET_ONBEKENDE_OPTIE: i32 = -1978335230;
+
+/// winget draaien; kent deze (oudere) winget `--disable-interactivity` niet, dan
+/// nog een keer zonder.
+pub fn winget(u: &dyn crate::uitvoer::Uitvoerder, args: &[&str]) -> Result<crate::uitvoer::Uitvoer> {
+    let o = u.draai("winget", args, None)?;
+    if o.code == WINGET_ONBEKENDE_OPTIE && args.contains(&"--disable-interactivity") {
+        let zonder: Vec<&str> = args.iter().copied().filter(|a| *a != "--disable-interactivity").collect();
+        return u.draai("winget", &zonder, None);
+    }
+    Ok(o)
+}
+
 /// Is winget er? (`winget --version`)
 pub fn heeft_winget(u: &dyn crate::uitvoer::Uitvoerder) -> bool {
     u.draai("winget", &["--version"], None).is_ok_and(|o| o.ok() && !o.stdout.is_empty())
@@ -294,13 +308,13 @@ pub fn lees_alle(omg: &Omgeving) -> Vec<WinApp> {
         .unwrap_or_default();
     let (mut lijst, mut export) = (vec![], vec![]);
     if heeft_winget(u) {
-        if let Ok(o) = u.draai("winget", &["list", "--accept-source-agreements", "--disable-interactivity"], None) {
+        if let Ok(o) = winget(u, &["list", "--accept-source-agreements", "--disable-interactivity"]) {
             lijst = lees_winget_list(&o.tekst());
         }
         if let Ok(dir) = tempfile::tempdir() {
             let f = dir.path().join("winget.json");
             let fs_ = f.to_string_lossy().into_owned();
-            if u.draai("winget", &["export", "-o", &fs_, "--accept-source-agreements", "--disable-interactivity"], None).is_ok() {
+            if winget(u, &["export", "-o", &fs_, "--accept-source-agreements", "--disable-interactivity"]).is_ok() {
                 if let Ok(s) = std::fs::read_to_string(&f) {
                     export = lees_winget_export(&s);
                 }
@@ -359,8 +373,8 @@ pub fn app_onderdeel(a: &WinApp, d: &Diensten) -> Onderdeel {
         Dekking::Volledig
     } else {
         Dekking::Deels(t(
-            "Je installeert hem zelf; Verhuis geeft je de link.",
-            "You install it yourself; Verhuis gives you the link.",
+            "Je installeert hem zelf; Hop geeft je de link.",
+            "You install it yourself; Hop gives you the link.",
         ))
     };
     let naar_mac = if meta.cask.is_some() || meta.mas.is_some() {

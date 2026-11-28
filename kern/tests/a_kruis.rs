@@ -343,3 +343,39 @@ fn toetsen_omzetten() {
     assert_eq!(kruis::jetbrains_naam("IntelliJIdea2025.2"), Some(("IntelliJIdea".into(), (2025, 2))));
     assert_eq!(kruis::jetbrains_naam("consentOptions"), None);
 }
+
+/// Windows 10 met een oude winget die `--disable-interactivity` niet kent.
+#[test]
+fn oude_winget_zonder_disable_interactivity() {
+    let p = Proef::new();
+    let thuis = p.pad("bron/thuis");
+    fs::create_dir_all(&thuis).unwrap();
+    let nep = Arc::new(Nep::default());
+    nep.antwoord("powershell -NoProfile -NonInteractive -Command", REGISTER);
+    nep.antwoord("winget --version", "v1.2.10271\n");
+    nep.code("winget list --accept-source-agreements --disable-interactivity", windows::WINGET_ONBEKENDE_OPTIE);
+    nep.antwoord("winget list --accept-source-agreements", &winget_lijst());
+    let d = diensten(NepCatalogus::met(vec![]), Arc::new(NepNet::default()));
+    let lijst = AppsVerzamelaar::new(d).scan(&omgeving(Os::Windows, &thuis, &p.pad("leeg"), nep.clone(), true)).unwrap();
+    let np = vind(&lijst, "app:notepad-.notepad");
+    assert_eq!(AppMeta::van(&np.meta).winget.as_deref(), Some("Notepad++.Notepad++"));
+    assert!(nep.regels().contains(&"winget list --accept-source-agreements".to_string()));
+}
+
+/// Windows 10 zonder winget: alleen het register, en Hop zelf hoort er niet bij.
+#[test]
+fn windows_zonder_winget() {
+    let p = Proef::new();
+    let thuis = p.pad("bron/thuis");
+    fs::create_dir_all(&thuis).unwrap();
+    let nep = Arc::new(Nep::default());
+    let reg = REGISTER.replacen("[", r#"[{"PSChildName":"Hop","DisplayName":"Hop","DisplayVersion":"1.0.0","Publisher":"aaltun"},"#, 1);
+    nep.antwoord("powershell -NoProfile -NonInteractive -Command", &reg);
+    let d = diensten(NepCatalogus::met(vec![]), Arc::new(NepNet::default()));
+    let lijst = AppsVerzamelaar::new(d).scan(&omgeving(Os::Windows, &thuis, &p.pad("leeg"), nep.clone(), true)).unwrap();
+    assert!(!nep.heeft("winget list"));
+    assert!(lijst.iter().all(|o| o.naam.nl != "Hop"));
+    let np = lijst.iter().find(|o| o.naam.nl == "Notepad++").unwrap();
+    assert!(AppMeta::van(&np.meta).winget.is_none());
+    assert!(matches!(np.naar_windows, Dekking::Deels(_)), "zonder winget-id: zelf installeren met link");
+}

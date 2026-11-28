@@ -61,7 +61,7 @@ pub fn is_browser_mac(bundel_id: &str) -> bool {
 const NIET_WIN: &[&str] = &[
     "microsoft", "packages", "temp", "google", "mozilla", "bravesoftware", "vivaldi", "opera software",
     "chromium", "crashdumps", "connecteddevicesplatform", "d3dscache", "programs", "comms", "publishers",
-    "nvidia", "nvidia corporation", "intel", "amd", "virtualstore", "squirreltemp", "verhuis",
+    "nvidia", "nvidia corporation", "intel", "amd", "virtualstore", "squirreltemp", "verhuis", "hop",
 ];
 
 fn grootte_map(p: &Path) -> (u64, u64) {

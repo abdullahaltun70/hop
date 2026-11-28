@@ -76,7 +76,7 @@ pub trait Netwerk: Send + Sync {
 /// Via `curl`, dat op elke Mac en op Windows 10 en nieuwer staat.
 pub struct Curl;
 
-const AGENT: &str = "Verhuis/1.0 (+https://verhuis.aaltun.nl)";
+const AGENT: &str = "Hop/1.0";
 
 impl Netwerk for Curl {
     fn tekst(&self, url: &str) -> Result<String> {
