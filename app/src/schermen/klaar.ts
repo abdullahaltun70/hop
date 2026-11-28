@@ -9,6 +9,8 @@ import { staat, volg } from "../staat";
 import { bewaarVerslag, maakOngedaan, openAdres } from "../verloop";
 import { doosTegel, icoon, tekeningKlaar, type IcoonNaam } from "../delen/iconen";
 import { groepNaam } from "../delen/groepen";
+import { uitpakken } from "../delen/feest";
+import { VORM, loopOp, schuifMee, speel } from "../beweging";
 
 const VOLGORDE: Status[] = ["mislukt", "deels", "overgeslagen", "gelukt"];
 const STATUS_NAAM: Record<Status, Sleutel> = {
@@ -90,6 +92,7 @@ export function klaar(): Beeld {
             if ((e.target as HTMLInputElement).checked) staat.afgevinkt.add(s.sleutel);
             else staat.afgevinkt.delete(s.sleutel);
             li.classList.toggle("af", staat.afgevinkt.has(s.sleutel));
+            speel(e.target as HTMLElement, [{ transform: "scale(0.8)" }, { transform: "none" }], { duration: 300, easing: VORM.veer });
             zetTeller();
           },
         }),
@@ -121,7 +124,7 @@ export function klaar(): Beeld {
     const gesorteerd = VOLGORDE.flatMap((s) => lijst.filter((u) => u.status === s));
     return h(
       "section",
-      { class: `uitgroep${open ? " open" : ""}` },
+      { class: `uitgroep${open ? " open" : ""}`, "data-sleutel": soort },
       h(
         "button",
         {
@@ -131,9 +134,17 @@ export function klaar(): Beeld {
           "aria-controls": paneel,
           "data-focus": `u:${soort}`,
           onclick: () => {
+            const scherm = document.getElementById("scherm") as HTMLElement;
+            const schuif = schuifMee(scherm, ".uitgroep");
             if (open) staat.open.delete(soort);
             else staat.open.add(soort);
             herteken();
+            schuif();
+            if (!open) {
+              scherm.querySelectorAll<HTMLElement>(`.uitgroep[data-sleutel="${soort}"] .uitkomst`).forEach((rij, i) => {
+                if (i < 14) speel(rij, [{ opacity: 0, transform: "translateY(-8px)" }, { opacity: 1, transform: "none" }], { duration: 280, delay: 50 + i * 22 });
+              });
+            }
           },
         },
         doosTegel(soort, true),
@@ -175,12 +186,16 @@ export function klaar(): Beeld {
       tel[s] ? h("span", { class: `stuk ${s}`, style: `flex-grow:${Math.max(tel[s] / totaal, 0.012)}` }) : null,
     ),
   );
+  const tellers: [HTMLElement, number][] = [];
   const legenda = h(
     "ul",
     { class: "legenda cijfers", "aria-hidden": "true" },
-    (["gelukt", "deels", "mislukt", "overgeslagen"] as Status[]).map((s) =>
-      tel[s] ? h("li", { class: s }, h("span", { class: "bol" }), h("strong", null, getal(tel[s])), ` ${t(STATUS_NAAM[s]).toLowerCase()}`) : null,
-    ),
+    (["gelukt", "deels", "mislukt", "overgeslagen"] as Status[]).map((s) => {
+      if (!tel[s]) return null;
+      const aantal = h("strong", null, getal(tel[s]));
+      tellers.push([aantal, tel[s]]);
+      return h("li", { class: s }, h("span", { class: "bol" }), aantal, ` ${t(STATUS_NAAM[s]).toLowerCase()}`);
+    }),
   );
 
   const bewaard: Kind = staat.bewaardPad
@@ -226,11 +241,26 @@ export function klaar(): Beeld {
   );
 
   const stop = volg(herteken);
+  let stopTellers: (() => void) | null = null;
+  let tellerKlok = 0;
   return {
     blad,
     halte: 3,
     ritKlaar: true,
-    weg: stop,
+    weg: () => {
+      stop();
+      window.clearTimeout(tellerKlok);
+      stopTellers?.();
+    },
+    // Het moment zelf: de vink komt uit de doos, er springt wat mee omhoog, en de cijfers lopen op.
+    binnen: () => {
+      if (tel.gelukt > 0) uitpakken(blad.querySelector(".klaar-beeld svg"));
+      tellerKlok = window.setTimeout(() => {
+        stopTellers = loopOp((deel) => {
+          for (const [el, n] of tellers) el.textContent = getal(Math.round(n * deel));
+        }, 1000);
+      }, 560);
+    },
     links: knop(t("klaar_ongedaan"), () => void vraagOngedaan(), { soort: "stil", icoon: "terugdraai", focus: "ongedaan" }),
     rechts: [
       knop(t("klaar_bewaar"), () => void bewaarVerslag(), { icoon: "bewaar", focus: "bewaar" }),

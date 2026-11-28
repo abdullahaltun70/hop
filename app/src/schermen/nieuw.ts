@@ -19,6 +19,7 @@ import {
 } from "../verloop";
 import { doosTegel, icoon } from "../delen/iconen";
 import { cijfertoon, vormInternetcode } from "../delen/code";
+import { loopOp } from "../beweging";
 import { voortgangsblok, voortgangsweg } from "../delen/voortgang";
 import { groepen, groepNaam } from "../delen/groepen";
 import { magVerder, sluitblok } from "../delen/sluitblok";
@@ -29,6 +30,7 @@ import { vraagOngedaan } from "./klaar";
 
 export function ontvangen(): Beeld {
   const midden = h("div", { class: "ontvang-midden" });
+  let getoond = "";
 
   const teken = (): void => {
     const w = staat.wacht;
@@ -40,9 +42,12 @@ export function ontvangen(): Beeld {
       vul(midden, h("div", { class: "zoekt" }, h("div", { class: "draai" }), h("strong", null, t("ontvang_start"))));
       return;
     }
+    // Een code die net binnen is verschijnt rustig, cijfer voor cijfer.
+    const vers = w.code !== getoond;
+    getoond = w.code;
     vul(
       midden,
-      cijfertoon(w.code),
+      cijfertoon(w.code, vers),
       staat.kreegNieuweCode ? melding("let-op", null, t("nieuwe_code")) : null,
       h(
         "div",
@@ -227,6 +232,7 @@ export function binnenkomen(): Beeld {
       blok.el,
     ),
     halte: 0,
+    bezig: true,
     weg: stop,
     links: knop(
       t("stop"),
@@ -260,12 +266,29 @@ export function watkomt(): Beeld {
   const isMac = staat.apparaat?.os === "mac";
   const somEl = h("span", { class: "som", "aria-live": "polite" });
   const zet = knop(t("komt_knop"), () => void startNeerzetten(), { soort: "hoofd", focus: "zet-neer" });
+  let stopTeller: (() => void) | null = null;
   const tel = (): void => {
+    stopTeller?.();
+    stopTeller = null;
+    somEl.removeAttribute("aria-busy");
     const mee = gekozen();
     vul(somEl, mee.length ? h("strong", null, t("komt_som", { n: getal(mee.length), grootte: grootte(som(mee)) })) : t("overzicht_som_leeg"));
     zet.disabled = mee.length === 0 || !magVerder() || staat.sluitBezig;
   };
   tel();
+  /** Bij binnenkomst telt de som op, net als op het oude apparaat. */
+  const telOp = (): void => {
+    const mee = gekozen();
+    if (!mee.length) return;
+    const sterk = h("strong", null);
+    const totaal = som(mee);
+    somEl.setAttribute("aria-busy", "true");
+    vul(somEl, sterk);
+    stopTeller = loopOp((deel) => {
+      vasteCijfers(sterk, t("komt_som", { n: getal(Math.round(mee.length * deel)), grootte: grootte(Math.max(1, totaal * deel)) }));
+      if (deel >= 1) tel();
+    }, 900);
+  };
 
   const zelf = staat.onderdelen.filter((x) => {
     const d = dekkingVoor(x, staat.doelOs);
@@ -290,7 +313,11 @@ export function watkomt(): Beeld {
       h("div", { class: "watkomt-kolommen" }, groepen({ bijWijziging: tel }), h("aside", { class: "vooraf" }, vooraf, h("p", { class: "belofte-regel" }, icoon("schild"), t("komt_veilig")))),
     ),
     halte: 1,
-    weg: stop,
+    weg: () => {
+      stop();
+      stopTeller?.();
+    },
+    binnen: telOp,
     links: somEl,
     rechts: zet,
   };
@@ -356,7 +383,7 @@ export function neerzetten(): Beeld {
       klaarTotaal += af;
       const klaar = af === ids.length;
       r.rij.className = `zetrij${klaar ? " klaar" : bezigHier ? " bezig" : begonnen ? " bezig" : ""}`;
-      (r.balk.firstElementChild as HTMLElement).style.width = `${(af / ids.length) * 100}%`;
+      (r.balk.firstElementChild as HTMLElement).style.transform = af > 0 ? `translateX(${((af / ids.length - 1) * 100).toFixed(2)}%)` : "";
       const stand = klaar ? "klaar" : begonnen ? t("zet_bezig", { a: getal(af), n: getal(ids.length) }) : "wacht";
       if (r.stand.dataset.stand !== stand) {
         r.stand.dataset.stand = stand;
@@ -391,6 +418,7 @@ export function neerzetten(): Beeld {
       lijst,
     ),
     halte: 2,
+    bezig: true,
     weg: stop,
     links: knop(
       t("stop"),

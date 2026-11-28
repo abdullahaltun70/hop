@@ -7,6 +7,7 @@ import { kop, type Beeld } from "../kader";
 import { staat } from "../staat";
 import { kiesRol } from "../verloop";
 import { icoon, tekeningNieuw, tekeningOud, type IcoonNaam } from "../delen/iconen";
+import { hopDoos } from "../delen/hop";
 
 function keuze(rol: "oud" | "nieuw"): HTMLElement {
   const titel = t(rol === "oud" ? "welkom_oud" : "welkom_nieuw");
@@ -25,15 +26,12 @@ export function welkom(): Beeld {
     ["slot", "belofte_versleuteld"],
     ["terugdraai", "belofte_terug"],
   ];
-  const blad = h(
-    "div",
-    { class: "welkom" },
-    kop(t("welkom_kop"), t("welkom_intro")),
-    h("div", { class: "keuzes" }, keuze("oud"), keuze("nieuw")),
-  );
+  const keuzes = h("div", { class: "keuzes" }, keuze("oud"), keuze("nieuw"));
+  const blad = h("div", { class: "welkom" }, kop(t("welkom_kop"), t("welkom_intro")), keuzes);
   return {
     blad,
     halte: null,
+    weg: hopDoos(keuzes),
     links: h(
       "ul",
       { class: "beloftes" },

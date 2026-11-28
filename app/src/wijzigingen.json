@@ -1,0 +1,42 @@
+[
+  {
+    "versie": "1.1.0",
+    "datum": "2026-11-28",
+    "punten": [
+      {
+        "nl": "Alles beweegt vloeiender: dozen komen binnen, de voortgang leeft en klaar voelt ook echt als klaar.",
+        "en": "Everything moves more smoothly: boxes arrive, progress feels alive and done really feels done."
+      },
+      {
+        "nl": "Wat is er nieuw: je ziet per versie wat er veranderd is.",
+        "en": "What's new: see what changed in each version."
+      },
+      {
+        "nl": "Hop werkt zichzelf bij. Je krijgt een seintje als er een nieuwe versie is.",
+        "en": "Hop updates itself. You get a nudge when a new version is out."
+      },
+      {
+        "nl": "Certificaten gaan mee, en Hop legt uit wat je met passkeys doet.",
+        "en": "Certificates come along, and Hop explains what to do about passkeys."
+      }
+    ]
+  },
+  {
+    "versie": "1.0.0",
+    "datum": "2026-11-28",
+    "punten": [
+      {
+        "nl": "De eerste uitgave: Hop zet programma's, instellingen, browsers, wachtwoorden en bestanden van je oude computer op je nieuwe.",
+        "en": "The first release: Hop moves apps, settings, browsers, passwords and files from your old computer to your new one."
+      },
+      {
+        "nl": "Werkt tussen Mac en Windows: via je eigen netwerk, via internet of met een bestand.",
+        "en": "Works between Mac and Windows: over your own network, over the internet or with a file."
+      },
+      {
+        "nl": "Er wordt niets gewist, en alles is met één knop terug te draaien.",
+        "en": "Nothing gets erased, and everything can be undone with one button."
+      }
+    ]
+  }
+]

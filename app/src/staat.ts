@@ -120,6 +120,8 @@ export const staat = {
   klus: null as Klus | null,
 
   // Kleine standen van losse schermen
+  /** Er loopt een scan (ook als de gebruiker intussen terug is gegaan). */
+  scanBezig: false,
   scanVoortgang: null as Voortgang | null,
   scanFout: null as Tekst | null,
   /** Foutmelding bij het formulier dat nu open staat (code, wachtwoord). */
@@ -149,6 +151,13 @@ export function meld(): void {
 export function volg(f: () => void): () => void {
   volgers.add(f);
   return () => volgers.delete(f);
+}
+
+/** Loopt er iets dat niet gestoord mag worden: scannen, versturen, ontvangen, neerzetten, terugzetten? */
+export function erLooptIets(): boolean {
+  const k = staat.klus;
+  if (k && !k.klaar && !k.fout && !k.gestopt) return true;
+  return staat.scanBezig || staat.terugBezig || staat.sluitBezig || staat.formBezig;
 }
 
 export function nieuweKlus(soort: Klus["soort"]): Klus {

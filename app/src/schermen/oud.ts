@@ -1,6 +1,7 @@
 // De schermen van het oude apparaat na het overzicht: toegang, route, code, bestand,
 // voorbereiden, versturen en verzonden.
 
+import { VORM, speel } from "../beweging";
 import { h, uid, vul, type Kind } from "../ui";
 import { SOORTEN, type Soort } from "../model";
 import { t, tk, mv, grootte, getal, geduurd } from "../taal";
@@ -86,12 +87,19 @@ export function route(): Beeld {
   const gevonden = h("div", { class: "gevonden", "aria-live": "polite" });
   let adresFout = false;
 
+  const gezien = new Set<string>();
   const tekenGevonden = (): void => {
     vul(
       gevonden,
-      staat.ontvangers.map((o) =>
-        keuzerij("laptop", o.naam, t("route_klaar_om"), () => kiesOntvanger(o), `ontvanger:${o.id}`, osNaam(o.os)),
-      ),
+      staat.ontvangers.map((o) => {
+        const rij = keuzerij("laptop", o.naam, t("route_klaar_om"), () => kiesOntvanger(o), `ontvanger:${o.id}`, osNaam(o.os));
+        // Een apparaat dat net gevonden is komt met een hupje in de lijst.
+        if (!gezien.has(o.id)) {
+          gezien.add(o.id);
+          speel(rij, [{ opacity: 0, transform: "translateY(12px) scale(0.97)" }, { opacity: 1, transform: "none" }], { duration: 420, easing: VORM.veer });
+        }
+        return rij;
+      }),
       h(
         "div",
         { class: `zoekt${staat.ontvangers.length ? " klein" : ""}` },
@@ -404,6 +412,7 @@ export function versturen(): Beeld {
   return {
     blad: h("div", { class: `versturen${r.soort === "internet" ? " met-code" : ""}` }, h("div", { class: "kop" }, h("div", null, titel, onder)), codeVak, blok.el, sleutel, dozen.el),
     halte: 2,
+    bezig: true,
     weg: stop,
     links: knop(t("stop"), () => void vraagStop(), { soort: "stil", focus: "stop" }),
   };
@@ -491,10 +500,14 @@ export function verzonden(): Beeld {
 
 /** Een dichte doos met plakband: alles is ingepakt en weg. */
 const tekeningDicht = `<svg viewBox="0 0 120 110" aria-hidden="true" class="tekening">
+<g class="t-doos">
 <path d="M14 40l46-22 46 22v44l-46 22-46-22z" fill="var(--karton)"/>
 <path d="M60 62v44L14 84V40z" fill="var(--karton-diep)"/>
 <path d="M14 40l46 22 46-22-46-22z" fill="var(--karton-licht)"/>
 <path d="M31 32l46 22v16l12-6V48L43 26z" fill="var(--band)"/>
+</g>
+<g class="t-vink">
 <circle cx="92" cy="26" r="18" fill="var(--den)"/>
 <path d="M83.500 26.500l6 6 11-12" fill="none" stroke="var(--op-den)" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+</g>
 </svg>`;
