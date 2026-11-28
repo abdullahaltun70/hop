@@ -25,6 +25,12 @@ import threading
 import time
 from pathlib import Path
 
+for _s in (sys.stdout, sys.stderr):
+    try:
+        _s.reconfigure(encoding="utf-8")
+    except Exception:
+        pass
+
 MAC = sys.platform == "darwin"
 WIN = sys.platform == "win32"
 HOME = Path.home()
@@ -184,10 +190,11 @@ def firefox(server, profiel, pad):
 
 def cookie_koppen():
     """De eerste drie bytes van elke versleutelde cookiewaarde (v10, v11, v20)."""
-    if not COOKIES.is_file():
-        return f"geen cookiebestand op {COOKIES}"
+    pad = next((p for p in (COOKIES, CHROME_DATA / "Default/Network/Cookies", CHROME_DATA / "Default/Cookies") if p.is_file()), None)
+    if pad is None:
+        return f"geen cookiebestand in {CHROME_DATA / 'Default'}"
     kopie = Path(tempfile.mkdtemp()) / "Cookies"
-    shutil.copy2(COOKIES, kopie)
+    shutil.copy2(pad, kopie)
     try:
         c = sqlite3.connect(kopie)
         return [(h, n, bytes(v[:3]).decode("latin-1")) for h, n, v in c.execute("select host_key, name, encrypted_value from cookies")]
