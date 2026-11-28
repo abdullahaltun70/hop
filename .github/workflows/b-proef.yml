@@ -26,8 +26,8 @@ jobs:
       - uses: actions/checkout@v4
       - name: Rust
         run: rustup show
-      - name: Gewone tests
-        run: cargo test -p verhuis-kern
+      - name: Tests van stroom B
+        run: cargo test -p verhuis-kern --lib --test "b_*"
       - name: Mac naar Mac (drie doelen), cookie terug lezen
         run: |
           sw_vers; "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome" --version
@@ -41,10 +41,31 @@ jobs:
           B_BRON_THUIS="$RUNNER_TEMP/bproef/bron" B_SLEUTELHANGER="$K" B_ARTEFACT="$RUNNER_TEMP/mac-bundel" \
             cargo test -q -p verhuis-kern --test b_runner -- --ignored --nocapture pak_artefact
           security delete-keychain "$K"
+      - name: Firefox Mac naar Mac, cookie terug lezen; bundel voor Windows
+        run: |
+          F=/Applications/Firefox.app/Contents/MacOS/firefox
+          "$F" --version
+          P="$RUNNER_TEMP/ff"; B="$P/bron/Library/Application Support/Firefox"
+          mkdir -p "$B/Profiles/proef.default-release"
+          printf '[General]\nStartWithLastProfile=1\nVersion=2\n\n[Profile0]\nName=default-release\nIsRelative=1\nPath=Profiles/proef.default-release\nDefault=1\n' > "$B/profiles.ini"
+          LOG="$P/server.log"; : > "$LOG"
+          python3 -I kern/tests/b_server.py 18732 "$LOG" 2>/dev/null & SERVER=$!
+          sleep 2
+          ff() { MOZ_NO_REMOTE=1 "$F" --headless --no-remote --profile "$1" --screenshot "$P/s.png" "http://127.0.0.1:18732$2" >/dev/null 2>&1; }
+          ff "$B/Profiles/proef.default-release" /ff-zet
+          export B_ONDERDEEL=browser:firefox
+          B_BRON_THUIS="$P/bron" B_ARTEFACT="$RUNNER_TEMP/mac-firefox" cargo test -q -p verhuis-kern --test b_runner -- --ignored --nocapture pak_artefact
+          B_ARTEFACT="$RUNNER_TEMP/mac-firefox" B_DOEL="$P/d" cargo test -q -p verhuis-kern --test b_runner -- --ignored --nocapture zet_artefact_neer
+          ff "$P/d/doel/Library/Application Support/Firefox/Profiles/proef.default-release" /ff-doel-mac
+          kill $SERVER
+          cat "$LOG"
+          grep -q "/ff-doel-mac	verhuis=ingelogd-42" "$LOG"
       - uses: actions/upload-artifact@v4
         with:
-          name: mac-bundel
-          path: ${{ runner.temp }}/mac-bundel
+          name: mac-bundels
+          path: |
+            ${{ runner.temp }}/mac-bundel
+            ${{ runner.temp }}/mac-firefox
           retention-days: 3
 
   windows:
@@ -54,8 +75,8 @@ jobs:
       - uses: actions/checkout@v4
       - name: Rust
         run: rustup show
-      - name: Gewone tests
-        run: cargo test -p verhuis-kern
+      - name: Tests van stroom B
+        run: cargo test -p verhuis-kern --lib --test "b_*"
       - name: DPAPI en referentiebeheer echt
         run: cargo test -p verhuis-kern --test b_echte_windows -- --ignored --nocapture
       - name: Windows naar Windows, cookie terug lezen; bundels maken voor de Mac
@@ -101,12 +122,39 @@ jobs:
           $tekst = Get-Content $log -Raw
           if ($tekst -notmatch "/doel-windows-v10\tverhuis=ingelogd-42") { throw "Windows naar Windows (v10): cookie kwam niet mee" }
           if ($tekst -notmatch "/doel-windows\tverhuis=ingelogd-42") { Write-Host "Windows naar Windows met app-gebonden versleuteling: cookie kwam niet mee (verwacht bij v20)." }
+      - name: Firefox Windows naar Windows, cookie terug lezen; bundel voor de Mac
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+          $F = "C:\Program Files\Mozilla Firefox\firefox.exe"
+          (Get-Item $F).VersionInfo.ProductVersion
+          $P = "$env:RUNNER_TEMP\bproef"
+          $B = "$P\ffbron\AppData\Roaming\Mozilla\Firefox"
+          New-Item -ItemType Directory -Force "$B\Profiles\proef.default-release" | Out-Null
+          Set-Content "$B\profiles.ini" "[General]`nStartWithLastProfile=1`nVersion=2`n`n[Profile0]`nName=default-release`nIsRelative=1`nPath=Profiles/proef.default-release`nDefault=1`n"
+          $log = "$P\ffserver.log"
+          $server = Start-Process python -ArgumentList "kern/tests/b_server.py","18732",$log -PassThru -NoNewWindow
+          Start-Sleep 2
+          $env:MOZ_NO_REMOTE = "1"
+          function FF($prof, $pad) { Start-Process $F -ArgumentList "--headless","--no-remote","--profile","`"$prof`"","--screenshot","`"$P\s.png`"","http://127.0.0.1:18732$pad" -Wait -NoNewWindow }
+          FF "$B\Profiles\proef.default-release" "/ff-zet"
+          $env:B_ONDERDEEL = "browser:firefox"
+          $env:B_BRON_THUIS = "$P\ffbron"; $env:B_ARTEFACT = "$P\win-firefox"
+          cargo test -q -p verhuis-kern --test b_runner -- --ignored --nocapture pak_artefact
+          $env:B_DOEL = "$P\ffw"
+          cargo test -q -p verhuis-kern --test b_runner -- --ignored --nocapture zet_artefact_neer
+          FF "$P\ffw\doel\AppData\Roaming\Mozilla\Firefox\Profiles\proef.default-release" "/ff-doel-windows"
+          Stop-Process -Id $server.Id
+          Get-Content $log
+          if ((Get-Content $log -Raw) -notmatch "/ff-doel-windows\tverhuis=ingelogd-42") { throw "Firefox Windows naar Windows: cookie kwam niet mee" }
       - uses: actions/upload-artifact@v4
+        if: always()
         with:
           name: win-bundels
           path: |
             ${{ runner.temp }}/bproef/win-bundel
             ${{ runner.temp }}/bproef/win-bundel-v10
+            ${{ runner.temp }}/bproef/win-firefox
           retention-days: 3
 
   windows-van-mac:
@@ -119,9 +167,9 @@ jobs:
         run: rustup show
       - uses: actions/download-artifact@v4
         with:
-          name: mac-bundel
-          path: ${{ runner.temp }}/mac-bundel
-      - name: Mac-bundel neerzetten op Windows, cookie terug lezen
+          name: mac-bundels
+          path: ${{ runner.temp }}/mac
+      - name: Mac-bundels (Chrome, Firefox) neerzetten op Windows, cookie terug lezen
         shell: pwsh
         run: |
           $ErrorActionPreference = "Stop"
@@ -130,15 +178,23 @@ jobs:
           $log = "$P\server.log"
           $server = Start-Process python -ArgumentList "kern/tests/b_server.py","18732",$log -PassThru -NoNewWindow
           Start-Sleep 2
-          $env:B_ARTEFACT = "$env:RUNNER_TEMP\mac-bundel"; $env:B_DOEL = "$P\m"
+          $env:B_ARTEFACT = "$env:RUNNER_TEMP\mac\mac-bundel"; $env:B_DOEL = "$P\m"
           cargo test -q -p verhuis-kern --test b_runner -- --ignored --nocapture zet_artefact_neer
           $chrome = "C:\Program Files\Google\Chrome\Application\chrome.exe"
           $dir = "$P\m\doel\AppData\Local\Google\Chrome\User Data"
           Start-Process $chrome -ArgumentList "--user-data-dir=`"$dir`"","--headless=new","--disable-gpu","--no-first-run","--no-default-browser-check","--disable-sync","--dump-dom","http://127.0.0.1:18732/van-mac" -Wait -NoNewWindow -RedirectStandardOutput "$P\dom.txt"
           Get-Content "$P\dom.txt"
+          $env:B_ONDERDEEL = "browser:firefox"
+          $env:B_ARTEFACT = "$env:RUNNER_TEMP\mac\mac-firefox"; $env:B_DOEL = "$P\mf"
+          cargo test -q -p verhuis-kern --test b_runner -- --ignored --nocapture zet_artefact_neer
+          $env:MOZ_NO_REMOTE = "1"
+          $F = "C:\Program Files\Mozilla Firefox\firefox.exe"
+          Start-Process $F -ArgumentList "--headless","--no-remote","--profile","`"$P\mf\doel\AppData\Roaming\Mozilla\Firefox\Profiles\proef.default-release`"","--screenshot","`"$P\s.png`"","http://127.0.0.1:18732/ff-van-mac" -Wait -NoNewWindow
           Stop-Process -Id $server.Id
           Get-Content $log
-          if ((Get-Content $log -Raw) -notmatch "/van-mac\tverhuis=ingelogd-42") { throw "Mac naar Windows: cookie kwam niet mee" }
+          $tekst = Get-Content $log -Raw
+          if ($tekst -notmatch "/van-mac\tverhuis=ingelogd-42") { throw "Chrome Mac naar Windows: cookie kwam niet mee" }
+          if ($tekst -notmatch "/ff-van-mac\tverhuis=ingelogd-42") { throw "Firefox Mac naar Windows: cookie kwam niet mee" }
 
   mac-van-windows:
     needs: windows
@@ -171,6 +227,12 @@ jobs:
               --no-first-run --no-default-browser-check --disable-sync --dump-dom "http://127.0.0.1:18732/van-$b" 2>/dev/null
             security delete-keychain "$K"
           done
+          F=/Applications/Firefox.app/Contents/MacOS/firefox
+          B_ONDERDEEL=browser:firefox B_ARTEFACT="$RUNNER_TEMP/win/win-firefox" B_DOEL="$P/ff" \
+            cargo test -q -p verhuis-kern --test b_runner -- --ignored --nocapture zet_artefact_neer
+          MOZ_NO_REMOTE=1 "$F" --headless --no-remote --profile "$P/ff/doel/Library/Application Support/Firefox/Profiles/proef.default-release" \
+            --screenshot "$P/s.png" "http://127.0.0.1:18732/ff-van-windows" >/dev/null 2>&1
           kill $SERVER
           cat "$LOG"
           grep -q "/van-win-bundel-v10	verhuis=ingelogd-42" "$LOG"
+          grep -q "/ff-van-windows	verhuis=ingelogd-42" "$LOG"

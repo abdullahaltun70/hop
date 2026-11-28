@@ -11,8 +11,9 @@ use std::path::PathBuf;
 use std::sync::Arc;
 use verhuis_kern::model::{OnderdeelInhoud, Os};
 use verhuis_kern::platform::browsers::chromium::{ChromiumHersteller, ChromiumVerzamelaar};
+use verhuis_kern::platform::browsers::firefox::{FirefoxHersteller, FirefoxVerzamelaar};
 use verhuis_kern::platform::browsers::Diensten;
-use verhuis_kern::platform::Hersteller;
+use verhuis_kern::platform::{Hersteller, Verzamelaar};
 use verhuis_kern::uitvoer::Echt;
 
 fn env(k: &str) -> Option<String> {
@@ -27,14 +28,21 @@ fn diensten() -> Diensten {
     d
 }
 
-/// B_BRON_THUIS: thuismap met een Chrome-profiel. B_ARTEFACT: lege map voor de bundel.
+/// B_ONDERDEEL: "browser:chrome" (standaard) of "browser:firefox".
+fn onderdeel() -> String {
+    env("B_ONDERDEEL").unwrap_or_else(|| "browser:chrome".into())
+}
+
+/// B_BRON_THUIS: thuismap met een browserprofiel. B_ARTEFACT: lege map voor de bundel.
 #[test]
 #[ignore]
 fn pak_artefact() {
     let thuis = PathBuf::from(env("B_BRON_THUIS").unwrap());
     let artefact = PathBuf::from(env("B_ARTEFACT").unwrap());
     let omg = omgeving(Os::huidig(), &thuis, Arc::new(Echt));
-    let (_, inhoud, map) = pak_in(&ChromiumVerzamelaar { d: diensten() }, &omg, "browser:chrome", &artefact.join("werk"));
+    let id = onderdeel();
+    let v: Box<dyn Verzamelaar> = if id == "browser:chrome" { Box::new(ChromiumVerzamelaar { d: diensten() }) } else { Box::new(FirefoxVerzamelaar) };
+    let (_, inhoud, map) = pak_in(v.as_ref(), &omg, &id, &artefact.join("werk"));
     verhuis_kern::herstel::kopieer_recursief(&map, &artefact.join("map")).unwrap();
     fs::remove_dir_all(artefact.join("werk")).unwrap();
     fs::write(artefact.join("inhoud.json"), serde_json::to_vec_pretty(&inhoud).unwrap()).unwrap();
@@ -57,7 +65,8 @@ fn zet_artefact_neer() {
         #[cfg(unix)]
         let _ = std::os::unix::fs::symlink("/Applications/Google Chrome.app", h.programmas.join("Google Chrome.app"));
     }
-    let u = ChromiumHersteller { d: diensten() }.neerzetten(&inhoud, &map, &mut h).unwrap();
+    let hs: Box<dyn Hersteller> = if inhoud.code == "browser.firefox" { Box::new(FirefoxHersteller) } else { Box::new(ChromiumHersteller { d: diensten() }) };
+    let u = hs.neerzetten(&inhoud, &map, &mut h).unwrap();
     println!("neergezet van {bron_os:?} naar {:?}: {:?}", Os::huidig(), u.status);
     for r in &u.regels {
         println!("  regel: {}", r.nl);

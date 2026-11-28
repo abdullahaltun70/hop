@@ -1,4 +1,4 @@
-# Verslag stroom B: browsers, sleutels, wifi
+# Verslag stroom B: browsers, sleutels, wifi (Hop)
 
 Stand: 28-11-2026. Tak `s/b`. Code in `kern/src/platform/browsers/`, tests in `kern/tests/b_*.rs`.
 
@@ -10,9 +10,34 @@ Stand: 28-11-2026. Tak `s/b`. Code in `kern/src/platform/browsers/`, tests in `k
 | `browser:firefox`, `zen`, `librewolf`, `waterfox`, `floorp` | `browser.firefox` | Mac, Windows | Mac, Windows |
 | `browser:safari` | `browser.safari` | Mac | Mac (alles), Windows (bladwijzers) |
 | `sleutels:<cask>` (Slack, Discord, VS Code, Notion, ...) | `sleutels.app` | Mac, Windows | zelfde OS |
-| `sleutels:sleutelhanger` | `sleutels.sleutelhanger` | Mac | Mac |
+| `sleutels:cli-gh`, `cli-docker`, `cli-supabase`, `cli-claude`, `git`, `ssh` (onder `dev:*` van S) | `sleutels.sleutelhanger` | Mac | Mac; Claude Code ook naar Windows (bestand) |
+| `sleutels:sleutelhanger` (de rest) | `sleutels.sleutelhanger` | Mac | Mac |
 | `sleutels:referenties` | `sleutels.referenties` | Windows | Windows |
 | `wifi` | `wifi` | Mac, Windows | Mac, Windows |
+
+## Oude apparaten (macOS 11 en nieuwer ook Intel, Windows 10 1809 en nieuwer)
+
+- Geen code die een nieuwe macOS of Windows vraagt: `security`, `networksetup`, `netsh`, DPAPI en
+  CredEnumerate bestaan al op macOS 11 en Windows 10. Rust-code is niet aan de chip gebonden.
+- Cookiedatabases van oudere Chrome (versie lager dan 24, zonder hostvoorvoegsel) gaan ongewijzigd
+  mee; de nieuwe Chrome zet ze zelf om. Getest met versie 16 en 11.
+- Chrome van voor versie 80 op Windows (geen `os_crypt`-sleutel, elke waarde rauwe DPAPI): op de
+  bron maken we een sleutel en zetten we elke waarde om, zodat ze buiten dat apparaat leesbaar
+  zijn. Getest naar Mac en naar Windows.
+- Chrome zonder app-gebonden versleuteling (ouder dan 127, of met het beleid uit): v10, komt mee.
+  Op de runner gemeten met het beleid `ApplicationBoundEncryptionEnabled` op 0.
+
+## CLI-sleutels (afspraak met stroom S)
+
+Elk een eigen onderdeel met `hoort_bij` op het onderdeel van S: gh (`gh:<host>`), Docker
+(internetwachtwoord met label `Docker Credentials`), Supabase CLI, Claude Code
+(`Claude Code-credentials`), git (internetwachtwoorden van git-credential-osxkeychain) en
+ssh-wachtzinnen (label `SSH: <pad>`). Op het doel: oude thuismap in account en label wordt de
+nieuwe, een account gelijk aan de oude gebruikersnaam wordt de nieuwe. Internetwachtwoorden
+schrijven we met dezelfde server, protocol, poort en pad (gemeten met de echte `security` in een
+testsleutelhanger). Naar Windows: Claude Code in `~/.claude/.credentials.json` (zo bewaart Claude
+Code het daar); de rest krijgt de stap "Log opnieuw in: typ `gh auth login`" (of `docker login`,
+`supabase login`, `ssh-add`).
 
 ## Gemeten op deze Mac (Chrome 158.0.8127.37, Zen)
 
