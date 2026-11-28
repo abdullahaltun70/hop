@@ -25,8 +25,8 @@ tussen beide. Gegenereerd op 2026-11-28.
 Vanuit de repo-wortel, met alleen de standaardbibliotheek van Python 3:
 
 ```
-python3 -I catalogus/genereer.py --cache ~/.cache/verhuis-catalogus          # met cache
-python3 -I catalogus/genereer.py --cache ~/.cache/verhuis-catalogus --vers   # alles vers
+python3 -I catalogus/genereer.py --cache ~/.cache/hop-catalogus          # met cache
+python3 -I catalogus/genereer.py --cache ~/.cache/hop-catalogus --vers   # alles vers
 ```
 
 Het script haalt op:

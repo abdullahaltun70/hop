@@ -10,7 +10,7 @@
   plus nieuw `normaliseer_naam`, `stand()` en `ververs(&[u8])`. Indexen bij eerste gebruik
   (`OnceLock` met `RwLock`), verversen vervangt de catalogus; oude verwijzingen blijven geldig.
 - `catalogus/OVERZICHT.md`: aantallen, drempel en waarom, draaien, 30 nagekeken steekproeven.
-- Workflow `.github/workflows/c-catalogus.yml` (alleen `workflow_dispatch`), NIET gestart.
+- Workflow `.github/workflows/c-catalogus.yml` (met de hand en bij push op s/c).
 
 ## Getest
 - `kern/tests/c_catalogus.rs`: top 50 in beide richtingen (bundel-id, bestandsnaam, pad,
@@ -30,7 +30,7 @@
   Cloud, Acrobat Reader, TeamViewer, Google Drive) komen uit kennis, niet van een installatie.
 
 ## Open punten en opmerkingen
-- De site (stroom K) moet voor `ververs` hetzelfde bestand serveren: `catalogus.json.gz` uit
+- De site (stroom K) moet voor `ververs` op https://hop.aaltun.nl/catalogus.json hetzelfde bestand serveren: `catalogus.json.gz` uit
   `kern/data/`, of uitgepakt als `catalogus.json`; beide werken.
 - Casks voor lettertypen zitten erin (alle casks), maar doen niet mee aan koppelen.
 - Office op Windows is één pakket: Word, Excel, PowerPoint, Outlook en OneNote van de Mac

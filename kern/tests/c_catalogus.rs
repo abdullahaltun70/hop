@@ -235,11 +235,11 @@ fn aantallen_en_formaat() {
 /// Handmatige proef met een echte lijst, bijvoorbeeld de apps van een Mac of de
 /// weergavenamen uit "Apps en onderdelen" van een Windows-runner. Elke regel:
 /// `mac<TAB>bundel-id<TAB>bestand` of `win<TAB>winget-id<TAB>weergavenaam`.
-/// `VERHUIS_CATALOGUS_PROEF=lijst.tsv cargo test -p verhuis-kern --test c_catalogus -- --ignored --nocapture`
+/// `HOP_CATALOGUS_PROEF=lijst.tsv cargo test -p verhuis-kern --test c_catalogus -- --ignored --nocapture`
 #[test]
 #[ignore]
 fn proef_met_echte_lijst() {
-    let Ok(pad) = std::env::var("VERHUIS_CATALOGUS_PROEF") else { return };
+    let Ok(pad) = std::env::var("HOP_CATALOGUS_PROEF") else { return };
     let tekst = std::fs::read_to_string(pad).expect("lijst");
     let (mut gevonden, mut totaal) = (0, 0);
     for regel in tekst.lines() {

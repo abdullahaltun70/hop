@@ -1,4 +1,4 @@
-"""Bronnen ophalen voor de catalogus van Verhuis (stroom C).
+"""Bronnen ophalen voor de catalogus van Hop (stroom C).
 
 - Homebrew-cask-API: https://formulae.brew.sh/api/cask.json
 - winget-index: https://cdn.winget.microsoft.com/cache/source.msix (v1, met paden naar
@@ -23,7 +23,7 @@ CASK_URL = "https://formulae.brew.sh/api/cask.json"
 WINGET_V1 = "https://cdn.winget.microsoft.com/cache/source.msix"
 WINGET_V2 = "https://cdn.winget.microsoft.com/cache/source2.msix"
 CDN = "https://cdn.winget.microsoft.com/cache/"
-UA = "verhuis-catalogus/1.0"
+UA = "hop-catalogus/1.0"
 
 
 def haal(url, tijd=60, pogingen=3):

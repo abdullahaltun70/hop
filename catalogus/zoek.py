@@ -14,7 +14,7 @@ import sqlite3
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--cache", default=os.path.expanduser("~/.cache/verhuis-catalogus"))
+    ap.add_argument("--cache", default=os.path.expanduser("~/.cache/hop-catalogus"))
     ap.add_argument("termen", nargs="+")
     a = ap.parse_args()
     with open(os.path.join(a.cache, "cask.json"), encoding="utf-8") as f:

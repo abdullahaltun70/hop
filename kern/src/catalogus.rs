@@ -1,7 +1,7 @@
 //! App-catalogus: welke app is welke, en waar haal je hem officieel vandaan.
 //! Van stroom C. De gegevens staan in `kern/data/catalogus.json.gz` (gegenereerd door
 //! `catalogus/genereer.py`), worden meegebakken en kunnen ververst worden van
-//! https://verhuis.aaltun.nl/catalogus.json met [`ververs`]. Zie SPEC.md, sectie Catalogus.
+//! https://hop.aaltun.nl/catalogus.json met [`ververs`]. Zie SPEC.md, sectie Catalogus.
 //!
 //! Opzoeken gaat via indexen die bij het eerste gebruik worden opgebouwd. Een naam die bij
 //! meer dan één app hoort en waarbij geen app duidelijk voorgaat, geeft `None`: liever geen
