@@ -16,7 +16,7 @@ zijn aangeraakt; `app/src-tauri`, `kern/` en `site/` niet.
 | `app/src/delen/overhop.ts` | Eén venster in drie gedaanten: Over Hop, de nieuwe versie, Bijgewerkt |
 | `app/gereedschap/film.mjs` | Neemt de proefstand op met Playwright en maakt er met ffmpeg een mp4 van |
 | `app/gereedschap/vite.proef.mjs` | Proefserver op een eigen poort (5330), ook als `node_modules` een koppeling is |
-| `app/proefbeeld/animatie-proef.mp4` | De drie momenten: de hop op Welkom, de dozen die binnenkomen, Klaar |
+| `app/proefbeeld/animatie-welkom.mp4` | Welkom: oud vol, nieuw leeg, inpakken, de sprong, uitpakken, twee gelijke schermen (vervangt animatie-proef.mp4) |
 | `app/proefbeeld/animatie-verloop.mp4` | Het hele verloop, eerst oud, dan nieuw, met de definitieve beweging |
 | `app/proefbeeld/animatie-bijwerken.mp4` | Het pilletje, wat er nieuw is, bijwerken, opnieuw openen, Bijgewerkt en Over Hop |
 
@@ -31,10 +31,13 @@ wordt neergezet. Tekst schuift alleen. Drie vormen, vast in `beweging.ts` en `be
   staat er meteen en is meteen te bedienen. De delen van een blad komen kort na elkaar binnen.
 - **De rit bovenin.** Het doosje hopt naar de volgende halte; de halte die gehaald is krijgt een tikje. Tijdens
   versturen, ontvangen en neerzetten huppelt het doosje op zijn plek.
-- **Welkom.** De doos springt van het oude apparaat naar het nieuwe, landt, en de spullen komen eruit op het nieuwe
-  scherm; aan de oude kant staat de volgende doos alweer klaar. Het oude scherm zelf verandert niet: er verdwijnt
-  niets, zoals de app belooft. De sprong herhaalt zich rustig (elke 5 seconden) en stopt als het venster niet in
-  beeld is.
+- **Welkom** (herzien op 28-11 na de proef). De twee tekeningen vertellen het verhaal: het oude apparaat begint
+  vol (zes tegels in groen, geel en paars), het nieuwe begint leeg (dezelfde zes plekken, gestreept). De doos pakt
+  van elke tegel een kopie in, en het oude scherm blijft vol: Hop wist niets. De doos springt naar het nieuwe
+  apparaat en daar vullen de plekken zich één voor één met dezelfde tegel op dezelfde plek, elk met een plop.
+  Eindbeeld: twee gelijke, volle schermen. Na een pauze van ongeveer drie seconden begint het rustig opnieuw
+  (ronde van 8,4 seconden); het stopt als het venster niet in beeld is. De tekening in de opmaak is het eindbeeld:
+  dat zie je bij "minder beweging" en op schermfoto's. De maten staan in `TEKENING` in `delen/iconen.ts`.
 - **Overzicht en "Dit is aangekomen".** De zeven dozen komen na elkaar binnen en landen met een veertje; de som in
   de voet telt op.
 - **Groepen uitklappen.** De groep groeit zichtbaar mee en de groepen eronder schuiven op, zonder schokken
@@ -96,7 +99,7 @@ cd app
 ./node_modules/.bin/vite --config gereedschap/vite.proef.mjs        # proefserver op 5330
 export HOP_BASIS=http://localhost:5330/ HOP_PLAYWRIGHT=<map van Playwright> HOP_FFMPEG=<pad naar ffmpeg>
 node gereedschap/schermen.mjs            # doorloopt alles, ververst app/schermen
-node gereedschap/film.mjs proef          # proefbeeld/animatie-proef.mp4
+node gereedschap/film.mjs welkom         # proefbeeld/animatie-welkom.mp4
 node gereedschap/film.mjs verloop        # proefbeeld/animatie-verloop.mp4
 node gereedschap/film.mjs bijwerken      # proefbeeld/animatie-bijwerken.mp4
 node gereedschap/film.mjs proef rustig   # dezelfde film met "minder beweging"

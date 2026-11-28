@@ -1,6 +1,7 @@
 // Neemt de beweging op: klikt door de proefstand op gewone snelheid en maakt er een mp4 van.
 //
 // Gebruik: eerst de proefserver (npm run dev, of vite --port 5330), dan
+//   HOP_PLAYWRIGHT=<map van Playwright> node gereedschap/film.mjs welkom    -> proefbeeld/animatie-welkom.mp4
 //   HOP_PLAYWRIGHT=<map van Playwright> node gereedschap/film.mjs proef     -> proefbeeld/animatie-proef.mp4
 //   HOP_PLAYWRIGHT=<map van Playwright> node gereedschap/film.mjs verloop   -> proefbeeld/animatie-verloop.mp4
 //   HOP_PLAYWRIGHT=<map van Playwright> node gereedschap/film.mjs bijwerken -> proefbeeld/animatie-bijwerken.mp4
@@ -25,6 +26,14 @@ mkdirSync(uit, { recursive: true });
 const f = (focus) => `[data-focus="${focus}"]`;
 
 const films = {
+  // Welkom: het oude apparaat is vol, het nieuwe leeg; de doos pakt kopieën in, springt over en
+  // vult het nieuwe scherm. Eén hele ronde, tot en met het begin van de volgende.
+  async welkom(page) {
+    await page.goto(`${basis}?toegang=ja&taal=nl`);
+    await page.waitForSelector("#scherm h1");
+    await page.waitForTimeout(10900);
+  },
+
   // Drie momenten: de hop op Welkom, de dozen die binnenkomen, en Klaar.
   async proef(page) {
     await page.goto(`${basis}?toegang=ja&taal=nl`);

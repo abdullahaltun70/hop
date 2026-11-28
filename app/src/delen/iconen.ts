@@ -75,55 +75,84 @@ export const merkSvg = `<svg viewBox="0 0 24 24" aria-hidden="true">
 <path d="M6.300 6.650 15.400 10.750v3.400l2.400-1.100V9.650L8.700 5.550z" fill="var(--band)"/>
 </svg>`;
 
-/** Tekening bij "Mijn oude apparaat": het scherm loopt leeg, de doos raakt vol. */
-export const tekeningOud = `<svg viewBox="0 0 240 150" aria-hidden="true" class="tekening">
-<rect x="22" y="12" width="150" height="98" rx="10" fill="var(--teken-scherm)" stroke="var(--inkt)" stroke-width="2.500"/>
-<path d="M8 118h178l-7 10a6 6 0 0 1-5 2.600H20a6 6 0 0 1-5-2.600z" fill="var(--teken-voet)" stroke="var(--inkt)" stroke-width="2.500" stroke-linejoin="round"/>
-<g fill="none" stroke="var(--teken-leeg)" stroke-width="2" stroke-dasharray="4 4">
-<rect x="38" y="28" width="24" height="24" rx="6"/><rect x="72" y="28" width="24" height="24" rx="6"/>
-<rect x="38" y="64" width="24" height="24" rx="6"/>
-</g>
-<rect x="106" y="28" width="24" height="24" rx="6" fill="var(--teken-a)"/>
-<rect x="72" y="64" width="24" height="24" rx="6" fill="var(--teken-b)"/>
-<g class="t-doos">
-<path d="M146 78h70l8-12h-70z" fill="var(--karton-diep)"/>
-<path d="M146 78l8-12-16-9-9 13z" fill="var(--karton-licht)" stroke="var(--karton-diep)" stroke-width="1.200" stroke-linejoin="round"/>
-<path d="M216 78l8-12 12 5-7 13z" fill="var(--karton-licht)" stroke="var(--karton-diep)" stroke-width="1.200" stroke-linejoin="round"/>
-<g class="t-vracht">
-<g><rect x="160" y="50" width="22" height="22" rx="5.500" fill="var(--teken-c)" transform="rotate(-14 171 61)"/></g>
-<g><rect x="188" y="40" width="22" height="22" rx="5.500" fill="var(--teken-a)" transform="rotate(12 199 51)"/></g>
-</g>
-<rect x="146" y="78" width="70" height="56" rx="3" fill="var(--karton)"/>
-<rect x="175" y="78" width="12" height="20" fill="var(--band)"/>
-<rect x="154" y="106" width="30" height="18" rx="2.500" fill="var(--teken-etiket)"/>
-<path d="M159 112h20M159 118h12" stroke="var(--karton-druk)" stroke-width="2" stroke-linecap="round"/>
-</g>
-</svg>`;
+// ── De twee tekeningen op Welkom ──
+// Samen vertellen ze het verhaal: het oude apparaat is vol en blijft vol, het nieuwe begint leeg en
+// krijgt precies dezelfde tegels op precies dezelfde plek. De tekening zoals hij hier staat is het
+// eindbeeld (beide schermen vol); delen/hop.ts zet bij het starten de beginstand en speelt het verhaal.
 
-/** Tekening bij "Mijn nieuwe apparaat": de doos is open, het scherm raakt gevuld. */
-export const tekeningNieuw = `<svg viewBox="0 0 240 150" aria-hidden="true" class="tekening">
-<g class="t-doos">
-<path d="M6 80h70l8-12H14z" fill="var(--karton-diep)"/>
-<path d="M6 80l8-12-14-6-6 13z" fill="var(--karton-licht)" stroke="var(--karton-diep)" stroke-width="1.200" stroke-linejoin="round" transform="translate(6 0)"/>
-<path d="M76 80l8-12 15-8 8 13z" fill="var(--karton-licht)" stroke="var(--karton-diep)" stroke-width="1.200" stroke-linejoin="round"/>
-<rect x="6" y="80" width="70" height="54" rx="3" fill="var(--karton)"/>
-<rect x="35" y="80" width="12" height="9" fill="var(--band)"/>
-<rect x="14" y="106" width="30" height="18" rx="2.500" fill="var(--teken-etiket)"/>
-<path d="M19 112h20M19 118h12" stroke="var(--karton-druk)" stroke-width="2" stroke-linecap="round"/>
-</g>
-<rect x="68" y="12" width="150" height="98" rx="10" fill="var(--teken-scherm)" stroke="var(--inkt)" stroke-width="2.500"/>
-<path d="M54 118h178l-7 10a6 6 0 0 1-5 2.600H66a6 6 0 0 1-5-2.600z" fill="var(--teken-voet)" stroke="var(--inkt)" stroke-width="2.500" stroke-linejoin="round"/>
-<rect x="118" y="28" width="24" height="24" rx="6" fill="var(--teken-a)"/>
-<rect x="152" y="28" width="24" height="24" rx="6" fill="var(--teken-b)"/>
-<rect x="186" y="28" width="24" height="24" rx="6" fill="var(--teken-c)"/>
-<rect x="152" y="64" width="24" height="24" rx="6" fill="var(--teken-a)"/>
-<rect x="118" y="64" width="24" height="24" rx="6" fill="none" stroke="var(--teken-leeg)" stroke-width="2" stroke-dasharray="4 4"/>
-<rect class="t-erbij" x="118" y="64" width="24" height="24" rx="6" fill="var(--teken-b)"/>
-<g class="t-vracht">
-<g><rect x="84" y="50" width="22" height="22" rx="5.500" fill="var(--teken-b)" transform="rotate(-12 95 61)"/></g>
-<g><rect x="50" y="44" width="22" height="22" rx="5.500" fill="var(--teken-c)" transform="rotate(14 61 55)"/></g>
-</g>
+/** De zes tegels op het scherm: kolom, rij en kleur. Op beide apparaten gelijk. */
+const TEGELS: [number, number, string][] = [
+  [0, 0, "a"],
+  [1, 0, "b"],
+  [2, 0, "c"],
+  [0, 1, "c"],
+  [1, 1, "a"],
+  [2, 1, "b"],
+];
+
+/** Waar de delen staan, in eenheden van de tekening (240 bij 150). hop.ts rekent hiermee. */
+export const TEKENING = {
+  /** Linkerkant van het scherm en van de voorkant van de doos, per apparaat. */
+  oud: { scherm: 14, doos: 158 },
+  nieuw: { scherm: 106, doos: 20 },
+  /** Midden van de opening van de doos, gerekend vanaf de linkerkant van de doos. */
+  opening: { x: 35, y: 74 },
+  /** Onderkant van de doos, voor het veren. */
+  voet: { x: 31, y: 134 },
+  /** Midden van een tegel, gerekend vanaf de linkerkant van het scherm. */
+  tegel: (kolom: number, rij: number): { x: number; y: number } => ({ x: 14 + kolom * 34 + 12, y: 30 + rij * 34 + 12 }),
+  tegels: TEGELS.map(([kolom, rij]) => ({ kolom, rij })),
+};
+
+function tekening(wie: "oud" | "nieuw"): string {
+  const sx = TEKENING[wie].scherm;
+  const dx = TEKENING[wie].doos;
+  const plek = (kolom: number, rij: number): string => `x="${sx + 14 + kolom * 34}" y="${30 + rij * 34}" width="24" height="24" rx="6"`;
+  const oorsprong = `style="transform-origin:${dx + TEKENING.voet.x}px ${TEKENING.voet.y}px"`;
+
+  const laptop = `<rect x="${sx}" y="14" width="120" height="92" rx="10" fill="var(--teken-scherm)" stroke="var(--inkt)" stroke-width="2.500"/>
+<path d="M${sx - 12} 114h144l-7 10a6 6 0 0 1-5 2.600H${sx}a6 6 0 0 1-5-2.600z" fill="var(--teken-voet)" stroke="var(--inkt)" stroke-width="2.500" stroke-linejoin="round"/>`;
+
+  // Lege plekken: alleen te zien zolang het nieuwe apparaat nog niet gevuld is.
+  const leeg =
+    wie === "nieuw"
+      ? `<g fill="none" stroke="var(--teken-leeg)" stroke-width="2" stroke-dasharray="4 4">${TEGELS.map(([k, r]) => `<rect class="t-leeg" ${plek(k, r)}/>`).join("")}</g>`
+      : "";
+  const vol = wie === "oud" ? TEGELS.map(([k, r, kleur]) => `<rect class="t-vol" ${plek(k, r)} fill="var(--teken-${kleur})"/>`).join("") : "";
+
+  // De doos in twee delen, zodat tegels achter de voorkant in de doos kunnen verdwijnen en eruit komen.
+  const achter = `<g class="t-doos-deel" ${oorsprong}>
+<path d="M${dx} 80h62l8-12h-62z" fill="var(--karton-diep)"/>
+<path d="M${dx} 80l8-12-16-9-9 13z" fill="var(--karton-licht)" stroke="var(--karton-diep)" stroke-width="1.200" stroke-linejoin="round"/>
+<path d="M${dx + 62} 80l8-12 11 4-6 13z" fill="var(--karton-licht)" stroke="var(--karton-diep)" stroke-width="1.200" stroke-linejoin="round"/>
+</g>`;
+  const voor = `<g class="t-doos-deel" ${oorsprong}>
+<rect x="${dx}" y="80" width="62" height="54" rx="3" fill="var(--karton)"/>
+<rect x="${dx + 25}" y="80" width="12" height="14" fill="var(--band)"/>
+<rect x="${dx + 8}" y="108" width="28" height="17" rx="2.500" fill="var(--teken-etiket)"/>
+<path d="M${dx + 13} 114h18M${dx + 13} 119.500h11" stroke="var(--karton-druk)" stroke-width="2" stroke-linecap="round"/>
+</g>`;
+
+  // Tussen de twee delen van de doos: wat erin gaat (oud) en wat eruit komt (nieuw).
+  const lading =
+    wie === "oud"
+      ? TEGELS.map(([k, r, kleur]) => `<g class="t-kopie"><rect ${plek(k, r)} fill="var(--teken-${kleur})"/></g>`).join("")
+      : TEGELS.map(([k, r, kleur]) => `<g class="t-tegel"><rect ${plek(k, r)} fill="var(--teken-${kleur})"/></g>`).join("");
+
+  return `<svg viewBox="0 0 240 150" aria-hidden="true" class="tekening">
+${laptop}
+${leeg}${vol}
+${achter}
+${lading}
+${voor}
 </svg>`;
+}
+
+/** Tekening bij "Mijn oude apparaat": een vol scherm, en de doos waar kopieën in gaan. */
+export const tekeningOud = tekening("oud");
+
+/** Tekening bij "Mijn nieuwe apparaat": de doos is aangekomen en het scherm is net zo vol als het oude. */
+export const tekeningNieuw = tekening("nieuw");
 
 /** Tekening bij Klaar: een lege, opengevouwen doos met een vink. De vink staat achter de voorkant,
  * zodat hij bij binnenkomst uit de doos omhoog kan komen. */
