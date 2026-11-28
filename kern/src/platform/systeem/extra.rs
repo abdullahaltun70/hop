@@ -4,6 +4,7 @@
 use super::gemeen::{aantal, deels, inhoud, niet, onder, onderdeel, pad_tekst, pad_uit_url, powershell, ps_tekst, win_local, win_roaming, zet_dekking};
 use super::instellingen::{niet_over, programma_op_doel};
 use super::{defaults, register};
+use super::gemeen::{plaats as g_plaats, schrijf as g_schrijf, voeg_samen as g_voeg_samen};
 use crate::herstel::Herstel;
 use crate::model::{Dekking, Onderdeel, OnderdeelInhoud, Os, Soort, Stap, Status, Tekst, Uitkomst};
 use crate::pak::Inpakker;
@@ -399,7 +400,7 @@ fn achtergrond_neerzetten(inh: &OnderdeelInhoud, map: &Path, h: &mut Herstel) ->
                 // Terugdraaien: eerst het oude Index.plist terug, dan WallpaperAgent opnieuw laten lezen.
                 h.bij_terugdraaien("killall", &["WallpaperAgent"]);
                 h.bewaar(&idx)?;
-                h.plaats(&map.join("afbeelding").join(&naam), &doel)?;
+                g_plaats(h, &map.join("afbeelding").join(&naam), &doel)?;
                 let script = jxa_achtergrond(&doel.to_string_lossy());
                 let v = vec!["osascript".to_string(), "-l".into(), "JavaScript".into(), "-e".into(), script];
                 if draai_vec(h, &v) {
@@ -420,7 +421,7 @@ fn achtergrond_neerzetten(inh: &OnderdeelInhoud, map: &Path, h: &mut Herstel) ->
                 d.remove("Spaces");
                 let idx = mac_index(&h.thuis);
                 h.bij_terugdraaien("killall", &["WallpaperAgent"]);
-                h.schrijf(&idx, &defaults::naar_xml(&d)?)?;
+                g_schrijf(h, &idx, &defaults::naar_xml(&d)?)?;
                 h.na(&["killall", "WallpaperAgent"]);
                 u.regels.push(Tekst::new("Zelfde achtergrond van macOS gezet", "Same macOS wallpaper set"));
             } else {
@@ -432,7 +433,7 @@ fn achtergrond_neerzetten(inh: &OnderdeelInhoud, map: &Path, h: &mut Herstel) ->
                 return Ok(niet_over(inh, niet("Dit is een achtergrond van macOS zelf; kies op Windows zelf een achtergrond.", "This is a built-in macOS wallpaper; pick one yourself on Windows.")));
             };
             let doel = h.thuis.join("Pictures").join("Achtergronden").join(&naam);
-            h.plaats(&map.join("afbeelding").join(&naam), &doel)?;
+            g_plaats(h, &map.join("afbeelding").join(&naam), &doel)?;
             let oud = register::lees(h.uitvoerder.as_ref(), &[DESKTOP])?
                 .get(DESKTOP)
                 .and_then(|l| l.iter().find(|w| w.n.eq_ignore_ascii_case("WallPaper")).map(|w| w.v.clone()))
@@ -472,13 +473,13 @@ fn lettertypen_neerzetten(inh: &OnderdeelInhoud, map: &Path, h: &mut Herstel) ->
         Os::Mac => {
             let doel = mac_fonts(&h.thuis);
             if h.bron.os == Os::Mac {
-                let (g, zelfde) = h.voeg_samen(&bron, &doel)?;
+                let (g, zelfde) = g_voeg_samen(h, &bron, &doel)?;
                 gezet = g + zelfde;
             } else {
                 for f in bestanden_in(&bron) {
                     if matches!(lettertype_soort(&f).as_str(), "ttf" | "otf" | "ttc" | "otc") {
                         let naam = f.file_name().unwrap_or_default().to_owned();
-                        h.plaats(&f, &doel.join(naam))?;
+                        g_plaats(h, &f, &doel.join(naam))?;
                         gezet += 1;
                     } else {
                         niet_passend += 1;
@@ -499,7 +500,7 @@ fn lettertypen_neerzetten(inh: &OnderdeelInhoud, map: &Path, h: &mut Herstel) ->
                 }
                 let naam = f.file_name().unwrap_or_default().to_string_lossy().into_owned();
                 let d = doel.join(&naam);
-                h.plaats(&f, &d)?;
+                g_plaats(h, &f, &d)?;
                 gezet += 1;
                 let stam = Path::new(&naam).file_stem().unwrap_or_default().to_string_lossy().into_owned();
                 let label = registratie
@@ -544,7 +545,7 @@ fn tekstvervanging_neerzetten(inh: &OnderdeelInhoud, map: &Path, h: &mut Herstel
     let mut xml = vec![];
     Value::Array(arr.clone()).to_writer_xml(&mut xml)?;
     let doel = h.thuis.join("Desktop").join("Tekstvervanging.plist");
-    h.schrijf(&doel, &xml)?;
+    g_schrijf(h, &doel, &xml)?;
     let mut u = Uitkomst::gelukt(&inh.id);
     u.status = Status::Deels;
     u.regels.push(aantal(arr.len() as u64, ("vervanging klaargezet", "vervangingen klaargezet"), ("replacement ready", "replacements ready")));
@@ -615,7 +616,7 @@ fn inlog_neerzetten(inh: &OnderdeelInhoud, map: &Path, h: &mut Herstel) -> Resul
             }
             let opstart = map.join("opstart");
             if opstart.is_dir() {
-                let (g, _) = h.voeg_samen(&opstart, &win_opstart(&h.thuis))?;
+                let (g, _) = g_voeg_samen(h, &opstart, &win_opstart(&h.thuis))?;
                 gezet += g as usize;
             }
         }

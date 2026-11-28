@@ -273,6 +273,45 @@ pub fn shell_opdracht(os: Os, regel: &str) -> (String, Vec<String>) {
     }
 }
 
+/// Leg vast dat de hoogste map die nog niet bestaat op weg naar `pad` nieuw is, zodat
+/// terugdraaien ook die (en wat erin kwam) weghaalt. `Herstel::voeg_samen` en `plaats`
+/// maken ontbrekende ouders aan zonder ze in het logboek te zetten.
+pub fn markeer_nieuw(h: &mut crate::herstel::Herstel, pad: &Path) -> anyhow::Result<()> {
+    if pad.symlink_metadata().is_ok() {
+        return Ok(());
+    }
+    let mut hoogste = pad.to_path_buf();
+    while let Some(o) = hoogste.parent() {
+        if o.symlink_metadata().is_ok() || o.as_os_str().is_empty() {
+            break;
+        }
+        hoogste = o.to_path_buf();
+    }
+    h.bewaar(&hoogste)
+}
+
+/// `voeg_samen` met een nieuwe doelmap netjes in het logboek.
+pub fn voeg_samen(h: &mut crate::herstel::Herstel, bron: &Path, doel: &Path) -> anyhow::Result<(u64, u64)> {
+    markeer_nieuw(h, doel)?;
+    h.voeg_samen(bron, doel)
+}
+
+/// `plaats` met nieuwe oudermappen netjes in het logboek.
+pub fn plaats(h: &mut crate::herstel::Herstel, bron: &Path, doel: &Path) -> anyhow::Result<()> {
+    if let Some(o) = doel.parent() {
+        markeer_nieuw(h, o)?;
+    }
+    h.plaats(bron, doel)
+}
+
+/// `schrijf` met nieuwe oudermappen netjes in het logboek.
+pub fn schrijf(h: &mut crate::herstel::Herstel, doel: &Path, data: &[u8]) -> anyhow::Result<()> {
+    if let Some(o) = doel.parent() {
+        markeer_nieuw(h, o)?;
+    }
+    h.schrijf(doel, data)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

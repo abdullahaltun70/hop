@@ -7,6 +7,7 @@
 use super::gemeen::{aantal, deels, grootte_tekst, inhoud, niet, onderdeel, samen};
 use super::instellingen::niet_over;
 use super::wolk::{EchteWolk, Wolk};
+use super::gemeen::{plaats as g_plaats, voeg_samen as g_voeg_samen};
 use crate::herstel::Herstel;
 use crate::model::{Onderdeel, OnderdeelInhoud, Os, Soort, Stap, Status, Tekst, Uitkomst};
 use crate::pak::Inpakker;
@@ -351,7 +352,7 @@ impl Hersteller for BestandenHersteller {
                         u.regels.push(aantal(n, ("naam aangepast omdat Windows die tekens niet toestaat", "namen aangepast omdat Windows die tekens niet toestaat"), ("name changed because Windows does not allow those characters", "names changed because Windows does not allow those characters")));
                     }
                 }
-                let (gezet, zelfde) = h.voeg_samen(&bron, &doel)?;
+                let (gezet, zelfde) = g_voeg_samen(h, &bron, &doel)?;
                 u.regels.insert(0, aantal(gezet, ("bestand neergezet", "bestanden neergezet"), ("file copied", "files copied")));
                 if zelfde > 0 {
                     u.regels.push(aantal(zelfde, ("bestand stond er al", "bestanden stonden er al"), ("file was already there", "files were already there")));
@@ -379,7 +380,7 @@ impl Hersteller for BestandenHersteller {
                                 i += 1;
                             }
                         }
-                        h.plaats(&bron, &doel)?;
+                        g_plaats(h, &bron, &doel)?;
                         let dnaam = doel.file_name().unwrap_or_default().to_string_lossy().into_owned();
                         u.regels.push(Tekst::new(format!("Foto's-bibliotheek neergezet: {dnaam}"), format!("Photos library copied: {dnaam}")));
                         if ander {
@@ -399,7 +400,7 @@ impl Hersteller for BestandenHersteller {
                             return Ok(niet_over(inh, niet("Geen originele foto's gevonden in de bibliotheek.", "No original photos found in the library.")));
                         };
                         let doel = h.thuis.join("Pictures").join("Apple Foto's");
-                        let (gezet, _) = h.voeg_samen(&orig, &doel)?;
+                        let (gezet, _) = g_voeg_samen(h, &orig, &doel)?;
                         u.status = Status::Deels;
                         u.regels.push(aantal(gezet, ("foto of video neergezet in Afbeeldingen\\Apple Foto's", "foto's en video's neergezet in Afbeeldingen\\Apple Foto's"), ("photo or video copied to Pictures\\Apple Foto's", "photos and videos copied to Pictures\\Apple Foto's")));
                         u.regels.push(Tekst::new("Albums en bewerkingen komen niet mee", "Albums and edits are not included"));

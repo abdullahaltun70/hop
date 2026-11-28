@@ -6,6 +6,7 @@
 //! Mac-sleutelhanger zet staan in `sleutelhanger` (dienstnaam); die leest stroom B.
 
 use super::gemeen::{aantal, deels, grootte_tekst, grootte_van, herschrijf_thuis, inhoud, niet, onder, onderdeel, samen, sh_tekst, shell_opdracht, veilige_naam};
+use super::gemeen::{plaats as g_plaats, schrijf as g_schrijf, voeg_samen as g_voeg_samen};
 use crate::herstel::Herstel;
 use crate::model::{Dekking, Onderdeel, OnderdeelInhoud, Os, Soort, Stap, Status, Tekst, Uitkomst};
 use crate::pak::{standaard_filter, Inpakker};
@@ -126,7 +127,7 @@ pub const DEV: &[DevDef] = &[
     DevDef { ..d("dev:cli:railway", "Railway CLI", &[z(".railway")]) },
     DevDef { sleutelhanger: &["Supabase CLI"], ..d("dev:cli:supabase", "Supabase CLI", &[z(".supabase")]) },
     DevDef {
-        uitsluiten: &["debug", "shell-snapshots", "statsig", "ide", "local", "telemetry", "downloads"],
+        uitsluiten: &["debug", "shell-snapshots", "statsig", "ide", "local", "telemetry", "downloads", "file-history", "plugins/cache", "plugins/marketplaces", "backups"],
         sleutelhanger: &["Claude Code-credentials"],
         ..d("dev:cli:claude", "Claude Code", &[z(".claude"), z(".claude.json")])
     },
@@ -142,8 +143,9 @@ pub fn def(id: &str) -> Option<&'static DevDef> {
     DEV.iter().find(|x| x.id == id)
 }
 
-/// Uitsluitingen voor ~/.config: wat al een eigen onderdeel heeft.
-const CONFIG_EIGEN: &[&str] = &["gh", "gcloud", "git"];
+/// Uitsluitingen voor ~/.config: wat al een eigen onderdeel heeft, en mappen van
+/// programma's met een eigen installatie (die horen bij stroom A of komen vanzelf terug).
+const CONFIG_EIGEN: &[&str] = &["gh", "gcloud", "git", "raycast", "zed"];
 
 fn kant(p: &(Option<&'static str>, Option<&'static str>), os: Os) -> Option<&'static str> {
     match os {
@@ -161,6 +163,11 @@ fn weg(def: &DevDef, rel: &Path) -> bool {
                 return true;
             }
         }
+    }
+    // Claude Code: gespreksverslagen (vaak meer dan een gigabyte) en caches van plug-ins niet;
+    // instellingen, geheugen, skills en eigen plug-ins wel.
+    if def.id == "dev:cli:claude" && s.starts_with("projects/") && s.ends_with(".jsonl") {
+        return true;
     }
     def.uitsluiten.iter().any(|u| {
         if u.contains('/') {
@@ -289,6 +296,9 @@ impl Verzamelaar for DevVerzamelaar {
                     Some(x) => samen(x, t),
                     None => t,
                 });
+            }
+            if def.pakketten == Pakketten::Npm && u.is_none() {
+                u = Some(Tekst::new("Globale pakketten", "Global packages"));
             }
             if def.pakketten == Pakketten::Homebrew {
                 u = Some(Tekst::new("Lijst met formules; op de nieuwe Mac opnieuw geïnstalleerd", "List of formulae; reinstalled on the new Mac"));
@@ -547,7 +557,7 @@ fn homebrew(h: &mut Herstel, u: &mut Uitkomst, map: &Path) -> Result<()> {
         return Ok(());
     }
     let globaal = h.thuis.join(".Brewfile");
-    h.schrijf(&globaal, bf.as_bytes())?;
+    g_schrijf(h, &globaal, bf.as_bytes())?;
     // Alleen kranen en formules: programma's (cask, App Store, VS Code) zet stroom A neer.
     let formules: String = bf.lines().filter(|l| l.starts_with("tap ") || l.starts_with("brew ")).map(|l| format!("{l}\n")).collect();
     let aantal_f = formules.lines().filter(|l| l.starts_with("brew ")).count();
@@ -614,10 +624,10 @@ impl Hersteller for DevHersteller {
             let bestond = doel.exists();
             pas_aan(&bron, h, def.id);
             if bron.is_dir() {
-                let (g, z) = h.voeg_samen(&bron, &doel)?;
+                let (g, z) = g_voeg_samen(h, &bron, &doel)?;
                 gezet += g + z;
             } else {
-                h.plaats(&bron, &doel)?;
+                g_plaats(h, &bron, &doel)?;
                 gezet += 1;
             }
             if def.rechten == Rechten::Geheim || (h.doel.os == Os::Mac && !rechten.is_empty()) {

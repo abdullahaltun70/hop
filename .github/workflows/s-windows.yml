@@ -1,0 +1,17 @@
+# Stroom S: echte proeven op Windows (register, achtergrond, cloudvlag, ssh-rechten).
+# Alleen met de hand starten; de dirigent bepaalt wanneer.
+name: s-windows
+on:
+  workflow_dispatch:
+jobs:
+  proef:
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Rust 1.99.0
+        run: rustup toolchain install 1.99.0 --profile minimal
+      - name: Gewone tests
+        run: cargo test -p verhuis-kern
+      - name: Echte proeven van stroom S
+        run: cargo test -p verhuis-kern --test s_windows -- --ignored --nocapture --test-threads=1
