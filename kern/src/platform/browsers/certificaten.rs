@@ -226,12 +226,13 @@ $uit = @()
 foreach ($c in Get-ChildItem Cert:\CurrentUser\My) {
   if (-not $c.HasPrivateKey) { continue }
   $exp = $false; $prov = ''
+  # CngExportPolicies: AllowExport (1) of AllowPlaintextExport (2); beide mogen naar een .pfx.
   try {
     $k = [System.Security.Cryptography.X509Certificates.RSACertificateExtensions]::GetRSAPrivateKey($c)
     if (-not $k) { $k = [System.Security.Cryptography.X509Certificates.ECDsaCertificateExtensions]::GetECDsaPrivateKey($c) }
     if ($k -is [System.Security.Cryptography.RSACng] -or $k -is [System.Security.Cryptography.ECDsaCng]) {
       $prov = $k.Key.Provider.Provider
-      $exp = ($k.Key.ExportPolicy -band [System.Security.Cryptography.CngExportPolicies]::AllowExport) -ne 0
+      $exp = ([int]$k.Key.ExportPolicy -band 3) -ne 0
     } elseif ($k -is [System.Security.Cryptography.RSACryptoServiceProvider]) {
       $prov = $k.CspKeyContainerInfo.ProviderName
       $exp = $k.CspKeyContainerInfo.Exportable
