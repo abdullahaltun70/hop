@@ -245,8 +245,8 @@ export function vraag(k: VraagKeuze): Promise<boolean> {
         h(
           "div",
           { class: "acties" },
-          h("button", { class: "knop", type: "button", autofocus: true, onclick: () => d.close("nee") }, k.nee),
-          h("button", { class: `knop ${k.gevaar ? "gevaar-vol" : "hoofd"}`, type: "button", onclick: () => d.close("ja") }, k.ja),
+          h("button", { class: `knop ${k.gevaar ? "gevaar-vol" : ""}`, type: "button", "data-antwoord": "ja", onclick: () => d.close("ja") }, k.ja),
+          h("button", { class: "knop hoofd", type: "button", "data-antwoord": "nee", autofocus: true, onclick: () => d.close("nee") }, k.nee),
         ),
       ),
     );

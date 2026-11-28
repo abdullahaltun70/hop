@@ -4,7 +4,7 @@ import { h, vul } from "../ui";
 import { t, tk, grootte, getal } from "../taal";
 import { kop, knop, melding, ga, herteken, type Beeld } from "../kader";
 import { gekozen, som, staat, volg } from "../staat";
-import { naarWelkom, scan } from "../verloop";
+import { naarRoute, naarWelkom, scan } from "../verloop";
 import { groepen } from "../delen/groepen";
 import { voortgangsweg } from "../delen/voortgang";
 import type { Os } from "../model";
@@ -69,7 +69,7 @@ export function overzicht(): Beeld {
   if (!staat.gescand) return scannen();
 
   const somEl = h("span", { class: "som", "aria-live": "polite" });
-  const verder = knop(t("overzicht_knop"), () => ga("route"), { soort: "hoofd", focus: "verder" });
+  const verder = knop(t("overzicht_knop"), naarRoute, { soort: "hoofd", focus: "verder" });
 
   const tel = (): void => {
     const mee = gekozen();

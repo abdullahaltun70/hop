@@ -1,6 +1,6 @@
 // Het verloop: wat er gebeurt als de gebruiker een stap zet. De schermen tekenen alleen.
 
-import { isTekst, type Roep, type Tekst } from "./model";
+import { isTekst, type Ontvanger, type Roep, type Tekst } from "./model";
 import { teksten } from "./teksten";
 import { ga, huidigScherm } from "./kader";
 import { gekozenIds, meld, neemOnderdelen, nieuweKlus, staat, teSluiten } from "./staat";
@@ -101,6 +101,7 @@ export async function kiesRol(rol: "oud" | "nieuw"): Promise<void> {
     ga(staat.toegang === false ? "toegang" : "overzicht");
   } else {
     ga("ontvangen");
+    void startWachten();
   }
 }
 
@@ -173,6 +174,85 @@ export function stopZoeken(): void {
   void roep("stop_zoeken").catch(() => undefined);
 }
 
+/** Naar het scherm met de routes; het zoeken naar ontvangers begint meteen. */
+export function naarRoute(): void {
+  staat.formFout = null;
+  staat.route = null;
+  zoekOntvangers();
+  ga("route");
+}
+
+export function kiesOntvanger(o: Ontvanger): void {
+  stopZoeken();
+  staat.route = { soort: "direct", ontvanger: o, adres: null, code: "" };
+  staat.doelVerrast = staat.doelOs !== o.os;
+  staat.doelOs = o.os;
+  staat.formFout = null;
+  ga("code");
+}
+
+export function kiesAdres(adres: string): void {
+  stopZoeken();
+  staat.route = { soort: "direct", ontvanger: null, adres, code: "" };
+  staat.formFout = null;
+  ga("code");
+}
+
+export function kiesInternet(): void {
+  stopZoeken();
+  staat.route = { soort: "internet", code: null, qr: null };
+  void naarVoorbereiden();
+}
+
+export function kiesBestand(): void {
+  stopZoeken();
+  staat.route = { soort: "bestand", pad: null, wachtwoord: "" };
+  staat.formFout = null;
+  ga("bestand");
+}
+
+export async function kiesOpslagplek(): Promise<void> {
+  const route = staat.route;
+  if (!route || route.soort !== "bestand") return;
+  const naam = teksten.bestand_naam[document.documentElement.lang === "en" ? 1 : 0].replace("{naam}", staat.apparaat?.naam ?? "");
+  try {
+    const pad = await roep("kies_opslaan", { naam: naam.trim() });
+    if (pad) route.pad = pad;
+  } catch (e) {
+    staat.formFout = alsTekst(e);
+  }
+  meld();
+}
+
+/** Bestand kiezen op het nieuwe apparaat. Geeft het pad, of null als de gebruiker afbreekt. */
+export async function kiesVerhuisbestand(): Promise<string | null> {
+  try {
+    return await roep("kies_openen");
+  } catch (e) {
+    staat.formFout = alsTekst(e);
+    meld();
+    return null;
+  }
+}
+
+/** Terug naar het wachtscherm op het nieuwe apparaat; de code komt opnieuw. */
+export function naarOntvangen(): void {
+  staat.formFout = null;
+  staat.formBezig = false;
+  staat.klus = null;
+  staat.van = null;
+  ga("ontvangen");
+  void startWachten();
+}
+
+/** Van het wachtscherm naar een internetcode of een bestand: het wachten stopt. */
+export function naarAndereOntvangst(scherm: "internetcode" | "openbestand"): void {
+  stopWachten();
+  staat.formFout = null;
+  staat.formBezig = false;
+  ga(scherm);
+}
+
 /** Na de route en de code: eerst kijken of er iets dicht moet of vooraf gezegd moet worden. */
 export async function naarVoorbereiden(): Promise<void> {
   staat.tochOpen = false;
@@ -217,9 +297,14 @@ export async function kijkOpnieuw(): Promise<void> {
   meld();
 }
 
+function klusLoopt(soort: "versturen" | "ontvangen" | "neerzetten"): boolean {
+  const k = staat.klus;
+  return Boolean(k && k.soort === soort && !k.klaar && !k.fout && !k.gestopt);
+}
+
 export async function startVersturen(): Promise<void> {
   const route = staat.route;
-  if (!route) return;
+  if (!route || klusLoopt("versturen")) return; // een dubbele klik start niets dubbel
   const keuze = gekozenIds();
   const klus = nieuweKlus("versturen");
   staat.formFout = null;
@@ -281,8 +366,8 @@ export async function startWachten(): Promise<void> {
   try {
     const uit = await roep("ontvang_direct");
     staat.wacht = uit;
-    // De naam van dit apparaat komt van de kern.
-    if (staat.apparaat && uit.naam) staat.apparaat = { ...staat.apparaat, naam: uit.naam };
+    // In de proefstand weet de kern nu pas dat dit het nieuwe apparaat is.
+    if (!staat.inSchil) staat.apparaat = await roep("apparaat");
   } catch (e) {
     staat.wachtFout = alsTekst(e);
   }
@@ -361,7 +446,7 @@ async function neemSessie(sessie: string): Promise<void> {
 
 export async function startNeerzetten(): Promise<void> {
   const sessie = staat.sessie;
-  if (!sessie) return;
+  if (!sessie || klusLoopt("neerzetten")) return;
   const klus = nieuweKlus("neerzetten");
   staat.zetGestopt = false;
   ga("neerzetten");

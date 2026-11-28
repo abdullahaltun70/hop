@@ -11,6 +11,8 @@ import { hervatNaHerstart, kiesRol, luisterMee } from "./verloop";
 import { welkom } from "./schermen/welkom";
 import { overzicht } from "./schermen/overzicht";
 import { klaar, teruggezet } from "./schermen/klaar";
+import { bestand, code, route, toegang, versturen, verzonden, voorbereiden } from "./schermen/oud";
+import { binnenkomen, internetcode, neerzetten, ontvangen, openbestand, watkomt } from "./schermen/nieuw";
 
 async function start(): Promise<void> {
   const params = new URLSearchParams(window.location.search);
@@ -32,10 +34,30 @@ async function start(): Promise<void> {
   bouwKader();
   registreer("welkom", welkom);
   registreer("overzicht", overzicht);
+  registreer("toegang", toegang);
+  registreer("route", route);
+  registreer("code", code);
+  registreer("bestand", bestand);
+  registreer("voorbereiden", voorbereiden);
+  registreer("versturen", versturen);
+  registreer("verzonden", verzonden);
+  registreer("ontvangen", ontvangen);
+  registreer("internetcode", internetcode);
+  registreer("openbestand", openbestand);
+  registreer("binnenkomen", binnenkomen);
+  registreer("watkomt", watkomt);
+  registreer("neerzetten", neerzetten);
   registreer("klaar", klaar);
   registreer("teruggezet", teruggezet);
   luisterMee();
   bijTaalwissel(herteken);
+
+  if (staat.inSchil) {
+    // In de app hoort geen browsermenu met "Opnieuw laden"; in tekstvelden mag het wel.
+    window.addEventListener("contextmenu", (e) => {
+      if (!(e.target instanceof HTMLInputElement)) e.preventDefault();
+    });
+  }
 
   const rol = params.get("rol");
   if (!staat.inSchil) {

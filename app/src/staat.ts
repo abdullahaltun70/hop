@@ -92,6 +92,8 @@ export const staat = {
   open: new Set<Soort>(),
   uitgeklapt: new Set<Soort>(),
   doelOs: null as Os | null,
+  /** Het gekozen apparaat heeft een ander systeem dan in het overzicht was aangegeven. */
+  doelVerrast: false,
   ontvangers: [] as Ontvanger[],
   route: null as Route | null,
   /** Programma's die de gebruiker bewust open laat. */

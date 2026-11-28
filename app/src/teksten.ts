@@ -63,6 +63,7 @@ export const teksten = {
   belofte_niets_weg: ["Er wordt niets gewist", "Nothing gets deleted"],
   belofte_versleuteld: ["Versleuteld onderweg", "Encrypted on the way"],
   belofte_terug: ["Met één knop terug te draaien", "Undo it all with one button"],
+  belofte_ongemoeid: ["Op dit apparaat wordt niets veranderd of gewist.", "Nothing on this device will be changed or deleted."],
 
   // Toegang (alleen Mac)
   toegang_kop: ["Eerst even toegang geven", "First, give access"],
@@ -174,10 +175,15 @@ export const teksten = {
     "Zet alles op een USB-schijf en open het op je nieuwe apparaat.",
     "Put everything on a USB drive and open it on your new device.",
   ],
-  route_doel_anders: [
-    "{naam} is een {os}. Kijk in het overzicht wat daar niet kan.",
-    "{naam} is a {os}. Check the overview for what can't go there.",
+  route_doel_anders_1: [
+    "{naam} is een {os}. {n} onderdeel kan daar niet heen en blijft hier.",
+    "{naam} is a {os}. {n} item can't go there and stays here.",
   ],
+  route_doel_anders: [
+    "{naam} is een {os}. {n} onderdelen kunnen daar niet heen en blijven hier.",
+    "{naam} is a {os}. {n} items can't go there and stay here.",
+  ],
+  route_doel_bekijk: ["Bekijk het overzicht", "Review the overview"],
 
   // Code (direct)
   code_kop: ["Typ de code van je nieuwe apparaat", "Enter the code from your new device"],
@@ -231,11 +237,11 @@ export const teksten = {
     "Parts may be missing for apps that stay open.",
   ],
   voor_sleutel_kop: ["Je Mac vraagt zo een paar keer je wachtwoord", "Your Mac will ask for your password a few times"],
+  voor_sleutel_kop_n: ["Je Mac vraagt zo ongeveer {n} keer je wachtwoord", "Your Mac will ask for your password about {n} times"],
   voor_sleutel_uitleg: [
     "Dat is de sleutelhanger van je Mac. Typ het wachtwoord van je Mac en kies Altijd toestaan. Dan vraagt hij het niet steeds opnieuw.",
     "That's your Mac's keychain. Type your Mac password and choose Always Allow. Then it won't keep asking.",
   ],
-  voor_sleutel_aantal: ["Ongeveer {n} keer", "About {n} times"],
   voor_beheerder_kop_mac: ["Eén keer het wachtwoord van de beheerder", "The administrator password, once"],
   voor_beheerder_kop_win: ["Windows vraagt één keer om toestemming", "Windows will ask for permission once"],
   voor_beheerder_uitleg_oud: [
@@ -268,12 +274,13 @@ export const teksten = {
   ],
   voortgang_van: ["{gedaan} van {totaal}", "{gedaan} of {totaal}"],
   voortgang_snelheid: ["{n} per seconde", "{n} per second"],
-  voortgang_rest: ["Nog ongeveer {tijd}", "About {tijd} left"],
-  voortgang_rest_rekenen: ["Resterende tijd wordt berekend", "Working out the time left"],
+  voortgang_rest: ["ongeveer {tijd}", "about {tijd}"],
+  voortgang_rest_kort: ["minder dan een minuut", "less than a minute"],
+  voortgang_rest_rekenen: ["wordt berekend", "working it out"],
   voortgang_procent: ["{n} procent", "{n} percent"],
   voortgang_label: ["Voortgang", "Progress"],
   voortgang_snelheid_kop: ["Snelheid", "Speed"],
-  voortgang_rest_kop: ["Resterend", "Time left"],
+  voortgang_rest_kop: ["Nog te gaan", "Time left"],
   voortgang_gedaan_kop: ["Verstuurd", "Sent"],
   voortgang_binnen_kop: ["Binnen", "Received"],
   voortgang_nu: ["Nu bezig", "Right now"],
@@ -390,11 +397,15 @@ export const teksten = {
     "Van {naam}. Het staat klaar, er is nog niets neergezet.",
     "From {naam}. It's ready, nothing has been put in place yet.",
   ],
-  komt_zelf_kop_1: ["{n} ding doe je straks zelf", "You'll do {n} thing yourself later"],
-  komt_zelf_kop: ["{n} dingen doe je straks zelf", "You'll do {n} things yourself later"],
+  komt_zelf_kop_1: ["{n} onderdeel komt deels of niet over", "{n} item comes over partly or not at all"],
+  komt_zelf_kop: ["{n} onderdelen komen deels of niet over", "{n} items come over partly or not at all"],
   komt_zelf_uitleg: [
-    "Dat staat na afloop in het verslag, met een knop erbij.",
-    "It will be in the report afterwards, each with a button.",
+    "Klap een doos open om te zien waarom. Wat je zelf kunt doen staat na afloop in het verslag, met een knop erbij.",
+    "Open a box to see why. What you can do yourself is in the report afterwards, each with a button.",
+  ],
+  zet_gestopt_uitleg: [
+    "Wat al is neergezet blijft staan. Maak het hier ongedaan, of ga verder met Zet alles neer.",
+    "What has been put in place stays. Undo it here, or continue with Put everything in place.",
   ],
   komt_veilig: [
     "Wat nu op dit apparaat staat blijft bewaard. Je draait alles terug met één knop.",
