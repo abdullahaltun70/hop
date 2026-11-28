@@ -33,6 +33,14 @@ export class Meter {
       this.faseVanMonsters = v.fase;
     }
     const nu = Date.now();
+    const vorige = this.monsters[this.monsters.length - 1];
+    if (vorige && nu - vorige.t < 60) {
+      // Een stoot seintjes vlak na elkaar (bijvoorbeeld bij hervatten, als een deel al binnen
+      // is) telt als één meetpunt. Anders lijkt de snelheid even onwaarschijnlijk hoog.
+      vorige.t = nu;
+      vorige.gedaan = v.gedaan;
+      return;
+    }
     this.monsters.push({ t: nu, gedaan: v.gedaan });
     // Kijk naar de laatste acht seconden: rustig genoeg om leesbaar te blijven.
     while (this.monsters.length > 2 && nu - this.monsters[0].t > 8000) this.monsters.shift();
@@ -80,6 +88,8 @@ export const staat = {
   brug: null as unknown as Brug,
   /** Draait in de echte app (Tauri) en niet in een gewone browser. */
   inSchil: false,
+  /** Alleen in de proefstand: teken de titelbalk alsof we in de app op dit systeem draaien. */
+  nepSchil: null as Os | null,
   apparaat: null as Apparaat | null,
   rol: null as "oud" | "nieuw" | null,
 

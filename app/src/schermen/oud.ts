@@ -2,6 +2,7 @@
 // voorbereiden, versturen en verzonden.
 
 import { h, uid, vul, type Kind } from "../ui";
+import { SOORTEN, type Soort } from "../model";
 import { t, tk, mv, grootte, getal, geduurd } from "../taal";
 import { kop, knop, melding, ga, herteken, sluitApp, vraag, type Beeld } from "../kader";
 import { aantalSleutelvragen, dekkingVoor, gekozen, som, staat, volg, vraagtBeheerder, type Route } from "../staat";
@@ -21,7 +22,8 @@ import {
   toegangAangezet,
   toegangOpen,
 } from "../verloop";
-import { icoon, type IcoonNaam } from "../delen/iconen";
+import { doosTegel, icoon, type IcoonNaam } from "../delen/iconen";
+import { groepNaam } from "../delen/groepen";
 import { cijferinvoer, internetcodeToon } from "../delen/code";
 import { voortgangsblok } from "../delen/voortgang";
 import { magVerder, sluitblok } from "../delen/sluitblok";
@@ -368,6 +370,7 @@ export function versturen(): Beeld {
   }
 
   const blok = voortgangsblok("voortgang_gedaan_kop");
+  const dozen = dozenrij();
   const titel = h("h1", null, "");
   const onder = h("p", null, "");
   const codeVak = h("div", { class: "codevak" });
@@ -393,15 +396,55 @@ export function versturen(): Beeld {
     }
     vul(sleutel, inpakken && sleutelvragen ? melding("let-op", null, t("sturen_sleutel")) : null);
     blok.ververs(klus);
+    dozen.ververs();
   };
   ververs();
   const stop = volg(ververs);
 
   return {
-    blad: h("div", { class: `versturen${r.soort === "internet" ? " met-code" : ""}` }, h("div", { class: "kop" }, h("div", null, titel, onder)), codeVak, blok.el, sleutel),
+    blad: h("div", { class: `versturen${r.soort === "internet" ? " met-code" : ""}` }, h("div", { class: "kop" }, h("div", null, titel, onder)), codeVak, blok.el, sleutel, dozen.el),
     halte: 2,
     weg: stop,
     links: knop(t("stop"), () => void vraagStop(), { soort: "stil", focus: "stop" }),
+  };
+}
+
+/** De dozen van wat er meegaat, op een rij: welke al weg is, welke nu gaat, welke nog wacht. */
+function dozenrij(): { el: HTMLElement; ververs: () => void } {
+  const mee = gekozen();
+  const soortVan = new Map(mee.map((o) => [o.id, o.soort]));
+  const soorten = SOORTEN.filter((s) => mee.some((o) => o.soort === s));
+  const rijen = new Map<Soort, { li: HTMLElement; stand: HTMLElement }>();
+  const el = h(
+    "ol",
+    { class: "dozenrij" },
+    soorten.map((s) => {
+      const stand = h("span", { class: "alleen-lezer" });
+      const li = h("li", { class: "wacht" }, h("span", { class: "doos-plek" }, doosTegel(s), h("span", { class: "doos-vink" }, icoon("vink"))), h("span", { class: "doos-naam" }, groepNaam(s)), stand);
+      rijen.set(s, { li, stand });
+      return li;
+    }),
+  );
+  return {
+    el,
+    ververs() {
+      const klus = staat.klus;
+      if (!klus) return;
+      const begonnen = new Set<Soort>();
+      for (const id of klus.gezien) {
+        const s = soortVan.get(id);
+        if (s) begonnen.add(s);
+      }
+      const nuId = klus.meter.laatste?.onderdeel ?? null;
+      const nu = nuId ? (soortVan.get(nuId) ?? null) : null;
+      for (const [s, r] of rijen) {
+        const stand = klus.klaar || (begonnen.has(s) && s !== nu) ? "klaar" : s === nu ? "bezig" : "wacht";
+        if (r.li.className !== stand) {
+          r.li.className = stand;
+          r.stand.textContent = stand === "klaar" ? t("zet_klaar") : stand === "bezig" ? t("bezig") : t("zet_wacht");
+        }
+      }
+    },
   };
 }
 

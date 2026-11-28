@@ -13,6 +13,9 @@
 //   ?snel=1               alles twintig keer zo snel (voor de schermfoto's)
 //   ?bevries=0.42         een lopende klus blijft op 42 procent hangen, op gewone snelheid
 //   ?wacht=1              het nieuwe apparaat blijft wachten op het oude
+//   ?schil=mac | windows  teken de titelbalk zoals in de echte app op dat systeem
+//   ?scherm=klaar | watkomt   spring meteen naar dat scherm (zie sprong.ts)
+//   ?thema=licht | donker, ?taal=nl | en
 
 import type { Apparaat, Brug, Onderdeel, Opdrachten, Os, Seintjes, Tekst, Voortgang } from "../model";
 import { SCAN_STAPPEN, apparaatNieuw, apparaatOud, maakVerslag, onderdelenVanMac } from "./gegevens";
@@ -112,7 +115,13 @@ export function maakProefKern(params: URLSearchParams): Brug {
         let gedaan = 0;
         let tikken = 0;
         const perTik = bevries !== null ? 86 * MB * (stap / 1000) : totaal / (duurMs / stap);
-        if (bevries !== null) gedaan = totaal * bevries - perTik * 40;
+        if (bevries !== null) {
+          gedaan = totaal * bevries - perTik * 40;
+          // Wat al voorbij is krijgt toch zijn seintje, zoals bij een echte overdracht.
+          for (const g of grenzen) if (g.tot < gedaan) stuur(fase, g.tot, g.o.naam, g.o.id);
+          const nu = bij(gedaan);
+          stuur(fase, gedaan, nu ? nu.naam : null, nu ? nu.id : null);
+        }
         klok = window.setInterval(
           () => {
             if (gestopt) return;

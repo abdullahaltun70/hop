@@ -159,12 +159,13 @@ export function herteken(): void {
 /** Zet het vaste deel van het venster neer. Eén keer, bij het opstarten. */
 export function bouwKader(): void {
   const app = el<HTMLElement>("app");
-  const os = staat.apparaat?.os ?? "mac";
+  const os = staat.nepSchil ?? staat.apparaat?.os ?? "mac";
+  const inSchil = staat.inSchil || staat.nepSchil !== null;
   document.documentElement.classList.add(os === "windows" ? "os-windows" : "os-mac");
-  if (staat.inSchil) document.documentElement.classList.add("in-schil");
+  if (inSchil) document.documentElement.classList.add("in-schil");
 
   const vensterknoppen =
-    os === "windows" && staat.inSchil
+    os === "windows" && inSchil
       ? h(
           "div",
           { class: "vensterknoppen" },

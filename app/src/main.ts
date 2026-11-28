@@ -31,6 +31,11 @@ async function start(): Promise<void> {
     staat.apparaat = null;
   }
 
+  if (!staat.inSchil) {
+    const schil = params.get("schil");
+    if (schil === "mac" || schil === "windows") staat.nepSchil = schil;
+  }
+
   bouwKader();
   registreer("welkom", welkom);
   registreer("overzicht", overzicht);

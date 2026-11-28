@@ -1,0 +1,30 @@
+# Stroom U: bouwt het scherm en controleert of de schil compileert, op Windows en de Mac.
+# Alleen met de hand te starten. Niet starten zonder bericht van de dirigent.
+name: u-app
+
+on:
+  workflow_dispatch:
+
+jobs:
+  bouw:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: app/package-lock.json
+      - name: Scherm bouwen
+        working-directory: app
+        run: |
+          npm ci
+          npm run build
+      - uses: Swatinem/rust-cache@v2
+      - name: Schil controleren
+        run: cargo check -p verhuis-app

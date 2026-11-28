@@ -69,9 +69,27 @@ const verlopen = {
   async welkom(h) {
     await h.open("?snel=1");
     await h.foto("01-welkom");
+    // Met het toetsenbord: Tab naar de eerste keuze, de focusrand moet zichtbaar zijn.
+    await h.page.keyboard.press("Tab");
+    const focus = await h.page.evaluate(() => document.activeElement?.getAttribute("data-focus"));
+    if (focus !== "rol:oud") throw new Error(`Tab kwam uit op ${focus}, niet op de eerste keuze`);
+    await h.foto("01-welkom-toetsenbord");
+    await h.page.keyboard.press("Enter");
+    await h.scherm("toegang");
+    await h.open("?snel=1");
     await h.klik("taalknop");
     await h.zie("#scherm h1");
     await h.klik("taalknop");
+  },
+
+  // De titelbalk zoals in de echte app: met ruimte voor de knoppen van de Mac, en met eigen knoppen op Windows.
+  async titelbalk(h) {
+    await h.open("?rol=oud&toegang=ja&snel=1&schil=mac");
+    await h.zie(".groepen");
+    await h.foto("30-titelbalk-mac");
+    await h.open("?rol=nieuw&doel=windows&snel=1&wacht=1&schil=windows");
+    await h.zie(".cijfercode.toon");
+    await h.foto("30-titelbalk-windows");
   },
 
   // Oud, direct: toegang, scannen, overzicht, route, code, voorbereiden, versturen, stoppen.
@@ -159,8 +177,7 @@ const verlopen = {
     await h.zie(".groepen");
     await h.klik("g:systeem");
     await h.foto("06-overzicht-windows");
-    await h.klik("doel:mac");
-    await h.klik("doel:windows");
+    await h.klik("doel:mac"); // de gebruiker dacht aan een Mac, het blijkt een Windows-pc
     await h.klik("verder");
     await h.zie(f("ontvanger:o1"));
     await h.klik("ontvanger:o1");

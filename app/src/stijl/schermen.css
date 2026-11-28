@@ -1102,3 +1102,97 @@
     border-radius: 11px;
   }
 }
+
+/* ── De dozen die meegaan, onder de voortgang ── */
+
+.dozenrij {
+  display: flex;
+  gap: 4px;
+  margin-top: 22px;
+}
+
+.dozenrij li {
+  flex: 1 1 0;
+  min-width: 0;
+  display: grid;
+  justify-items: center;
+  align-content: start;
+  gap: 7px;
+  padding: 12px 4px 10px;
+  border-radius: 14px;
+  text-align: center;
+  font-size: 13px;
+  line-height: 1.25;
+  color: var(--inkt-stil);
+  hyphens: auto;
+  overflow-wrap: anywhere;
+  transition:
+    background-color 0.2s,
+    color 0.2s;
+}
+
+.doos-plek {
+  position: relative;
+  display: block;
+}
+
+.dozenrij .doos-tegel {
+  transition:
+    opacity 0.2s,
+    filter 0.2s;
+}
+
+.dozenrij li.wacht .doos-tegel {
+  opacity: 0.4;
+  filter: saturate(0.5);
+}
+
+.dozenrij li.bezig {
+  background: var(--vlak);
+  box-shadow: inset 0 0 0 1.5px var(--den);
+  color: var(--inkt);
+  font-weight: 700;
+}
+
+.dozenrij li.klaar {
+  color: var(--inkt-zacht);
+}
+
+.doos-vink {
+  position: absolute;
+  right: -8px;
+  top: -7px;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: var(--den);
+  color: var(--op-den);
+  display: grid;
+  place-items: center;
+  box-shadow: 0 0 0 2px var(--grond);
+  transform: scale(0);
+  transition: transform 0.2s ease-out;
+}
+
+.doos-vink .icoon {
+  width: 13px;
+  height: 13px;
+}
+
+.doos-vink svg {
+  stroke-width: 3;
+}
+
+.dozenrij li.klaar .doos-vink {
+  transform: scale(1);
+}
+
+.versturen.met-code .dozenrij {
+  display: none;
+}
+
+@media (max-width: 820px) {
+  .dozenrij .doos-naam {
+    display: none;
+  }
+}
