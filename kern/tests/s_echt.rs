@@ -102,3 +102,93 @@ fn echte_scan_alleen_lezen() {
     }
     println!("scan in {:?}", begin.elapsed());
 }
+
+fn op_runner() -> bool {
+    std::env::var("GITHUB_ACTIONS").as_deref() == Ok("true")
+}
+
+fn dock_tilesize() -> Option<i64> {
+    defaults::lees(&Echt, "com.apple.dock", false).ok()?.get("tilesize")?.as_signed_integer()
+}
+
+fn huidige_achtergrond() -> String {
+    let js = "ObjC.import('AppKit');var u=$.NSWorkspace.sharedWorkspace.desktopImageURLForScreen($.NSScreen.mainScreen);u.isNil()?'':u.path.js";
+    Echt.draai("osascript", &["-l", "JavaScript", "-e", js], None).map(|u| u.tekst().trim().to_string()).unwrap_or_default()
+}
+
+/// ALLEEN op een GitHub-runner (wegwerpmachine): Dock, trackpad en achtergrond echt zetten
+/// via de hersteller, controleren en terugdraaien. Op elke andere Mac doet hij niets.
+#[test]
+#[ignore]
+fn runner_dock_trackpad_achtergrond_echt() {
+    use verhuis_kern::model::{OnderdeelInhoud, Soort, Status, Tekst};
+    use verhuis_kern::platform::systeem::instellingen::SysteemVerzamelaar;
+    use verhuis_kern::platform::{Omgeving, Verzamelaar};
+    if !op_runner() {
+        eprintln!("overgeslagen: alleen op een GitHub-runner");
+        return;
+    }
+    let thuis = std::path::PathBuf::from(std::env::var("HOME").unwrap());
+    let versie = Echt.draai("sw_vers", &["-productVersion"], None).unwrap().tekst().trim().to_string();
+    println!("macOS {versie}");
+    let mut app = s_hulp::apparaat(Os::Mac, thuis.clone());
+    app.os_versie = versie;
+    let omg = Omgeving { apparaat: app.clone(), thuis: thuis.clone(), programmas: "/Applications".into(), volledige_schijftoegang: false, uitvoerder: Arc::new(Echt), proef: false };
+    let t = tempfile::tempdir().unwrap();
+
+    // Dock: echte scan en inpakken, dan een andere tegelgrootte neerzetten.
+    let voor_tile = dock_tilesize();
+    let voor_achtergrond = huidige_achtergrond();
+    println!("voor: tilesize {voor_tile:?}, achtergrond {voor_achtergrond}");
+    let lijst = SysteemVerzamelaar.scan(&omg).unwrap();
+    let dock = lijst.iter().find(|o| o.id == "systeem:dock").expect("Dock gevonden");
+    let (inh, map) = s_hulp::inpak(&SysteemVerzamelaar, dock, &omg, &t.path().join("staging"));
+    let pl = map.join("mac/0.plist");
+    let mut dict = defaults::parse(&std::fs::read(&pl).unwrap()).unwrap();
+    let nieuw = if voor_tile == Some(61) { 62 } else { 61 };
+    dict.insert("tilesize".into(), Value::Integer(nieuw.into()));
+    std::fs::write(&pl, defaults::naar_xml(&dict).unwrap()).unwrap();
+
+    let echt: Arc<dyn Uitvoerder> = Arc::new(Echt);
+    let mut h = Herstel::new(app.clone(), app.clone(), thuis.clone(), "/Applications".into(), t.path().join("terug"), echt);
+    let u = s_hulp::hersteller(&inh.code).neerzetten(&inh, &map, &mut h).unwrap();
+    println!("dock: {:?}", u.regels);
+    assert_eq!(u.status, Status::Gelukt, "{u:?}");
+    assert_eq!(dock_tilesize(), Some(nieuw));
+
+    // Trackpad: tikken om te klikken aan.
+    let (_, mis) = defaults::schrijf(&mut h, "com.apple.AppleMultitouchTrackpad", false, &vec![("Clicking".into(), Some(Value::Boolean(true)))]).unwrap();
+    assert!(mis.is_empty());
+
+    // Achtergrond.
+    let bundel = t.path().join("bundel");
+    std::fs::create_dir_all(bundel.join("afbeelding")).unwrap();
+    std::fs::write(bundel.join("afbeelding/hop-proef.bmp"), s_hulp::bmp()).unwrap();
+    let ach = OnderdeelInhoud {
+        id: "systeem:achtergrond".into(),
+        soort: Soort::Systeem,
+        naam: Tekst::new("Achtergrond", "Wallpaper"),
+        code: "systeem.achtergrond".into(),
+        map: "onderdelen/systeem_achtergrond".into(),
+        hoort_bij: None,
+        grootte: 0,
+        meta: serde_json::json!({ "afbeelding": "hop-proef.bmp", "systeem": false }),
+    };
+    let ua = s_hulp::hersteller(&ach.code).neerzetten(&ach, &bundel, &mut h).unwrap();
+    println!("achtergrond: {:?} nu {}", ua.regels, huidige_achtergrond());
+    assert_eq!(ua.status, Status::Gelukt, "{ua:?}");
+    assert!(huidige_achtergrond().ends_with("hop-proef.bmp"));
+
+    for o in h.na_opdrachten() {
+        let a: Vec<&str> = o[1..].iter().map(|s| s.as_str()).collect();
+        let r = Echt.draai(&o[0], &a, None).unwrap();
+        println!("na: {o:?} -> {}", r.code);
+    }
+
+    let fouten = terugdraaien(&t.path().join("terug"), &Echt).unwrap();
+    println!("terugdraaien: {fouten:?}");
+    assert!(fouten.iter().all(|f| f.contains("WallpaperAgent") || f.contains("killall")), "{fouten:?}");
+    assert_eq!(dock_tilesize(), voor_tile);
+    assert!(!thuis.join("Pictures/Achtergronden/hop-proef.bmp").exists());
+    let _ = Echt.draai("killall", &["Dock"], None);
+}

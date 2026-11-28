@@ -6,7 +6,6 @@
 //! Mac-sleutelhanger zet staan in `sleutelhanger` (dienstnaam); die leest stroom B.
 
 use super::gemeen::{aantal, deels, grootte_tekst, grootte_van, herschrijf_thuis, inhoud, niet, onder, onderdeel, samen, sh_tekst, shell_opdracht, veilige_naam};
-use super::gemeen::{plaats as g_plaats, schrijf as g_schrijf, voeg_samen as g_voeg_samen};
 use crate::herstel::Herstel;
 use crate::model::{Dekking, Onderdeel, OnderdeelInhoud, Os, Soort, Stap, Status, Tekst, Uitkomst};
 use crate::pak::{standaard_filter, Inpakker};
@@ -557,7 +556,7 @@ fn homebrew(h: &mut Herstel, u: &mut Uitkomst, map: &Path) -> Result<()> {
         return Ok(());
     }
     let globaal = h.thuis.join(".Brewfile");
-    g_schrijf(h, &globaal, bf.as_bytes())?;
+    h.schrijf(&globaal, bf.as_bytes())?;
     // Alleen kranen en formules: programma's (cask, App Store, VS Code) zet stroom A neer.
     let formules: String = bf.lines().filter(|l| l.starts_with("tap ") || l.starts_with("brew ")).map(|l| format!("{l}\n")).collect();
     let aantal_f = formules.lines().filter(|l| l.starts_with("brew ")).count();
@@ -624,10 +623,10 @@ impl Hersteller for DevHersteller {
             let bestond = doel.exists();
             pas_aan(&bron, h, def.id);
             if bron.is_dir() {
-                let (g, z) = g_voeg_samen(h, &bron, &doel)?;
+                let (g, z) = h.voeg_samen(&bron, &doel)?;
                 gezet += g + z;
             } else {
-                g_plaats(h, &bron, &doel)?;
+                h.plaats(&bron, &doel)?;
                 gezet += 1;
             }
             if def.rechten == Rechten::Geheim || (h.doel.os == Os::Mac && !rechten.is_empty()) {

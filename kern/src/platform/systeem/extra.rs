@@ -1,10 +1,9 @@
 //! De bijzondere systeemonderdelen: achtergrond, lettertypen, tekstvervanging,
 //! inlogonderdelen en standaardbrowser. Elk met eigen inpakken en neerzetten.
 
-use super::gemeen::{aantal, deels, inhoud, niet, onder, onderdeel, pad_tekst, pad_uit_url, powershell, ps_tekst, win_local, win_roaming, zet_dekking};
+use super::gemeen::{mac_paneel, mac_versie, uit_hex, aantal, deels, inhoud, niet, onder, onderdeel, pad_tekst, pad_uit_url, powershell, ps_tekst, win_local, win_roaming, zet_dekking};
 use super::instellingen::{niet_over, programma_op_doel};
 use super::{defaults, register};
-use super::gemeen::{plaats as g_plaats, schrijf as g_schrijf, voeg_samen as g_voeg_samen};
 use crate::herstel::Herstel;
 use crate::model::{Dekking, Onderdeel, OnderdeelInhoud, Os, Soort, Stap, Status, Tekst, Uitkomst};
 use crate::pak::Inpakker;
@@ -34,6 +33,42 @@ pub const BROWSERS: &[(&str, &str, &str)] = &[
 
 fn mac_index(thuis: &Path) -> PathBuf {
     thuis.join("Library/Application Support/com.apple.wallpaper/Store/Index.plist")
+}
+
+/// macOS 13 en ouder: de Dock bewaart de achtergrond in een kleine database.
+fn mac_desktopdb(thuis: &Path) -> PathBuf {
+    thuis.join("Library/Application Support/Dock/desktoppicture.db")
+}
+
+fn is_afbeelding(p: &Path) -> bool {
+    matches!(
+        p.extension().map(|e| e.to_string_lossy().to_lowercase()).as_deref(),
+        Some("jpg" | "jpeg" | "png" | "heic" | "heif" | "tif" | "tiff" | "gif" | "bmp" | "webp")
+    )
+}
+
+/// Achtergrond op macOS 11 tot en met 13: eerste bestaande afbeelding uit desktoppicture.db.
+fn mac_achtergrond_oud(omg: &Omgeving) -> Option<PathBuf> {
+    let db = mac_desktopdb(&omg.thuis);
+    if !db.is_file() {
+        return None;
+    }
+    let db_s = db.to_string_lossy().into_owned();
+    let uit = omg.uitvoerder.draai("sqlite3", &["-readonly", &db_s, "select hex(value) from data"], None).ok()?;
+    if !uit.ok() {
+        return None;
+    }
+    let thuis = omg.apparaat.thuis.to_string_lossy().into_owned();
+    uit.tekst().lines().filter_map(uit_hex).find_map(|v| {
+        let v = v.strip_prefix("~/").map(|r| format!("{thuis}/{r}")).unwrap_or(v);
+        let p = PathBuf::from(&v);
+        // In tests is de thuismap nagemaakt: zelfde pad onder `omg.thuis`.
+        let p = match p.strip_prefix(&omg.apparaat.thuis) {
+            Ok(r) if omg.thuis != omg.apparaat.thuis => omg.thuis.join(r),
+            _ => p,
+        };
+        (p.is_absolute() && is_afbeelding(&p) && p.is_file()).then_some(p)
+    })
 }
 
 fn mac_fonts(thuis: &Path) -> PathBuf {
@@ -103,17 +138,22 @@ fn tekstvervangingen(omg: &Omgeving) -> Option<Vec<serde_json::Value>> {
     if !db.is_file() {
         return None;
     }
-    let sql = "select ZSHORTCUT as shortcut, ZPHRASE as phrase from ZTEXTREPLACEMENTENTRY where coalesce(ZWASDELETED,0)=0 and ZSHORTCUT is not null";
+    // hex() en een gewone regel per item: werkt ook met de oude sqlite3 van macOS 11 (zonder -json).
+    let sql = "select hex(ZSHORTCUT)||'|'||hex(coalesce(ZPHRASE,'')) from ZTEXTREPLACEMENTENTRY where coalesce(ZWASDELETED,0)=0 and ZSHORTCUT is not null";
     let db_s = db.to_string_lossy().into_owned();
-    let uit = omg.uitvoerder.draai("sqlite3", &["-readonly", "-json", &db_s, sql], None).ok()?;
+    let uit = omg.uitvoerder.draai("sqlite3", &["-readonly", &db_s, sql], None).ok()?;
     if !uit.ok() {
         return None;
     }
-    let t = uit.tekst();
-    if t.trim().is_empty() {
-        return Some(vec![]);
-    }
-    serde_json::from_str::<Vec<serde_json::Value>>(&t).ok()
+    Some(
+        uit.tekst()
+            .lines()
+            .filter_map(|l| {
+                let (a, b) = l.split_once('|')?;
+                Some(json!({ "shortcut": uit_hex(a)?, "phrase": uit_hex(b)? }))
+            })
+            .collect(),
+    )
 }
 
 fn mac_standaardbrowser(omg: &Omgeving) -> Option<String> {
@@ -155,10 +195,13 @@ pub fn scan(omg: &Omgeving) -> Vec<Onderdeel> {
 
     // achtergrond
     let achter: Option<(Option<PathBuf>, bool)> = match os {
-        Os::Mac => mac_achtergrond(thuis).map(|(b, _)| {
-            let sys = b.is_none();
-            (b, sys)
-        }),
+        Os::Mac => match mac_achtergrond(thuis) {
+            Some((b, _)) => {
+                let sys = b.is_none();
+                Some((b, sys))
+            }
+            None => mac_achtergrond_oud(omg).map(|p| (Some(p), false)),
+        },
         Os::Windows => {
             let p = win_waarde(DESKTOP, "WallPaper").filter(|s| !s.is_empty()).map(|s| win_pad(&s, omg)).filter(|p| p.is_file());
             let p = p.or_else(|| Some(onder(&win_roaming(thuis), "Microsoft/Windows/Themes/TranscodedWallpaper")).filter(|p| p.is_file()));
@@ -395,11 +438,18 @@ fn achtergrond_neerzetten(inh: &OnderdeelInhoud, map: &Path, h: &mut Herstel) ->
         Os::Mac => {
             if let Some(naam) = afbeelding {
                 let doel = h.thuis.join("Pictures").join("Achtergronden").join(&naam);
-                let idx = mac_index(&h.thuis);
-                // Terugdraaien: eerst het oude Index.plist terug, dan WallpaperAgent opnieuw laten lezen.
-                h.bij_terugdraaien("killall", &["WallpaperAgent"]);
-                h.bewaar(&idx)?;
-                g_plaats(h, &map.join("afbeelding").join(&naam), &doel)?;
+                // Terugdraaien: eerst het oude bestand met de keuze terug, dan het systeem opnieuw laten lezen.
+                // macOS 14 en nieuwer: WallpaperAgent met Index.plist; ouder: de Dock met desktoppicture.db.
+                if mac_versie(&h.doel.os_versie) >= 14 {
+                    h.bij_terugdraaien("killall", &["WallpaperAgent"]);
+                    let idx = mac_index(&h.thuis);
+                    h.bewaar(&idx)?;
+                } else {
+                    h.bij_terugdraaien("killall", &["Dock"]);
+                    let db = mac_desktopdb(&h.thuis);
+                    h.bewaar(&db)?;
+                }
+                h.plaats(&map.join("afbeelding").join(&naam), &doel)?;
                 let script = jxa_achtergrond(&doel.to_string_lossy());
                 let v = vec!["osascript".to_string(), "-l".into(), "JavaScript".into(), "-e".into(), script];
                 if draai_vec(h, &v) {
@@ -409,10 +459,15 @@ fn achtergrond_neerzetten(inh: &OnderdeelInhoud, map: &Path, h: &mut Herstel) ->
                     u.regels.push(Tekst::new("De afbeelding staat klaar, maar zetten lukte niet", "The image is ready, but setting it failed"));
                     u.handmatig.push(Stap {
                         tekst: Tekst::new(format!("Kies {naam} in Achtergrond"), format!("Choose {naam} in Wallpaper")),
-                        open: Some("x-apple.systempreferences:com.apple.Wallpaper-Settings.extension".into()),
+                        open: Some(mac_paneel(&h.doel.os_versie, "com.apple.Wallpaper-Settings.extension", "com.apple.preference.desktopscreeneffect")),
                         knop: Some(Tekst::new("Open Achtergrond", "Open Wallpaper")),
                     });
                 }
+            } else if systeem && h.bron.os == Os::Mac && map.join("index.plist").is_file() && mac_versie(&h.doel.os_versie) < 14 {
+                return Ok(niet_over(
+                    inh,
+                    niet("Deze achtergrond van macOS bestaat niet op deze oudere Mac; kies er zelf een.", "This macOS wallpaper does not exist on this older Mac; pick one yourself."),
+                ));
             } else if systeem && h.bron.os == Os::Mac && map.join("index.plist").is_file() {
                 let data = fs::read(map.join("index.plist"))?;
                 let mut d = defaults::parse(&data).context("index.plist lezen")?;
@@ -420,7 +475,7 @@ fn achtergrond_neerzetten(inh: &OnderdeelInhoud, map: &Path, h: &mut Herstel) ->
                 d.remove("Spaces");
                 let idx = mac_index(&h.thuis);
                 h.bij_terugdraaien("killall", &["WallpaperAgent"]);
-                g_schrijf(h, &idx, &defaults::naar_xml(&d)?)?;
+                h.schrijf(&idx, &defaults::naar_xml(&d)?)?;
                 h.na(&["killall", "WallpaperAgent"]);
                 u.regels.push(Tekst::new("Zelfde achtergrond van macOS gezet", "Same macOS wallpaper set"));
             } else {
@@ -432,7 +487,7 @@ fn achtergrond_neerzetten(inh: &OnderdeelInhoud, map: &Path, h: &mut Herstel) ->
                 return Ok(niet_over(inh, niet("Dit is een achtergrond van macOS zelf; kies op Windows zelf een achtergrond.", "This is a built-in macOS wallpaper; pick one yourself on Windows.")));
             };
             let doel = h.thuis.join("Pictures").join("Achtergronden").join(&naam);
-            g_plaats(h, &map.join("afbeelding").join(&naam), &doel)?;
+            h.plaats(&map.join("afbeelding").join(&naam), &doel)?;
             let oud = register::lees(h.uitvoerder.as_ref(), &[DESKTOP])?
                 .get(DESKTOP)
                 .and_then(|l| l.iter().find(|w| w.n.eq_ignore_ascii_case("WallPaper")).map(|w| w.v.clone()))
@@ -472,13 +527,13 @@ fn lettertypen_neerzetten(inh: &OnderdeelInhoud, map: &Path, h: &mut Herstel) ->
         Os::Mac => {
             let doel = mac_fonts(&h.thuis);
             if h.bron.os == Os::Mac {
-                let (g, zelfde) = g_voeg_samen(h, &bron, &doel)?;
+                let (g, zelfde) = h.voeg_samen(&bron, &doel)?;
                 gezet = g + zelfde;
             } else {
                 for f in bestanden_in(&bron) {
                     if matches!(lettertype_soort(&f).as_str(), "ttf" | "otf" | "ttc" | "otc") {
                         let naam = f.file_name().unwrap_or_default().to_owned();
-                        g_plaats(h, &f, &doel.join(naam))?;
+                        h.plaats(&f, &doel.join(naam))?;
                         gezet += 1;
                     } else {
                         niet_passend += 1;
@@ -499,7 +554,7 @@ fn lettertypen_neerzetten(inh: &OnderdeelInhoud, map: &Path, h: &mut Herstel) ->
                 }
                 let naam = f.file_name().unwrap_or_default().to_string_lossy().into_owned();
                 let d = doel.join(&naam);
-                g_plaats(h, &f, &d)?;
+                h.plaats(&f, &d)?;
                 gezet += 1;
                 let stam = Path::new(&naam).file_stem().unwrap_or_default().to_string_lossy().into_owned();
                 let label = registratie
@@ -544,7 +599,7 @@ fn tekstvervanging_neerzetten(inh: &OnderdeelInhoud, map: &Path, h: &mut Herstel
     let mut xml = vec![];
     Value::Array(arr.clone()).to_writer_xml(&mut xml)?;
     let doel = h.thuis.join("Desktop").join("Tekstvervanging.plist");
-    g_schrijf(h, &doel, &xml)?;
+    h.schrijf(&doel, &xml)?;
     let mut u = Uitkomst::gelukt(&inh.id);
     u.status = Status::Deels;
     u.regels.push(aantal(arr.len() as u64, ("vervanging klaargezet", "vervangingen klaargezet"), ("replacement ready", "replacements ready")));
@@ -554,7 +609,7 @@ fn tekstvervanging_neerzetten(inh: &OnderdeelInhoud, map: &Path, h: &mut Herstel
             "Open Toetsenbord, klik op Tekstvervanging en sleep het bestand Tekstvervanging.plist van je bureaublad in de lijst.",
             "Open Keyboard, click Text Replacements and drag the file Tekstvervanging.plist from your desktop into the list.",
         ),
-        open: Some("x-apple.systempreferences:com.apple.Keyboard-Settings.extension".into()),
+        open: Some(mac_paneel(&h.doel.os_versie, "com.apple.Keyboard-Settings.extension", "com.apple.preference.keyboard?Text")),
         knop: Some(Tekst::new("Open Toetsenbord", "Open Keyboard")),
     });
     Ok(u)
@@ -615,7 +670,7 @@ fn inlog_neerzetten(inh: &OnderdeelInhoud, map: &Path, h: &mut Herstel) -> Resul
             }
             let opstart = map.join("opstart");
             if opstart.is_dir() {
-                let (g, _) = g_voeg_samen(h, &opstart, &win_opstart(&h.thuis))?;
+                let (g, _) = h.voeg_samen(&opstart, &win_opstart(&h.thuis))?;
                 gezet += g as usize;
             }
         }
@@ -644,8 +699,9 @@ fn browser_neerzetten(inh: &OnderdeelInhoud, h: &mut Herstel) -> Result<Uitkomst
 if(a.isNil()){{'geen'}}else{{ws.setDefaultApplicationAtURLToOpenURLsWithSchemeCompletionHandler(a,'http',null);delay(2);'ok'}}",
                 serde_json::to_string(&bundel).unwrap_or_default()
             );
-            let r = h.uitvoerder.draai("osascript", &["-l", "JavaScript", "-e", &script], None);
-            let gevraagd = matches!(&r, Ok(x) if x.ok() && x.tekst().trim() == "ok");
+            // Die vraag bestaat pas sinds macOS 12; daarvoor alleen de knop.
+            let gevraagd = mac_versie(&h.doel.os_versie) >= 12
+                && matches!(h.uitvoerder.draai("osascript", &["-l", "JavaScript", "-e", &script], None), Ok(x) if x.ok() && x.tekst().trim() == "ok");
             if gevraagd {
                 u.regels.push(Tekst::new(format!("Je Mac vroeg of {naam} de standaardbrowser mag worden"), format!("Your Mac asked whether {naam} may become the default browser")));
             }
@@ -654,8 +710,12 @@ if(a.isNil()){{'geen'}}else{{ws.setDefaultApplicationAtURLToOpenURLsWithSchemeCo
                     format!("Kies {naam} bij Standaardbrowser als dat nog niet zo is."),
                     format!("Choose {naam} under Default web browser if it is not set yet."),
                 ),
-                open: Some("x-apple.systempreferences:com.apple.Desktop-Settings.extension".into()),
-                knop: Some(Tekst::new("Open Bureaublad en Dock", "Open Desktop & Dock")),
+                open: Some(mac_paneel(&h.doel.os_versie, "com.apple.Desktop-Settings.extension", "com.apple.preference.general")),
+                knop: Some(if mac_versie(&h.doel.os_versie) >= 13 {
+                    Tekst::new("Open Bureaublad en Dock", "Open Desktop & Dock")
+                } else {
+                    Tekst::new("Open Algemeen", "Open General")
+                }),
             });
         }
         Os::Windows => {

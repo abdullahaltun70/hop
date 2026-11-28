@@ -1,6 +1,6 @@
 # Verslag stroom S (systeem, bestanden, ontwikkelaar)
 
-Tak `s/s`, werkmap `/Users/prive/Prive/Verhuis-worktrees/s`. Code in `kern/src/platform/systeem/`,
+Tak `s/s`. Code in `kern/src/platform/systeem/`,
 tests in `kern/tests/s_*.rs`, workflows `.github/workflows/s-mac.yml` en `s-windows.yml` (niet gestart).
 
 ## Wat er is
@@ -70,9 +70,30 @@ en `Opname`, Windows-bronnen nagebootst op de Mac (registeruitvoer als JSON).
   stroom A) met terugdraaien; cargo en pipx.
 - Echt op deze Mac (`s_echt.rs`, `#[ignore]`): `defaults` schrijven, teruglezen, terugdraaien en
   opruimen op `nl.aaltun.verhuis.proef.s`, gewoon en `-currentHost`, met geneste waarden, data en
-  tekens als `&`. Groen. Plus een alleen-lezen scan van deze Mac: alle Mac-onderdelen herkend
-  (Dock 11 programma's, 16 lettertypen, 11 tekstvervangingen, standaardachtergrond), 0,2 s.
+  tekens als `&`. Groen. Plus een alleen-lezen scan van de bouw-Mac: alle Mac-onderdelen herkend,
+  in een kwart seconde.
   Echte Dock, trackpad en achtergrond van deze Mac zijn niet gewijzigd.
+
+## Oude systemen (macOS 11 en nieuwer, Windows 10 vanaf 1809)
+
+- Lezen wat er is: achtergrond uit `Index.plist` (macOS 14 en nieuwer) of uit
+  `Dock/desktoppicture.db` (macOS 11 tot en met 13). Tekstvervanging met `hex()` in plaats van
+  `sqlite3 -json` (die optie kent macOS 11 niet). `defaults export`, `/bin/zsh`, `osascript` met
+  JavaScript en AppKit werken vanaf macOS 11, ook op Intel.
+- Alleen schrijven wat het doel kent: `MAC_VANAF` (sleutels met een minimale macOS-versie) en
+  `ALLEEN_WIN11` (uitlijning en knoppen van de taakbalk). Een overgeslagen sleutel staat met naam
+  in de uitkomst. Een sleutel die `defaults` of `reg` weigert staat bij "Lukte niet".
+- Knoppen gaan naar Systeeminstellingen (macOS 13 en nieuwer) of Systeemvoorkeuren (ouder).
+  Standaardbrowser laten vragen kan pas vanaf macOS 12; daarvoor alleen de knop. Een
+  standaardachtergrond van macOS 14 of nieuwer gaat niet naar een oudere Mac (eerlijke melding).
+- Terugdraaien van de achtergrond: macOS 14 en nieuwer via Index.plist en WallpaperAgent, ouder via
+  desktoppicture.db en de Dock.
+
+## Hop
+
+De app heet nu Hop. Mijn teksten voor gebruikers noemen de appnaam niet. De eigen mappen van Hop
+(`~/Library/Application Support/Hop`, `%LOCALAPPDATA%\Hop`) gaan nooit mee: Library en AppData
+vallen al buiten de persoonlijke mappen en buiten de ontwikkelaarsonderdelen.
 
 ## Nog op de runner (`s-windows.yml`, `s-mac.yml`, niet gestart)
 
@@ -80,7 +101,8 @@ en `Opname`, Windows-bronnen nagebootst op de Mac (registeruitvoer als JSON).
   en terugdraaien onder `HKCU\Software\nl.aaltun.verhuis.proef`; echte scan van de runner;
   achtergrond echt zetten met SystemParametersInfo en terug; vlag Offline herkend zonder lezen;
   `icacls` op een ssh-sleutel.
-- `s-mac.yml` draait dezelfde proef als `s_echt.rs` op een schone Mac.
+- `s-mac.yml` draait `s_echt.rs`: de `defaults`-proef, de alleen-lezen scan, en alleen op de
+  runner (`GITHUB_ACTIONS=true`) echt de Dock, trackpad en achtergrond zetten en terugdraaien.
 
 ## Niet getest, open punten, eerlijk wat niet kan
 
@@ -90,10 +112,8 @@ en `Opname`, Windows-bronnen nagebootst op de Mac (registeruitvoer als JSON).
 - Inlogonderdelen op de Mac lezen vraagt bij het inpakken om toestemming voor
   "Systeemgebeurtenissen" (Automatisering). Het contract heeft geen `Toestemming` voor
   Automatisering; daarom staat `vraagt` leeg. Voorstel aan de dirigent: `Toestemming::Automatisering`.
-- `Herstel::voeg_samen` en `plaats` (bevroren) zetten het aanmaken van een nieuwe doelmap en van
-  ontbrekende oudermappen niet in het logboek; terugdraaien liet dan lege mappen staan. Opgelost in
-  mijn eigen module (`gemeen::markeer_nieuw`, `voeg_samen`, `plaats`, `schrijf`), maar andere
-  stromen hebben hetzelfde probleem.
+- Nieuwe mappen in het logboek: inmiddels in `herstel.rs` opgelost door de dirigent; mijn eigen
+  omweg is weer weg.
 - Scrollrichting Windows: `PrecisionTouchPad\ScrollDirection` 0 is standaard ("omlaag vegen schuift
   omhoog", gelijk aan natuurlijk scrollen op de Mac), ffffffff omgekeerd. Uit Microsoft-documentatie
   en forums; op een echt touchpad nog na te kijken.
@@ -111,10 +131,7 @@ en `Opname`, Windows-bronnen nagebootst op de Mac (registeruitvoer als JSON).
   dan al geleend); stroom K kan tussen onderdelen stoppen, `voeg_samen` stopt zelf wel.
 - `iCloud Drive` met "Bureaublad en Documenten": opgehaalde (niet-dataless) bestanden gaan wel mee
   en kunnen op het doel ook via iCloud binnenkomen. `voeg_samen` slaat gelijke bestanden over.
-- `plist-s` in `Cargo.toml` is bewust een hernoemde sleutel: stroom A en B voegen ook `plist` toe en
-  een dubbele sleutel breekt de TOML bij het samenvoegen.
 - `dev:config` laat `raycast` en `zed` weg (programma's, stroom A). Overlap met stroom A bij andere
   mappen in `~/.config` is mogelijk; graag afstemmen.
 - Na `defaults delete` van een proefdomein blijft macOS soms een leeg plist-bestand achterlaten; die
-  van mij heb ik met de hand weggehaald. Op deze Mac staan nog lege `nl.aaltun.verhuis.proef.a*`
-  van stroom A.
+  van mij heb ik met de hand weggehaald.
