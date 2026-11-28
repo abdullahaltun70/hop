@@ -43,6 +43,7 @@ getrandom-b = { package = "getrandom", version = "0.3" }
 # ── stroom S (systeem, bestanden, ontwikkelaar) ──
 
 # ── stroom C (catalogus) ──
+flate2 = "1"
 
 [dev-dependencies]
 tempfile = "3"
