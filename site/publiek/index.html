@@ -1,0 +1,555 @@
+<!doctype html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hop. Alles van je oude computer naar je nieuwe.</title>
+<meta name="description" content="Hop is een gratis app voor Mac en Windows die je programma's, instellingen, wachtwoorden en bestanden van je oude computer naar je nieuwe zet. Geen account, versleuteld onderweg en met één knop terug te draaien.">
+<link rel="canonical" href="https://hop.aaltun.nl/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Hop">
+<meta property="og:url" content="https://hop.aaltun.nl/">
+<meta property="og:title" content="Hop. Alles van je oude computer naar je nieuwe.">
+<meta property="og:description" content="Een gratis app voor Mac en Windows. Programma's, instellingen, wachtwoorden en bestanden gaan mee. Geen account.">
+<meta property="og:image" content="https://hop.aaltun.nl/beeld/deel.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Hop: alles van je oude computer naar je nieuwe.">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#e8eee5" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#101c18" media="(prefers-color-scheme: dark)">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="/beeld/icoon-48.png" type="image/png" sizes="48x48">
+<link rel="apple-touch-icon" href="/beeld/icoon-180.png">
+<link rel="preload" href="/letters/aleo.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/letters/atkinson.woff2" as="font" type="font/woff2" crossorigin>
+<script>
+/* Systeem en taal staan vast voordat de pagina getekend wordt. */
+(function () {
+  var d = document.documentElement, n = navigator, ua = n.userAgent || "";
+  var p = (n.userAgentData && n.userAgentData.platform) || n.platform || "";
+  var vraag = new URLSearchParams(location.search);
+  var mobiel = /Android|iPhone|iPad|iPod|Mobile/i.test(ua) || (/Mac/i.test(p) && n.maxTouchPoints > 1);
+  var os = mobiel ? "mobiel" : /Mac/i.test(p) ? "mac" : /Win/i.test(p) ? "windows" : "anders";
+  var gevraagd = vraag.get("os");
+  if (gevraagd === "mac" || gevraagd === "windows" || gevraagd === "mobiel" || gevraagd === "anders") os = gevraagd;
+  d.dataset.os = os;
+  var taal = null;
+  try { taal = localStorage.getItem("hop-taal"); } catch (e) {}
+  var t = vraag.get("taal");
+  if (t === "en" || t === "nl") taal = t;
+  if (taal !== "en" && taal !== "nl") taal = /^en\b/i.test(n.language || "") ? "en" : "nl";
+  d.dataset.taal = taal;
+  d.lang = taal;
+})();
+</script>
+<link rel="stylesheet" href="/stijl.css">
+<script type="application/ld+json">
+{"@context":"https://schema.org","@type":"SoftwareApplication","name":"Hop","url":"https://hop.aaltun.nl/","applicationCategory":"UtilitiesApplication","operatingSystem":"macOS 11 of nieuwer, Windows 10, Windows 11","offers":{"@type":"Offer","price":"0","priceCurrency":"EUR"},"description":"Hop zet je programma's, instellingen, wachtwoorden en bestanden van je oude computer naar je nieuwe."}
+</script>
+</head>
+<body>
+<a class="sla-over" href="#inhoud" data-en="Skip to content">Naar de inhoud</a>
+
+<header class="top">
+  <div class="breed">
+    <a class="merk" href="#" aria-label="Hop, naar boven" data-en-aria-label="Hop, back to top">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8.2 12 4l9 4.2v9.3L12 21.5 3 17.5z" fill="var(--karton)"/><path d="M12 12.3V21.5L3 17.5V8.2z" fill="var(--karton-diep)"/><path d="M3 8.2 12 12.3l9-4.1L12 4z" fill="var(--karton-licht)"/><path d="M6.3 6.65 15.4 10.75v3.4l2.4-1.1V9.65L8.7 5.55z" fill="var(--band)"/></svg>
+      Hop
+    </a>
+    <nav aria-label="Op deze pagina" data-en-aria-label="On this page">
+      <a href="#werkt" data-en="How it works">Zo werkt het</a>
+      <a href="#mee" data-en="What comes along">Wat gaat mee</a>
+      <a href="#veilig" data-en="Safe">Veilig</a>
+      <a href="#vragen" data-en="Questions">Vragen</a>
+    </nav>
+    <button class="taal" id="taal" type="button" lang="en">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.800 2.500 4 5.500 4 9s-1.200 6.500-4 9c-2.800-2.500-4-5.500-4-9s1.200-6.500 4-9z"/></svg>
+      <span id="taal-naam">English</span>
+    </button>
+    <a class="knop hoofd klein" href="#download">Download</a>
+  </div>
+</header>
+
+<main id="inhoud">
+
+<section class="held">
+  <div class="breed">
+    <h1 data-en="Everything from your old &lt;br class=&quot;breek&quot;&gt;computer to your new one.">Alles van je oude computer <br class="breek">naar je nieuwe.</h1>
+    <p class="lood" data-en="Hop moves your apps, settings, passwords and files. From Mac to Mac, from Windows to Windows, and from one to the other.">Hop zet je programma's, instellingen, wachtwoorden en bestanden over. Van Mac naar Mac, van Windows naar Windows, en van de een naar de ander.</p>
+
+    <div class="acties">
+      <a class="knop hoofd groot voor-mac" href="/download/Hop.dmg">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.200" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7.500 10.500L12 15l4.500-4.500"/><path d="M5 19.500h14"/></svg>
+        <span data-en="Download for Mac">Download voor Mac</span>
+      </a>
+      <a class="knop hoofd groot voor-win" href="/download/Hop-setup.exe">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.200" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7.500 10.500L12 15l4.500-4.500"/><path d="M5 19.500h14"/></svg>
+        <span data-en="Download for Windows">Download voor Windows</span>
+      </a>
+    </div>
+
+    <div class="op-computer alleen-mobiel">
+      <h2 data-en="Download Hop on your computer">Download Hop op je computer</h2>
+      <p data-en="Hop is made for Mac and Windows. Open hop.aaltun.nl on your computer, or send yourself the link.">Hop is er voor Mac en Windows. Open hop.aaltun.nl op je computer, of stuur jezelf de link.</p>
+      <button class="knop hoofd" id="deel" type="button" data-en="Send the link to yourself">Stuur de link naar jezelf</button>
+      <p class="gelukt" id="deel-gelukt" role="status"></p>
+    </div>
+
+    <p class="onder">
+      <span data-en="Free, no account.">Gratis, geen account.</span>
+      <span class="versie" hidden></span>
+      <span class="alleen-mac" data-en="For macOS 11 or later.">Voor macOS 11 of nieuwer.</span>
+      <span class="alleen-win" data-en="For Windows 10 and 11.">Voor Windows 10 en 11.</span>
+    </p>
+    <p class="onder">
+      <a class="alleen-mac" href="/download/Hop-setup.exe" data-en="Or download for Windows">Of download voor Windows</a>
+      <a class="alleen-win" href="/download/Hop.dmg" data-en="Or download for Mac">Of download voor Mac</a>
+    </p>
+
+    <div class="toneel">
+      <div class="toneel-beeld">
+        <svg viewBox="0 0 620 222" role="img" aria-labelledby="toneel-titel">
+          <title id="toneel-titel" data-en="Apps hop from the old computer, by way of a moving box, onto the new one.">Programma's springen van de oude computer, via een verhuisdoos, naar de nieuwe.</title>
+          <!-- het oude apparaat: het scherm loopt leeg, de doos raakt vol -->
+          <g transform="translate(20 62)">
+            <rect x="22" y="12" width="150" height="98" rx="10" fill="var(--teken-scherm)" stroke="var(--inkt)" stroke-width="2.500"/>
+            <path d="M8 118h178l-7 10a6 6 0 0 1-5 2.600H20a6 6 0 0 1-5-2.600z" fill="var(--teken-voet)" stroke="var(--inkt)" stroke-width="2.500" stroke-linejoin="round"/>
+            <g fill="none" stroke="var(--teken-leeg)" stroke-width="2" stroke-dasharray="4 4">
+              <rect x="38" y="28" width="24" height="24" rx="6"/><rect x="72" y="28" width="24" height="24" rx="6"/>
+              <rect x="38" y="64" width="24" height="24" rx="6"/>
+            </g>
+            <rect x="106" y="28" width="24" height="24" rx="6" fill="var(--teken-a)"/>
+            <rect x="72" y="64" width="24" height="24" rx="6" fill="var(--teken-b)"/>
+            <path d="M146 78h70l8-12h-70z" fill="var(--karton-diep)"/>
+            <path d="M146 78l8-12-16-9-9 13z" fill="var(--karton-licht)" stroke="var(--karton-diep)" stroke-width="1.200" stroke-linejoin="round"/>
+            <path d="M216 78l8-12 12 5-7 13z" fill="var(--karton-licht)" stroke="var(--karton-diep)" stroke-width="1.200" stroke-linejoin="round"/>
+            <rect x="158" y="52" width="22" height="22" rx="5.500" fill="var(--teken-c)" transform="rotate(-14 169 63)"/>
+            <rect x="146" y="78" width="70" height="56" rx="3" fill="var(--karton)"/>
+            <rect x="175" y="78" width="12" height="20" fill="var(--band)"/>
+            <rect x="154" y="106" width="30" height="18" rx="2.500" fill="var(--teken-etiket)"/>
+            <path d="M159 112h20M159 118h12" stroke="var(--karton-druk)" stroke-width="2" stroke-linecap="round"/>
+          </g>
+          <!-- het nieuwe apparaat: de doos is open, het scherm raakt gevuld -->
+          <g transform="translate(360 62)">
+            <path d="M6 80h70l8-12H14z" fill="var(--karton-diep)"/>
+            <path d="M6 80l8-12-14-6-6 13z" fill="var(--karton-licht)" stroke="var(--karton-diep)" stroke-width="1.200" stroke-linejoin="round" transform="translate(6 0)"/>
+            <path d="M76 80l8-12 15-8 8 13z" fill="var(--karton-licht)" stroke="var(--karton-diep)" stroke-width="1.200" stroke-linejoin="round"/>
+            <rect x="6" y="80" width="70" height="54" rx="3" fill="var(--karton)"/>
+            <rect x="35" y="80" width="12" height="9" fill="var(--band)"/>
+            <rect x="14" y="106" width="30" height="18" rx="2.500" fill="var(--teken-etiket)"/>
+            <path d="M19 112h20M19 118h12" stroke="var(--karton-druk)" stroke-width="2" stroke-linecap="round"/>
+            <rect x="68" y="12" width="150" height="98" rx="10" fill="var(--teken-scherm)" stroke="var(--inkt)" stroke-width="2.500"/>
+            <path d="M54 118h178l-7 10a6 6 0 0 1-5 2.600H66a6 6 0 0 1-5-2.600z" fill="var(--teken-voet)" stroke="var(--inkt)" stroke-width="2.500" stroke-linejoin="round"/>
+            <rect x="118" y="28" width="24" height="24" rx="6" fill="var(--teken-a)"/>
+            <rect x="152" y="28" width="24" height="24" rx="6" fill="var(--teken-b)"/>
+            <rect x="186" y="28" width="24" height="24" rx="6" fill="var(--teken-c)"/>
+            <rect x="152" y="64" width="24" height="24" rx="6" fill="var(--teken-a)"/>
+            <rect x="118" y="64" width="24" height="24" rx="6" fill="none" stroke="var(--teken-leeg)" stroke-width="2" stroke-dasharray="4 4"/>
+            <rect x="84" y="50" width="22" height="22" rx="5.500" fill="var(--teken-b)" transform="rotate(-12 95 61)"/>
+          </g>
+          <!-- de boog van oud naar nieuw, zoals in het pictogram -->
+          <path d="M212 90C256 18 356 16 404 84" fill="none" stroke="var(--band)" stroke-width="5" stroke-linecap="round"/>
+          <path d="M404 67v17l-16-6" fill="none" stroke="var(--band)" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+          <!-- wat er overspringt -->
+          <g class="hopper h1"><g class="hop-y"><rect x="-11" y="-11" width="22" height="22" rx="5.500" fill="var(--teken-a)"/></g></g>
+          <g class="hopper h2"><g class="hop-y"><rect x="-11" y="-11" width="22" height="22" rx="5.500" fill="var(--teken-c)"/></g></g>
+          <g class="hopper h3"><g class="hop-y"><rect x="-11" y="-11" width="22" height="22" rx="5.500" fill="var(--teken-b)" stroke="var(--band-diep)" stroke-width="1"/></g></g>
+        </svg>
+      </div>
+      <div class="toneel-tekst">
+        <div>
+          <b data-en="Your old computer">Je oude computer</b>
+          <p data-en="Everything is here now. Hop packs it up.">Hier staat alles nu. Hop pakt het in.</p>
+        </div>
+        <div>
+          <b data-en="Your new computer">Je nieuwe computer</b>
+          <p data-en="Everything goes here. Hop puts it in place.">Hier moet alles heen. Hop zet het neer.</p>
+        </div>
+      </div>
+    </div>
+
+    <ul class="beloftes">
+      <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.900" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l7.500 3v5.500c0 4.600-3 8-7.500 9.500-4.500-1.500-7.500-4.900-7.500-9.500V6z"/><path d="M8.800 12.200l2.300 2.300 4.200-4.400"/></svg><span data-en="Nothing gets deleted">Er wordt niets gewist</span></li>
+      <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.900" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="10.500" width="14" height="10" rx="2.500"/><path d="M8 10.500V8a4 4 0 0 1 8 0v2.500"/></svg><span data-en="Encrypted on the way">Versleuteld onderweg</span></li>
+      <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.900" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h10.500a5.500 5.500 0 0 1 0 11H8"/><path d="M8 4L4 8l4 4"/></svg><span data-en="Undo it all with one button">Met één knop terug te draaien</span></li>
+    </ul>
+  </div>
+</section>
+
+<section class="deel zacht" id="werkt">
+  <div class="breed">
+    <p class="kopje" data-en="In three steps">In drie stappen</p>
+    <h2 class="ruim" data-en="Open Hop on both. &lt;br class=&quot;breek&quot;&gt;The rest takes care of itself.">Open Hop op allebei. <br class="breek">De rest gaat vanzelf.</h2>
+
+    <div class="stappen">
+      <article class="stap">
+        <div class="stap-tekst">
+          <p class="stap-nr" aria-hidden="true">1</p>
+          <h3 data-en="Choose what comes along">Kies wat meegaat</h3>
+          <p data-en="On your old computer, Hop shows what is there, sorted into seven boxes. Everything is set. You can switch things off, but you don't have to.">Op je oude computer laat Hop zien wat er staat, verdeeld over zeven dozen. Alles staat al goed. Iets uitzetten mag, hoeft niet.</p>
+        </div>
+        <figure class="venster">
+          <picture>
+            <source media="(prefers-color-scheme: dark)" srcset="/beeld/stap-1-donker-nl.webp" data-taalbeeld>
+            <img src="/beeld/stap-1-licht-nl.webp" data-taalbeeld width="1400" height="1000" loading="lazy" decoding="async" alt="Het scherm Dit gaat mee in Hop: zeven dozen met elk een schakelaar, en onderaan de knop Verhuis naar mijn nieuwe apparaat." data-en-alt="The This is coming along screen in Hop: seven boxes, each with a switch, and the button Move to my new device at the bottom.">
+          </picture>
+        </figure>
+      </article>
+
+      <article class="stap">
+        <div class="stap-tekst">
+          <p class="stap-nr" aria-hidden="true">2</p>
+          <h3 data-en="Connect your two computers">Verbind je twee computers</h3>
+          <p data-en="If they are in the same place, Hop finds your new computer by itself and you type the six digits shown there. There are two other ways as well.">Staan ze bij elkaar, dan vindt Hop je nieuwe computer zelf en typ je de zes cijfers over die daar in beeld staan. Het kan ook op twee andere manieren.</p>
+          <ul class="routes">
+            <li>
+              <span class="rond"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.900" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4.500" y="5" width="15" height="10.500" rx="2"/><path d="M2.500 19h19"/></svg></span>
+              <span><b data-en="Direct">Rechtstreeks</b><span data-en="On the same Wi-Fi, or with a cable between them.">Op dezelfde wifi, of met een kabel ertussen.</span></span>
+            </li>
+            <li>
+              <span class="rond"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.900" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.800 2.500 4 5.500 4 9s-1.200 6.500-4 9c-2.800-2.500-4-5.500-4-9s1.200-6.500 4-9z"/></svg></span>
+              <span><b data-en="Over the internet">Via internet</b><span data-en="Encrypted, up to 25 GB. For when they are not in the same place.">Versleuteld, tot 25 GB. Voor als ze niet bij elkaar staan.</span></span>
+            </li>
+            <li>
+              <span class="rond"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.900" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="7" y="9" width="10" height="12" rx="2"/><path d="M9 9V4.500h6V9M11 6.500v.1M13 6.500v.1"/></svg></span>
+              <span><b data-en="Using a file">Via een bestand</b><span data-en="On a USB drive, locked with a password you choose.">Op een USB-schijf, op slot met een wachtwoord dat je zelf kiest.</span></span>
+            </li>
+          </ul>
+        </div>
+        <figure class="venster">
+          <picture>
+            <source media="(prefers-color-scheme: dark)" srcset="/beeld/stap-2-donker-nl.webp" data-taalbeeld>
+            <img src="/beeld/stap-2-licht-nl.webp" data-taalbeeld width="1400" height="1000" loading="lazy" decoding="async" alt="Het scherm Hoe gaat het naar je nieuwe apparaat: twee apparaten in de buurt, en daarnaast Via internet en Via een bestand." data-en-alt="The How should it get to your new device screen: two devices nearby, and next to them Over the internet and Using a file.">
+          </picture>
+        </figure>
+      </article>
+
+      <article class="stap">
+        <div class="stap-tekst">
+          <p class="stap-nr" aria-hidden="true">3</p>
+          <h3 data-en="Hop puts everything in place">Hop zet alles neer</h3>
+          <p data-en="On your new computer, Hop installs your apps fresh from the official source and puts the rest where it belongs. Then you get a report: what worked, and what is left for you, each with a button.">Op je nieuwe computer installeert Hop je programma's vers en officieel, en zet de rest op zijn plek. Daarna krijg je een verslag: wat gelukt is, en wat je nog zelf doet, met een knop erbij.</p>
+        </div>
+        <figure class="venster">
+          <picture>
+            <source media="(prefers-color-scheme: dark)" srcset="/beeld/stap-3-donker-nl.webp" data-taalbeeld>
+            <img src="/beeld/stap-3-licht-nl.webp" data-taalbeeld width="1400" height="1000" loading="lazy" decoding="async" alt="Het scherm Je verhuizing is klaar: een balk met wat gelukt is, een lijst Dit doe je nog zelf, en de knop Ongedaan maken." data-en-alt="The Your move is done screen: a bar showing what worked, a list of things left for you, and the Undo button.">
+          </picture>
+        </figure>
+      </article>
+    </div>
+  </div>
+</section>
+
+<section class="deel" id="mee">
+  <div class="breed">
+    <p class="kopje" data-en="Seven boxes">Zeven dozen</p>
+    <h2 data-en="What comes along">Wat er meegaat</h2>
+    <p class="intro" data-en="Not just your files. Your apps, your sign-ins and the way everything is set up come along too.">Niet alleen je bestanden. Ook je programma's, je inlogs en hoe alles is ingesteld gaan mee.</p>
+
+    <div class="mee">
+      <ul class="dozen">
+        <li>
+          <span class="doos-tegel" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4.500" y="4.500" width="6" height="6" rx="1.600"/><rect x="13.500" y="4.500" width="6" height="6" rx="1.600"/><rect x="4.500" y="13.500" width="6" height="6" rx="1.600"/><rect x="13.500" y="13.500" width="6" height="6" rx="1.600"/></svg></span>
+          <div><h3 data-en="Apps">Programma's</h3><p data-en="Freshly installed from the official source">Worden vers en officieel geïnstalleerd</p></div>
+        </li>
+        <li>
+          <span class="doos-tegel" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h9M17.500 8H20M4 16h2.500M11 16h9"/><circle cx="15.200" cy="8" r="2.200"/><circle cx="8.800" cy="16" r="2.200"/></svg></span>
+          <div><h3 data-en="App settings">Instellingen van programma's</h3><p data-en="So every app is the way you know it">Zodat elk programma is zoals je het kent</p></div>
+        </li>
+        <li>
+          <span class="doos-tegel" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.500"/><path d="M3.500 12h17M12 3.500c2.600 2.400 3.800 5.200 3.800 8.500s-1.200 6.100-3.800 8.500c-2.600-2.400-3.800-5.200-3.800-8.500s1.200-6.100 3.800-8.500z"/></svg></span>
+          <div><h3>Browsers</h3><p data-en="Bookmarks, signed-in sites and passwords">Bladwijzers, ingelogde sites en wachtwoorden</p></div>
+        </li>
+        <li>
+          <span class="doos-tegel" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="15.500" r="4"/><path d="M11 12.500L19.500 4M16 7.500l2.500 2.500M13.500 10l2 2"/></svg></span>
+          <div><h3 data-en="Passwords and Wi-Fi">Wachtwoorden en wifi</h3><p data-en="Saved passwords and known networks">Opgeslagen wachtwoorden en bekende netwerken</p></div>
+        </li>
+        <li>
+          <span class="doos-tegel" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3.200"/><path d="M12 3.500v2.600M12 17.900v2.600M3.500 12h2.600M17.900 12h2.600M6 6l1.800 1.800M16.200 16.200L18 18M18 6l-1.800 1.800M7.800 16.200L6 18"/></svg></span>
+          <div><h3 data-en="System settings">Systeeminstellingen</h3><p data-en="Dock or taskbar, trackpad, keyboard, wallpaper and more">Dock of taakbalk, trackpad, toetsenbord, achtergrond en meer</p></div>
+        </li>
+        <li>
+          <span class="doos-tegel" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3.500 7.200A1.700 1.700 0 0 1 5.200 5.500h4l2 2.300h7.600a1.700 1.700 0 0 1 1.700 1.700v7.300a1.700 1.700 0 0 1-1.700 1.700H5.200a1.700 1.700 0 0 1-1.700-1.700z"/></svg></span>
+          <div><h3 data-en="Files">Bestanden</h3><p data-en="Desktop, Documents, Pictures and more">Bureaublad, Documenten, Afbeeldingen en meer</p></div>
+        </li>
+        <li>
+          <span class="doos-tegel" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 8l5 4-5 4M12.500 16.500H19"/></svg></span>
+          <div><h3 data-en="For developers">Voor ontwikkelaars</h3><p data-en="Terminal, keys, git and signed-in tools">Terminal, sleutels, git en ingelogde tools</p></div>
+        </li>
+      </ul>
+
+      <div class="zij">
+        <div class="eerlijk">
+          <h3><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.900" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5.500M12 7.600v.1"/></svg><span data-en="What doesn't always work">Wat niet altijd kan</span></h3>
+          <p data-en="Hop never drops anything silently. Whatever does not work is in the report, with a button to the place where you do it yourself.">Hop laat nooit stil iets vallen. Wat niet lukt staat in het verslag, met een knop naar de plek waar je het zelf doet.</p>
+          <ul>
+            <li data-en="You sometimes have to sign in to Google again. Google ties that sign-in to the device.">Bij Google moet je soms opnieuw inloggen. Google koppelt die inlog aan het apparaat.</li>
+            <li data-en="Apps from the App Store you install yourself, with one button per app.">Apps uit de App Store installeer je zelf, met één knop per app.</li>
+            <li data-en="The keychain on your Mac asks for your password for each item.">De sleutelhanger van je Mac vraagt per item om je wachtwoord.</li>
+            <li data-en="From Mac to Windows, not all settings come along.">Van Mac naar Windows gaan niet alle instellingen mee.</li>
+          </ul>
+        </div>
+
+        <div class="ontwikkelaar">
+          <h3><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 8l5 4-5 4M12.500 16.500H19"/></svg><span data-en="For developers, in detail">Voor ontwikkelaars, precies</span></h3>
+          <ul>
+            <li data-en="Shell files, &lt;code&gt;~/.ssh&lt;/code&gt; (permissions stay 600), &lt;code&gt;~/.gnupg&lt;/code&gt;, &lt;code&gt;.gitconfig&lt;/code&gt; and &lt;code&gt;~/.config&lt;/code&gt;.">Shell-bestanden, <code>~/.ssh</code> (rechten blijven 600), <code>~/.gnupg</code>, <code>.gitconfig</code> en <code>~/.config</code>.</li>
+            <li data-en="Homebrew as a Brewfile, global npm packages, pipx and cargo installs.">Homebrew als Brewfile, globale npm-pakketten, pipx en cargo-installaties.</li>
+            <li data-en="Signed-in CLIs: &lt;code&gt;gh&lt;/code&gt;, &lt;code&gt;aws&lt;/code&gt;, &lt;code&gt;gcloud&lt;/code&gt;, &lt;code&gt;az&lt;/code&gt;, &lt;code&gt;docker&lt;/code&gt;, &lt;code&gt;wrangler&lt;/code&gt;, &lt;code&gt;vercel&lt;/code&gt;, &lt;code&gt;railway&lt;/code&gt;, &lt;code&gt;supabase&lt;/code&gt;, &lt;code&gt;kubectl&lt;/code&gt; and Claude Code.">Ingelogde CLI's: <code>gh</code>, <code>aws</code>, <code>gcloud</code>, <code>az</code>, <code>docker</code>, <code>wrangler</code>, <code>vercel</code>, <code>railway</code>, <code>supabase</code>, <code>kubectl</code> en Claude Code.</li>
+            <li data-en="On a Mac, Hop fetches the official download and checks its sha256, no Homebrew needed. On Windows, winget does the installing.">Op de Mac haalt Hop de officiële download op en controleert de sha256, zonder dat Homebrew nodig is. Op Windows installeert winget.</li>
+            <li data-en="Built with Tauri and Rust. Encryption is XChaCha20-Poly1305, and the six-digit code is exchanged with SPAKE2.">Gebouwd met Tauri en Rust. De versleuteling is XChaCha20-Poly1305, de zescijferige code gaat via SPAKE2.</li>
+          </ul>
+          <p class="verder"><a href="https://github.com/abdullahaltun70/verhuis" rel="noopener" data-en="Read the source on GitHub">Lees de broncode op GitHub</a></p>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="deel zacht" id="veilig">
+  <div class="breed">
+    <p class="kopje" data-en="Safe">Veilig</p>
+    <h2 data-en="Your things stay yours.">Jouw spullen blijven van jou.</h2>
+
+    <div class="tegels">
+      <div class="tegel">
+        <span class="rond"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.900" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="10.500" width="14" height="10" rx="2.500"/><path d="M8 10.500V8a4 4 0 0 1 8 0v2.500"/></svg></span>
+        <h3 data-en="Encrypted on the way">Versleuteld onderweg</h3>
+        <p data-en="Everything Hop sends is encrypted, whichever way you choose.">Alles wat Hop verstuurt is versleuteld, welke manier je ook kiest.</p>
+      </div>
+      <div class="tegel">
+        <span class="rond"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.900" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4l16 16"/><path d="M9.500 5.900A8.700 8.700 0 0 1 12 5.500c6 0 9.500 6.500 9.500 6.500a15 15 0 0 1-2.700 3.500M6.200 7.700A14.700 14.700 0 0 0 2.500 12S6 18.500 12 18.500c1.300 0 2.500-.3 3.600-.8"/></svg></span>
+        <h3 data-en="Our server sees nothing">Onze server ziet niets</h3>
+        <p data-en="Over the internet, your things pass our server in encrypted parts. The key is in your code and never gets there. After three days the server deletes everything.">Via internet gaan je spullen in versleutelde delen langs onze server. De sleutel zit in jouw code en komt daar nooit. Na drie dagen wist de server alles.</p>
+      </div>
+      <div class="tegel">
+        <span class="rond"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.900" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l7.500 3v5.500c0 4.600-3 8-7.500 9.500-4.500-1.500-7.500-4.900-7.500-9.500V6z"/><path d="M8.800 12.200l2.300 2.300 4.200-4.400"/></svg></span>
+        <h3 data-en="Nothing gets deleted">Er wordt niets gewist</h3>
+        <p data-en="Nothing changes on your old computer. Whatever gets replaced on your new one, Hop keeps first.">Op je oude computer verandert niets. Wat op je nieuwe computer wordt vervangen, bewaart Hop eerst.</p>
+      </div>
+      <div class="tegel">
+        <span class="rond"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.900" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h10.500a5.500 5.500 0 0 1 0 11H8"/><path d="M8 4L4 8l4 4"/></svg></span>
+        <h3 data-en="Undo it all with one button">Met één knop terug te draaien</h3>
+        <p data-en="Not happy with it? Undo puts your new computer back the way it was.">Bevalt het niet? Met Ongedaan maken zet Hop je nieuwe computer terug zoals hij was.</p>
+      </div>
+      <div class="tegel">
+        <span class="rond"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.900" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 7l-5 5 5 5M15 7l5 5-5 5"/></svg></span>
+        <h3 data-en="Open source">Open broncode</h3>
+        <p><span data-en="Anyone can read exactly what Hop does.">Iedereen kan nalezen wat Hop precies doet.</span> <a href="https://github.com/abdullahaltun70/verhuis" rel="noopener" data-en="The code is on GitHub.">De code staat op GitHub.</a></p>
+      </div>
+      <div class="tegel">
+        <span class="rond"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.900" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M5.700 5.700l12.600 12.600"/></svg></span>
+        <h3 data-en="No tracking">Geen tracking</h3>
+        <p data-en="Hop does not keep track of what you do. Neither does this site.">Hop houdt niet bij wat je doet. Deze site ook niet.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="deel" id="download">
+  <div class="breed">
+    <p class="kopje">Download</p>
+    <h2 data-en="Put Hop on both computers.">Zet Hop op allebei je computers.</h2>
+    <p class="intro"><span data-en="On the old one and on the new one. Which you do first does not matter. Free, no account.">Op de oude en op de nieuwe. Welke je eerst doet maakt niet uit. Gratis, geen account.</span> <span class="versie" hidden></span></p>
+
+    <div class="systemen">
+      <div class="systeem">
+        <h3>Mac</h3>
+        <p class="eis" data-en="macOS 11 or later, Apple silicon and Intel.">macOS 11 of nieuwer, Apple silicon en Intel.</p>
+        <a class="knop hoofd" href="/download/Hop.dmg">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.200" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7.500 10.500L12 15l4.500-4.500"/><path d="M5 19.500h14"/></svg>
+          <span data-en="Download for Mac">Download voor Mac</span>
+        </a>
+        <p class="uitleg" data-en="Open Hop.dmg and drag Hop to Applications. Hop is signed and checked by Apple. The first time, your Mac only asks whether you want to open it.">Open Hop.dmg en sleep Hop naar Programma's. Hop is ondertekend en door Apple gecontroleerd. Je Mac vraagt de eerste keer alleen of je hem wilt openen.</p>
+        <p class="uitleg" data-en="On your old Mac, Hop asks for Full Disk Access. That lets it take along Safari, Mail and the settings of your apps.">Op je oude Mac vraagt Hop om Volledige schijftoegang. Zo kan hij ook Safari, Mail en de instellingen van je programma's meenemen.</p>
+      </div>
+
+      <div class="systeem">
+        <h3>Windows</h3>
+        <p class="eis" data-en="Windows 10 and 11.">Windows 10 en 11.</p>
+        <a class="knop hoofd" href="/download/Hop-setup.exe">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.200" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7.500 10.500L12 15l4.500-4.500"/><path d="M5 19.500h14"/></svg>
+          <span data-en="Download for Windows">Download voor Windows</span>
+        </a>
+        <p class="uitleg" data-en="Open Hop-setup.exe. Windows does not know Hop yet, because Hop has no paid signature for Windows. So you first see a blue window saying Windows protected your PC. This is how you continue:">Open Hop-setup.exe. Windows kent Hop nog niet, want Hop heeft geen betaalde handtekening voor Windows. Daarom zie je eerst een blauw venster met Windows heeft uw pc beschermd. Zo ga je verder:</p>
+        <ol class="nummers">
+          <li data-en="Click More info.">Klik op Meer info.</li>
+          <li data-en="Click Run anyway.">Klik op Toch uitvoeren.</li>
+        </ol>
+        <div class="melding-win" role="img" aria-label="Schets van het blauwe venster van Windows. Bij 1 staat Meer info, bij 2 de knop Toch uitvoeren." data-en-aria-label="Sketch of the blue Windows window. More info is marked 1, the Run anyway button is marked 2.">
+          <p class="titel" data-en="Windows protected your PC">Windows heeft uw pc beschermd</p>
+          <p class="regel"><span class="nr">1</span><u data-en="More info">Meer info</u></p>
+          <p class="knoppen"><span class="nr">2</span><span class="vak" data-en="Run anyway">Toch uitvoeren</span><span class="vak vaag" data-en="Don't run">Niet uitvoeren</span></p>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="deel zacht" id="vragen">
+  <div class="breed vragen-rooster">
+    <div class="vragen-kop">
+      <p class="kopje" data-en="Questions">Vragen</p>
+      <h2 data-en="Good to know">Goed om te weten</h2>
+    </div>
+
+    <div class="vragen">
+      <details>
+        <summary><span data-en="Is Hop really free?">Is Hop echt gratis?</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.200" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></summary>
+        <p data-en="Yes. Hop costs nothing and you do not need an account.">Ja. Hop kost niets en je hoeft geen account te maken.</p>
+      </details>
+      <details>
+        <summary><span data-en="What do I need?">Wat heb ik nodig?</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.200" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></summary>
+        <p data-en="Hop on both computers. It runs on a Mac with macOS 11 or later and on a PC with Windows 10 or 11.">Hop op beide computers. Het werkt op een Mac met macOS 11 of nieuwer en op een pc met Windows 10 of 11.</p>
+      </details>
+      <details>
+        <summary><span data-en="Does anything disappear from my old computer?">Verdwijnt er iets van mijn oude computer?</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.200" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></summary>
+        <p data-en="No. Hop only copies. On your old computer nothing is changed or deleted.">Nee. Hop kopieert alleen. Op je oude computer wordt niets veranderd of gewist.</p>
+      </details>
+      <details>
+        <summary><span data-en="Can I go from Windows to Mac, or the other way round?">Kan ik van Windows naar Mac, of andersom?</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.200" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></summary>
+        <p data-en="Yes. Your apps are installed again on the new computer, in the version for that system. Not every setting can be carried over between the two. The report tells you what is left for you.">Ja. Je programma's worden op de nieuwe computer opnieuw geïnstalleerd, in de versie voor dat systeem. Niet elke instelling is tussen die twee over te zetten. In het verslag staat wat je nog zelf doet.</p>
+      </details>
+      <details>
+        <summary><span data-en="My computers are not in the same place. Does it still work?">Mijn computers staan niet bij elkaar. Kan het dan ook?</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.200" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></summary>
+        <p data-en="Yes. Send everything encrypted over the internet, up to 25 GB. Or put it in a single file on a USB drive and open that on your new computer.">Ja. Verstuur alles versleuteld via internet, tot 25 GB. Of zet het in één bestand op een USB-schijf en open dat op je nieuwe computer.</p>
+      </details>
+      <details>
+        <summary><span data-en="What if I don't like the result?">Wat als het resultaat niet bevalt?</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.200" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></summary>
+        <p data-en="Then you undo it. Hop keeps what was on your new computer and puts it back with one button.">Dan maak je het ongedaan. Hop bewaart wat er op je nieuwe computer stond en zet dat met één knop terug.</p>
+      </details>
+      <details>
+        <summary><span data-en="How long does it take?">Hoe lang duurt het?</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.200" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></summary>
+        <p data-en="That depends on how much you take along and how fast your connection is. Along the way, Hop shows how far it is and how long it still needs. If the connection drops, Hop carries on from where it was.">Dat hangt af van hoeveel je meeneemt en hoe snel je verbinding is. Onderweg zie je hoe ver Hop is en hoe lang het nog duurt. Valt de verbinding weg, dan gaat Hop verder waar hij was.</p>
+      </details>
+    </div>
+  </div>
+</section>
+
+<section class="slot">
+  <div class="breed">
+    <h2 data-en="Your new computer, &lt;br class=&quot;breek&quot;&gt;the way you know the old one.">Je nieuwe computer, <br class="breek">zoals je de oude kent.</h2>
+    <div class="acties">
+      <a class="knop hoofd groot voor-mac" href="/download/Hop.dmg">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.200" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7.500 10.500L12 15l4.500-4.500"/><path d="M5 19.500h14"/></svg>
+        <span data-en="Download for Mac">Download voor Mac</span>
+      </a>
+      <a class="knop hoofd groot voor-win" href="/download/Hop-setup.exe">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.200" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7.500 10.500L12 15l4.500-4.500"/><path d="M5 19.500h14"/></svg>
+        <span data-en="Download for Windows">Download voor Windows</span>
+      </a>
+    </div>
+    <p class="onder alleen-mobiel" data-en="Open hop.aaltun.nl on your Mac or Windows PC.">Open hop.aaltun.nl op je Mac of Windows-pc.</p>
+    <p class="onder">
+      <span data-en="Free, no account.">Gratis, geen account.</span>
+      <span class="alleen-mac"><a href="/download/Hop-setup.exe" data-en="Or download for Windows">Of download voor Windows</a></span>
+      <span class="alleen-win"><a href="/download/Hop.dmg" data-en="Or download for Mac">Of download voor Mac</a></span>
+    </p>
+  </div>
+</section>
+
+</main>
+
+<footer class="voet">
+  <div class="breed">
+    <p class="van"><span data-en="An app by aaltun">Een app van aaltun</span>, <span id="jaar">2026</span></p>
+    <a href="https://github.com/abdullahaltun70/verhuis" rel="noopener" data-en="Source code">Broncode</a>
+    <a href="#download">Download</a>
+    <a href="#" data-en="Back to top">Naar boven</a>
+  </div>
+</footer>
+
+<script>
+(function () {
+  var d = document.documentElement;
+  var nl = new Map();
+  var versie = null;
+  var teksten = {
+    nl: {
+      titel: "Hop. Alles van je oude computer naar je nieuwe.",
+      versie: "Versie {v}.",
+      gekopieerd: "De link is gekopieerd. Plak hem in een bericht aan jezelf.",
+      knop: "English",
+      knoptaal: "en",
+    },
+    en: {
+      titel: "Hop. Everything from your old computer to your new one.",
+      versie: "Version {v}.",
+      gekopieerd: "The link is copied. Paste it into a message to yourself.",
+      knop: "Nederlands",
+      knoptaal: "nl",
+    },
+  };
+
+  function toonVersie(taal) {
+    if (!versie) return;
+    document.querySelectorAll(".versie").forEach(function (el) {
+      el.textContent = teksten[taal].versie.replace("{v}", versie);
+      el.hidden = false;
+    });
+  }
+
+  function wissel(el, sleutel, taal, lees, schrijf) {
+    var bewaard = nl.get(el) || {};
+    if (!(sleutel in bewaard)) { bewaard[sleutel] = lees(); nl.set(el, bewaard); }
+    schrijf(taal === "en" ? el.getAttribute(sleutel) : bewaard[sleutel]);
+  }
+
+  function zetTaal(taal) {
+    d.lang = taal;
+    d.dataset.taal = taal;
+    document.title = teksten[taal].titel;
+    document.querySelectorAll("[data-en]").forEach(function (el) {
+      wissel(el, "data-en", taal, function () { return el.innerHTML; }, function (w) { el.innerHTML = w; });
+    });
+    document.querySelectorAll("[data-en-alt]").forEach(function (el) {
+      wissel(el, "data-en-alt", taal, function () { return el.alt; }, function (w) { el.alt = w; });
+    });
+    document.querySelectorAll("[data-en-aria-label]").forEach(function (el) {
+      wissel(el, "data-en-aria-label", taal, function () { return el.getAttribute("aria-label"); }, function (w) { el.setAttribute("aria-label", w); });
+    });
+    document.querySelectorAll("[data-taalbeeld]").forEach(function (el) {
+      var eigenschap = el.tagName === "SOURCE" ? "srcset" : "src";
+      el.setAttribute(eigenschap, el.getAttribute(eigenschap).replace(/-(nl|en)\.webp/, "-" + taal + ".webp"));
+    });
+    var knop = document.getElementById("taal");
+    knop.lang = teksten[taal].knoptaal;
+    document.getElementById("taal-naam").textContent = teksten[taal].knop;
+    document.getElementById("deel-gelukt").textContent = "";
+    toonVersie(taal);
+  }
+
+  if (d.dataset.taal === "en") zetTaal("en");
+
+  document.getElementById("taal").addEventListener("click", function () {
+    var nieuw = d.dataset.taal === "en" ? "nl" : "en";
+    try { localStorage.setItem("hop-taal", nieuw); } catch (e) {}
+    zetTaal(nieuw);
+  });
+
+  fetch("/versie.json", { cache: "no-cache" })
+    .then(function (r) { return r.ok ? r.json() : null; })
+    .then(function (v) {
+      if (v && /^[0-9][0-9A-Za-z.\-]*$/.test(v.versie || "")) { versie = v.versie; toonVersie(d.dataset.taal); }
+    })
+    .catch(function () {});
+
+  document.getElementById("deel").addEventListener("click", function () {
+    var adres = "https://hop.aaltun.nl/";
+    var gelukt = document.getElementById("deel-gelukt");
+    if (navigator.share) {
+      navigator.share({ title: "Hop", url: adres }).catch(function () {});
+    } else if (navigator.clipboard) {
+      navigator.clipboard.writeText(adres).then(function () {
+        gelukt.textContent = teksten[d.dataset.taal].gekopieerd;
+      }).catch(function () {});
+    }
+  });
+
+  document.getElementById("jaar").textContent = String(Math.max(2026, new Date().getFullYear()));
+})();
+</script>
+</body>
+</html>
