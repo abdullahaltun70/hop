@@ -1,4 +1,4 @@
-//! Route via internet: de relay op hop.aaltun.nl (Cloudflare Worker, R2).
+//! Route via internet: de relay hop-site (Cloudflare Worker, R2).
 //!
 //! De bundelstroom gaat in delen van hooguit 16 MiB naar de relay. Elk deel is een
 //! eigen versleutelde stroom (`crypto::Versleutelaar`) met aad `"hop internet v1"`
@@ -16,7 +16,7 @@ use std::sync::Arc;
 use std::time::{Duration, Instant};
 
 /// Adres van de relay. Te vervangen met de omgevingsvariabele `HOP_RELAY`.
-pub const RELAY: &str = "https://hop.aaltun.nl";
+pub const RELAY: &str = "https://hop-site.a-altun70.workers.dev";
 /// Reserve-adres op workers.dev (zelfde Worker).
 pub const RELAY_RESERVE: &str = "https://hop-site.a-altun70.workers.dev";
 /// Klare tekst per deel.

@@ -1,7 +1,7 @@
 //! Route via een bestand: één `<naam>.hop`, versleuteld met een wachtwoord.
 //!
-//! Kop (31 bytes plus zout):
-//! `"HOPFILE\0"` (8) | versie u16 BE (1) | geheugen KiB u32 | rondes u32 | parallel u32 |
+//! Kop (27 bytes plus zout):
+//! `"HOP1"` (4) | versie u16 BE (1) | geheugen KiB u32 | rondes u32 | parallel u32 |
 //! lengte zout u8 | zout (16). Daarna de versleutelde stroom (`crypto`), met als aad
 //! `"hop bestand v1"`. De sleutel komt uit Argon2id(wachtwoord, zout, parameters).
 
@@ -12,7 +12,7 @@ use std::fs::{self, File};
 use std::io::{BufReader, BufWriter, Read, Write};
 use std::path::{Path, PathBuf};
 
-const MAGIE: &[u8; 8] = b"HOPFILE\0";
+const MAGIE: &[u8; 4] = b"HOP1";
 const VERSIE: u16 = 1;
 const AAD: &[u8] = b"hop bestand v1";
 
@@ -61,12 +61,12 @@ pub fn schrijf(pad: &Path, wachtwoord: &str, param: Argon2Param, vul: impl FnOnc
 pub fn open(pad: &Path, wachtwoord: &str) -> Result<Ontsleutelaar<BufReader<File>>> {
     let f = File::open(pad).map_err(|_| melding("Dit bestand kan ik niet openen.", "I can't open this file."))?;
     let mut r = BufReader::with_capacity(1 << 20, f);
-    let mut kop = [0u8; 8 + 2 + 12 + 1];
+    let mut kop = [0u8; 4 + 2 + 12 + 1];
     r.read_exact(&mut kop).map_err(|_| geen_hopbestand())?;
-    if &kop[..8] != MAGIE {
+    if &kop[..4] != MAGIE {
         return Err(geen_hopbestand());
     }
-    let versie = u16::from_be_bytes([kop[8], kop[9]]);
+    let versie = u16::from_be_bytes([kop[4], kop[5]]);
     if versie > VERSIE {
         return Err(melding(
             "Dit bestand komt van een nieuwere Hop. Werk Hop eerst bij.",
@@ -74,8 +74,8 @@ pub fn open(pad: &Path, wachtwoord: &str) -> Result<Ontsleutelaar<BufReader<File
         ));
     }
     let getal = |i: usize| u32::from_be_bytes([kop[i], kop[i + 1], kop[i + 2], kop[i + 3]]);
-    let param = Argon2Param { geheugen_kib: getal(10), rondes: getal(14), parallel: getal(18) };
-    let zout_len = kop[22] as usize;
+    let param = Argon2Param { geheugen_kib: getal(6), rondes: getal(10), parallel: getal(14) };
+    let zout_len = kop[18] as usize;
     if !(8..=64).contains(&zout_len) {
         return Err(geen_hopbestand());
     }
