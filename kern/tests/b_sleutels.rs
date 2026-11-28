@@ -152,7 +152,8 @@ fn wifi_mac_naar_windows_en_mac() {
     bron.antwoord("networksetup -listpreferredwirelessnetworks en0", "Preferred networks on en0:\n\tThuis\n\tCafé \"Open\"\n");
     // Uitvoer van het beheerdersscript: ssid-hex TAB wachtwoord-hex.
     let hexen = |s: &str| s.bytes().map(|b| format!("{b:02x}")).collect::<String>();
-    bron.antwoord("osascript -e do shell script", &format!("{}\t{}\n{}\t\n", hexen("Thuis"), hexen("geheim & <1>"), hexen("Café \"Open\"")));
+    let plist = "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<plist version=\"1.0\"><dict><key>wifi.network.ssid.Café \"Open\"</key><dict><key>SupportedSecurityTypes</key><string>Open</string></dict><key>wifi.network.ssid.Thuis</key><dict><key>SupportedSecurityTypes</key><string>WPA2 Personal</string></dict></dict></plist>\n";
+    bron.antwoord("osascript -e do shell script", &format!("{}\t{}\n{}\t\n---PLIST---\n{plist}", hexen("Thuis"), hexen("geheim & <1>"), hexen("Café \"Open\"")));
     let bron = Arc::new(bron);
     let omg = omgeving(Os::Mac, &t.path().join("bron"), bron.clone());
     let (o, inhoud, map) = pak_in(&WifiVerzamelaar, &omg, "wifi", t.path());
@@ -161,6 +162,7 @@ fn wifi_mac_naar_windows_en_mac() {
     assert!(bron.regels().iter().any(|r| r.contains("with administrator privileges")));
     let netwerken: Vec<Netwerk> = serde_json::from_slice(&fs::read(map.join("netwerken.json")).unwrap()).unwrap();
     assert_eq!(netwerken[0].wachtwoord.as_deref(), Some("geheim & <1>"));
+    assert_eq!((netwerken[0].beveiliging.as_str(), netwerken[1].beveiliging.as_str()), ("wpa2", "open"));
 
     // Naar Windows: een profiel per netwerk via netsh.
     let doel = Arc::new(Nep::default());
@@ -206,4 +208,21 @@ fn wifi_windows_naar_mac() {
     assert_eq!(s.len(), 1);
     assert_eq!(s[0].opdracht[3..], ["Thuis", "0", "WPA3", "wachtwoord1"]);
     let _ = WifiVerzamelaar.naam();
+}
+
+#[test]
+fn wifi_mac_zonder_wachtwoord_en_soort_raadt_niet() {
+    let t = tempfile::tempdir().unwrap();
+    let bron = Nep::default();
+    bron.antwoord("networksetup -listallhardwareports", MAC_POORTEN);
+    bron.antwoord("networksetup -listpreferredwirelessnetworks en0", "Preferred networks on en0:\n\tGeweigerd\n");
+    // De gebruiker weigerde: geen wachtwoord, geen lijst met soorten.
+    let omg = omgeving(Os::Mac, &t.path().join("bron"), Arc::new(bron));
+    let (_, inhoud, map) = pak_in(&WifiVerzamelaar, &omg, "wifi", t.path());
+    let doel = Nep::default();
+    doel.antwoord("networksetup -listallhardwareports", MAC_POORTEN);
+    let mut h = herstel(Os::Mac, Os::Mac, t.path(), Arc::new(doel));
+    let u = zet_neer(&WifiHersteller, &inhoud, &map, &mut h);
+    assert_eq!(u.status, Status::Deels);
+    assert!(h.beheerder_stappen().is_empty(), "geen open netwerk verzinnen");
 }

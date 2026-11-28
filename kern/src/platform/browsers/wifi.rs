@@ -26,7 +26,7 @@ use std::path::{Path, PathBuf};
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Netwerk {
     pub ssid: String,
-    /// "open", "wep", "wpa", "wpa2", "wpa3", "zakelijk".
+    /// "open", "wep", "wpa", "wpa2", "wpa3", "zakelijk", "onbekend".
     pub beveiliging: String,
     pub wachtwoord: Option<String>,
     /// Windows-bron: naam van het oorspronkelijke profielbestand in de bundel.
@@ -89,10 +89,62 @@ pub fn mac_leesscript(ssids: &[String]) -> String {
             sh_citeer(ssid)
         ));
     }
+    // Soort beveiliging per netwerk (alleen root mag dit bestand lezen).
+    s.push_str("echo '---PLIST---'; /usr/bin/plutil -convert xml1 -o - /Library/Preferences/com.apple.wifi.known-networks.plist 2>/dev/null\n");
     s
 }
 
+/// Soort beveiliging per SSID uit `com.apple.wifi.known-networks.plist`. De
+/// indeling van dat bestand is niet gedocumenteerd: we zoeken per netwerk naar
+/// bekende woorden in de waarden ("WPA3", "WPA2", "WEP", "Open").
+pub fn lees_bekende_plist(xml: &str) -> Vec<(String, String)> {
+    let Ok(v) = plist_b::Value::from_reader_xml(xml.as_bytes()) else { return vec![] };
+    let Some(d) = v.as_dictionary() else { return vec![] };
+    fn tekst(v: &plist_b::Value, uit: &mut String) {
+        match v {
+            plist_b::Value::String(s) => {
+                uit.push_str(s);
+                uit.push(' ');
+            }
+            plist_b::Value::Dictionary(d) => {
+                for (k, w) in d {
+                    uit.push_str(k);
+                    uit.push(' ');
+                    tekst(w, uit);
+                }
+            }
+            plist_b::Value::Array(a) => a.iter().for_each(|w| tekst(w, uit)),
+            _ => {}
+        }
+    }
+    let mut uit = vec![];
+    for (k, w) in d {
+        let Some(ssid) = k.strip_prefix("wifi.network.ssid.") else { continue };
+        let mut t = String::new();
+        tekst(w, &mut t);
+        let t = t.to_uppercase();
+        let soort = if t.contains("WPA3") && !t.contains("WPA2") {
+            "wpa3"
+        } else if t.contains("WPA2") || t.contains("WPA3") {
+            "wpa2"
+        } else if t.contains("WPA") {
+            "wpa"
+        } else if t.contains("WEP") {
+            "wep"
+        } else if t.contains("802.1X") || t.contains("ENTERPRISE") || t.contains("EAP") {
+            "zakelijk"
+        } else if t.contains("OPEN") || t.contains("NONE") {
+            "open"
+        } else {
+            continue;
+        };
+        uit.push((ssid.to_string(), soort.to_string()));
+    }
+    uit
+}
+
 pub fn lees_mac_uitvoer(tekst: &str) -> Vec<(String, Option<String>)> {
+    let tekst = tekst.split("---PLIST---").next().unwrap_or_default();
     tekst
         .lines()
         .filter_map(|l| {
@@ -254,6 +306,7 @@ impl Verzamelaar for WifiVerzamelaar {
             Os::Mac => {
                 let ssids: Vec<String> = serde_json::from_value(o.meta.get("netwerken").cloned().unwrap_or_default()).unwrap_or_default();
                 let mut wachtwoorden: Vec<(String, Option<String>)> = vec![];
+                let mut soorten: Vec<(String, String)> = vec![];
                 if !omg.proef && !ssids.is_empty() {
                     let map = tijdelijke_map("lees")?;
                     let script = map.join("lees.sh");
@@ -263,13 +316,23 @@ impl Verzamelaar for WifiVerzamelaar {
                     let _ = fs::remove_dir_all(&map);
                     if let Ok(r) = r {
                         if r.ok() {
-                            wachtwoorden = lees_mac_uitvoer(&r.tekst());
+                            let t = r.tekst();
+                            wachtwoorden = lees_mac_uitvoer(&t);
+                            if let Some((_, xml)) = t.split_once("---PLIST---") {
+                                soorten = lees_bekende_plist(xml.trim_start());
+                            }
                         }
                     }
                 }
                 for s in ssids {
                     let w = wachtwoorden.iter().find(|(n, _)| *n == s).and_then(|(_, w)| w.clone());
-                    let beveiliging = if w.is_some() { "wpa2" } else { "open" }.to_string();
+                    let bekend = soorten.iter().find(|(n, _)| *n == s).map(|(_, b)| b.clone());
+                    // Geen wachtwoord en geen bekende soort: niet raden, op het doel overslaan.
+                    let beveiliging = match (&w, bekend) {
+                        (_, Some(b)) => b,
+                        (Some(_), None) => "wpa2".into(),
+                        (None, None) => "onbekend".into(),
+                    };
                     netwerken.push(Netwerk { ssid: s, beveiliging, wachtwoord: w, xml: None });
                 }
             }

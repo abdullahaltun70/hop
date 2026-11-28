@@ -76,6 +76,59 @@ Stand: 28-11-2026. Tak `s/b`. Code in `kern/src/platform/browsers/`, tests in `k
   "log opnieuw in". Stond de app op het doel al gestart (eigen sleutel), dan overschrijven we
   niets: "log in de app opnieuw in".
 
+## Ontwerpkeuzes die afwijken van de letter van SPEC 4.2
+
+- **Ontsleutelen op het doel, met de sleutel van de bron.** SPEC zegt "ontsleutelen op de bron".
+  Wij nemen de sleutel van de bron mee in de (versleutelde) bundel (`geheim.json`) en zetten op het
+  doel om naar de sleutel en het formaat van het doel. Zelfde veiligheid (de bundel is versleuteld),
+  maar één codepad voor alle vier OS-paren, en Mac naar Mac hoeft zo niets om te zetten: het
+  wachtwoord gaat terug in de sleutelhanger. Uitzondering die wel op de bron moet: oude
+  Windows-waarden zonder kop (rauwe DPAPI, van voor Chrome 80) worden op de bron omgezet naar v10.
+- **Bestaande sleutel op het doel blijft staan.** Draaide de browser al op de nieuwe Mac, dan lezen
+  we die sleutel (de Mac vraagt dan één keer) en zetten de cookies om. We overschrijven geen
+  sleutelhangeritem, want het oude terugzetten zou het geheim op schijf vragen.
+- **Sleutelhanger lezen en schrijven via `/usr/bin/security`**, niet via het Security-framework,
+  zodat alles via de `Uitvoerder` gaat en testbaar is. Gevolg: de vraag van de Mac noemt
+  "security" in plaats van "Verhuis". Generieke items die wij schrijven vertrouwen `security`
+  zelf; CLI's die via `security` werken (gh, Claude Code) lezen ze zonder vraag. Apps die het
+  framework zelf gebruiken vragen één keer.
+
+## Windows-proeven die nog op de runner moeten (`.github/workflows/b-windows.yml`, niet gestart)
+
+- Alle gewone tests op Windows.
+- DPAPI echt (beschermen en terug) en referentiebeheer echt, plus of `cmdkey /delete:<doel>` (de
+  tegen-opdracht bij terugdraaien) een generieke referentie weghaalt.
+- Chrome op de runner: cookie zetten, inpakken, neerzetten in een tweede gebruikersmap, terug
+  lezen. Laat ook zien of Chrome op Windows met een eigen map v20 schrijft (dan komt het cookie
+  eerlijk niet mee, de stap meldt dat).
+- Kruislings: de vastgelegde bundel van Chrome 158 op deze Mac (`kern/tests/b_data/mac-chrome`,
+  wachtwoord "mock_password", geen echt geheim) neerzetten op Windows en het cookie in Chrome
+  terug lezen. Dit is de proef of Chrome op Windows onze v10 met AES-GCM accepteert.
+- `b-mac.yml`: dezelfde Chrome-proef als hier, op een verse Mac.
+
+## Niet getest
+
+- Wifi: niets echt gedraaid (vraagt beheerder op deze Mac; de runner heeft geen wifi). Of macOS
+  bij het lezen als beheerder per netwerk nog een venster toont, is niet gemeten. De code raadt
+  niets: zonder wachtwoord en zonder bekende soort slaat het doel het netwerk over met de melding
+  "kies ze zelf in de wifi-lijst". Mac naar Mac met dezelfde Apple Account synchroniseert wifi
+  ook via iCloud.
+- Safari op een echte Mac (vraagt Volledige schijftoegang; Verhuis heeft die hier niet).
+- Edge, Brave, Arc, Vivaldi, Opera, Chromium: zelfde code als Chrome, alleen paden en namen uit
+  een tabel; niet met de echte browser gedraaid. Opera met het profiel in de wortel is alleen
+  via de code ondersteund.
+- Firefox zelf (alleen Zen, dezelfde motor en hetzelfde profielformaat). Of een verse
+  Firefox-installatie zonder `[Install...]`-sectie ons profiel met `Default=1` kiest: aangenomen.
+- Kruislings Chrome-profiel: `Secure Preferences` heeft controlewaarden die aan het apparaat
+  gebonden zijn; Chrome kan daardoor enkele instellingen terugzetten. Niet gemeten.
+
 ## Open punten
 
-(wordt bijgewerkt)
+- Electron-inlog op Windows schrijft de sleutel in `Local State` van de app. Dat bestand komt
+  van stroom A; onze hersteller draait na AppGegevens (volgorde 3.4). Staat de map van de app er
+  niet, dan slaan we over met een regel.
+- `sleutels:<cask>` gebruikt de cask-token als sleutel (`hoort_bij: app:<cask>`), uit een tabel
+  van 18 bekende apps; onbekende "<Naam> Safe Storage"-items krijgen `sleutels:<naam>` zonder
+  `hoort_bij`.
+- Standaardbrowser op een Mac-doel wordt niet bepaald (niet nodig: alleen Safari en Arc hebben
+  geen tegenhanger, en die bestaan op de Mac).

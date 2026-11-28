@@ -338,10 +338,16 @@ impl Verzamelaar for ChromiumVerzamelaar {
             Os::Mac if omg.proef => None,
             Os::Mac => {
                 let kc = Sleutelhanger::new(omg.uitvoerder.as_ref(), self.d.sleutelhanger.clone());
+                // Het echte account uit de lijst (vraagt niets); de tabel is alleen terugval.
+                let account = kc
+                    .lijst()
+                    .ok()
+                    .and_then(|l| l.into_iter().find(|i| i.dienst == b.mac_dienst).map(|i| i.account))
+                    .unwrap_or_else(|| b.mac_account.to_string());
                 match kc.lees(b.mac_dienst, None) {
                     Ok(w) => Some(Geheim::Mac {
                         dienst: b.mac_dienst.into(),
-                        account: b.mac_account.into(),
+                        account,
                         wachtwoord: String::from_utf8_lossy(&w).into_owned(),
                     }),
                     Err(e) => {
@@ -467,9 +473,9 @@ impl ChromiumHersteller {
     fn sleutel_mac(&self, b: &Browser, geheim: Option<&Geheim>, h: &mut Herstel) -> Result<DoelSleutel> {
         let kc = Sleutelhanger::new(h.uitvoerder.as_ref(), self.d.sleutelhanger.clone());
         let mut ds = DoelSleutel { sleutel: None, kop: self.d.mac_kop, regels: vec![], handmatig: vec![] };
-        if kc.bestaat(b.mac_dienst, Some(b.mac_account))? {
+        if kc.bestaat(b.mac_dienst, None)? {
             // Er staat al een sleutel (de browser draaide hier al): die blijft, wij zetten om.
-            match kc.lees(b.mac_dienst, Some(b.mac_account)) {
+            match kc.lees(b.mac_dienst, None) {
                 Ok(w) => ds.sleutel = Some(BrowserSleutel::mac(&w)),
                 Err(_) => ds.regels.push(t(
                     "De sleutelhanger gaf de sleutel van deze browser niet vrij; ingelogde sites en wachtwoorden zijn niet overgezet.",
@@ -478,14 +484,14 @@ impl ChromiumHersteller {
             }
             return Ok(ds);
         }
-        let wachtwoord = match geheim {
-            Some(Geheim::Mac { wachtwoord, .. }) => wachtwoord.clone(),
-            _ => nieuw_mac_wachtwoord()?,
+        let (wachtwoord, account) = match geheim {
+            Some(Geheim::Mac { wachtwoord, account, .. }) => (wachtwoord.clone(), account.clone()),
+            _ => (nieuw_mac_wachtwoord()?, b.mac_account.to_string()),
         };
         let app = h.programmas.join(b.mac_app);
         let apps: Vec<&Path> = if app.exists() { vec![app.as_path()] } else { vec![] };
-        kc.schrijf(b.mac_dienst, b.mac_account, Some(b.mac_dienst), wachtwoord.as_bytes(), &apps)?;
-        let tegen = kc.verwijder_opdracht(b.mac_dienst, b.mac_account);
+        kc.schrijf(b.mac_dienst, &account, Some(b.mac_dienst), wachtwoord.as_bytes(), &apps)?;
+        let tegen = kc.verwijder_opdracht(b.mac_dienst, &account);
         let tegen_ref: Vec<&str> = tegen.iter().map(|s| s.as_str()).collect();
         h.bij_terugdraaien("security", &tegen_ref);
         ds.sleutel = Some(BrowserSleutel::mac(wachtwoord.as_bytes()));
