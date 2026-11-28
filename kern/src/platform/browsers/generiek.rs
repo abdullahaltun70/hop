@@ -128,6 +128,8 @@ pub fn herschrijf(i: &Item, h: &Herstel) -> Item {
 const VEEL_VRAGEN: usize = 5;
 
 fn tekst_aantal(n: usize) -> Tekst {
+    // Meer dan een handvol vragen is voor de meeste mensen te veel: dan staat het
+    // uit, en zegt de uitleg waarom.
     if n <= VEEL_VRAGEN {
         t(&format!("{n} opgeslagen inloggegevens. Je Mac vraagt per item je wachtwoord."), &format!("{n} saved sign-ins. Your Mac asks for your password for each one."))
     } else {
@@ -183,8 +185,6 @@ impl Verzamelaar for SleutelsVerzamelaar {
                         uitleg: Some(tekst_aantal(n)),
                         grootte: 0,
                         aantal: Some(n as u64),
-                        // Meer dan een handvol wachtwoordvragen is voor de meeste mensen te
-                        // veel: dan staat het uit, en zegt de uitleg waarom.
                         standaard_aan: n <= VEEL_VRAGEN,
                         hoort_bij: g.hoort_bij.map(String::from),
                         naar_mac: Dekking::Volledig,

@@ -226,8 +226,9 @@ pub fn windows_profiel(n: &Netwerk) -> String {
     )
 }
 
+/// Een eigen lege tijdelijke map. Met een teller erin: twee taken tegelijk (of
+/// twee tests in één proces) mogen elkaars map niet weggooien.
 fn tijdelijke_map(naam: &str) -> Result<PathBuf> {
-    // Uniek per aanroep: twee tegelijk (tests, of scan en inpakken) mogen elkaars map niet weggooien.
     static TELLER: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
     let n = TELLER.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
     let p = std::env::temp_dir().join(format!("hop-b-wifi-{}-{n}-{naam}", std::process::id()));

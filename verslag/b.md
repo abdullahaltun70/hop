@@ -1,7 +1,9 @@
 # Verslag stroom B: browsers, sleutels, wifi (Hop)
 
 Stand: 28-11-2026. Tak `s/b`. Code in `kern/src/platform/browsers/`, tests in `kern/tests/b_*.rs`,
-runnerproef in `.github/workflows/b-proef.yml` (laatste geslaagde run: 46148004638).
+runnerproef in `.github/workflows/b-proef.yml` (vervangt b-mac.yml en b-windows.yml).
+Laatste runs na samenvoegen met main: b-proef 46149112934 groen (alle vier jobs), alles.yml
+46148698283 op `s/b`: alle tests van B groen op Mac en Windows (rood alleen door `k_direct` van K).
 
 ## Wat er is
 
@@ -19,7 +21,7 @@ runnerproef in `.github/workflows/b-proef.yml` (laatste geslaagde run: 461480046
 Arc voor Windows staat in een Store-pakketmap (`Packages/TheBrowserCompany.Arc_*/...`); is Arc
 daar niet, dan gaan alleen de bladwijzers mee naar de standaardbrowser.
 
-## Bewezen op de runners (run 46148004638, alles groen)
+## Bewezen op de runners (runs 46148004638 en 46149112934, alles groen)
 
 Elke proef: een browser zet via een lokaal servertje een nepcookie, Hop pakt het profiel in, zet het
 neer in een andere gebruikersmap (of op het andere OS, de bundel gaat als artefact van job naar
@@ -113,6 +115,15 @@ krijgt de stap "Log opnieuw in: typ `gh auth login`" (of `docker login`, `supaba
   of een HTML-bestand in Documenten met een stap om het te importeren.
 - Electron-inlog en sleutelhanger kruislings: `Dekking::Niet`, "log opnieuw in". Draaide de app op
   het doel al: niets overschreven, "log in de app opnieuw in".
+
+## Reparaties na samenvoegen met main (28-11)
+
+- Wifi: de tijdelijke map had per proces één naam; twee taken tegelijk (in de tests: twee tests)
+  gooiden elkaars map weg ("No such file" op de Mac, "Access is denied" op Windows). Nu met teller.
+- Op Windows: een test hield de bundel open (Firefox), en `security -i` weigerde paden met een
+  backslash (Mac-doel nagebootst op Windows). Beide waren al hersteld op `s/b`; geen fout in de
+  hersteller zelf.
+- De regel uit main "standaard uit bij meer dan vijf wachtwoordvragen" geldt nu per sleutelgroep.
 
 ## Open punten
 
