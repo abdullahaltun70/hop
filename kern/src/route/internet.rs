@@ -1,7 +1,7 @@
-//! Route via internet: de relay op verhuis.aaltun.nl (Cloudflare Worker, R2).
+//! Route via internet: de relay hop-site (Cloudflare Worker, R2).
 //!
 //! De bundelstroom gaat in delen van hooguit 16 MiB naar de relay. Elk deel is een
-//! eigen versleutelde stroom (`crypto::Versleutelaar`) met aad `"verhuis internet v1"`
+//! eigen versleutelde stroom (`crypto::Versleutelaar`) met aad `"hop internet v1"`
 //! en als voorvoegsel `10 willekeurige bytes | laatste (1) | deelindex u64 BE (8)`.
 //! De ontvanger controleert index en laatste-vlag, zodat de relay geen delen kan
 //! verwisselen of weglaten. Zending-id en sleutel komen uit de code (`InternetCode`).
@@ -15,17 +15,17 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
-/// Adres van de relay. Te vervangen met de omgevingsvariabele `VERHUIS_RELAY`.
-pub const RELAY: &str = "https://verhuis.aaltun.nl";
+/// Adres van de relay. Te vervangen met de omgevingsvariabele `HOP_RELAY`.
+pub const RELAY: &str = "https://hop-site.a-altun70.workers.dev";
 /// Reserve-adres op workers.dev (zelfde Worker).
-pub const RELAY_RESERVE: &str = "https://verhuis-site.a-altun70.workers.dev";
+pub const RELAY_RESERVE: &str = "https://hop-site.a-altun70.workers.dev";
 /// Klare tekst per deel.
 pub const DEEL: usize = 16 << 20;
 /// Zoveel delen neemt de relay aan (net onder 25 GB).
 pub const MAX_DELEN: u64 = 1489;
 /// Grootste bundel via internet, in bytes klare tekst.
 pub const GRENS: u64 = MAX_DELEN * DEEL as u64;
-const AAD: &[u8] = b"verhuis internet v1";
+const AAD: &[u8] = b"hop internet v1";
 
 /// Past een bundel van deze geschatte grootte via internet? (Met wat marge voor tar-koppen.)
 pub fn past(grootte: u64) -> bool {
@@ -59,14 +59,14 @@ impl Relay {
         let http = reqwest::blocking::Client::builder()
             .connect_timeout(Duration::from_secs(20))
             .timeout(Duration::from_secs(600))
-            .user_agent(concat!("Verhuis/", env!("CARGO_PKG_VERSION")))
+            .user_agent(concat!("Hop/", env!("CARGO_PKG_VERSION")))
             .build()?;
         Ok(Relay { basis: basis.trim_end_matches('/').to_string(), http })
     }
 
-    /// De relay uit `VERHUIS_RELAY`, anders `RELAY`.
+    /// De relay uit `HOP_RELAY`, anders `RELAY`.
     pub fn standaard() -> Result<Relay> {
-        Relay::new(&std::env::var("VERHUIS_RELAY").unwrap_or_else(|_| RELAY.to_string()))
+        Relay::new(&std::env::var("HOP_RELAY").unwrap_or_else(|_| RELAY.to_string()))
     }
 
     fn url(&self, id: &str, rest: &str) -> String {

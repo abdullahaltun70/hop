@@ -195,7 +195,7 @@ fn annuleren_stopt_het_wachten() {
 
 #[test]
 fn verkeerd_adres() {
-    let e = direct::adressen_voor("bestaat-niet._verhuis._tcp.local.").unwrap_err();
+    let e = direct::adressen_voor("bestaat-niet._hop._tcp.local.").unwrap_err();
     assert!(werk::als_tekst(&e).nl.contains("niet meer vinden"));
     assert_eq!(direct::adressen_voor("192.168.1.20:5000").unwrap().len(), 1);
     assert_eq!(direct::adressen_voor("[fe80::1%5]:5000").unwrap().len(), 1);

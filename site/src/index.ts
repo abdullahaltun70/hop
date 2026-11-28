@@ -1,4 +1,4 @@
-// Site en relay van Verhuis. Zie SPEC.md 3.2.
+// Site en relay van Hop. Zie SPEC.md 3.2.
 //
 // Relay-API (alles onder /api/z/<id>, id is 32 tekens hex):
 //   PUT    /api/z/<id>/<n>     deel n (0-gebaseerd), hooguit 16 MiB plus kop
@@ -7,7 +7,7 @@
 //   GET    /api/z/<id>/<n>     de bytes van deel n
 //   DELETE /api/z/<id>         wist de zending
 //
-// Opslag in R2 (bucket verhuis-zendingen, levenscyclusregel wist na 3 dagen):
+// Opslag in R2 (bucket hop-zendingen, levenscyclusregel wist na 3 dagen):
 //   z/<id>/meta                JSON {klaar, delen, grootte, gemaakt}
 //   z/<id>/<n>                 versleuteld deel
 //   limiet/<datum>/<hash ip>   teller van nieuwe zendingen per IP per dag (IP alleen gehasht)
@@ -84,7 +84,7 @@ async function sha256hex(tekst: string): Promise<string> {
 /** Telt een nieuwe zending voor dit IP. Geeft false boven de grens. */
 async function magNieuw(env: Env, ip: string): Promise<boolean> {
   const dag = new Date().toISOString().slice(0, 10);
-  const sleutel = `limiet/${dag}/${await sha256hex("verhuis " + ip)}`;
+  const sleutel = `limiet/${dag}/${await sha256hex("hop " + ip)}`;
   const o = await env.ZENDINGEN.get(sleutel);
   const n = o ? parseInt(await o.text(), 10) || 0 : 0;
   if (n >= NIEUW_PER_IP_PER_DAG) return false;
@@ -202,7 +202,7 @@ const PAGINA = `<!doctype html>
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Verhuis</title>
+<title>Hop</title>
 <style>
   :root { color-scheme: light dark; --bg: #f7f5f0; --tekst: #1d1b18; --zacht: #6b665e; }
   @media (prefers-color-scheme: dark) { :root { --bg: #161513; --tekst: #f2efe9; --zacht: #a39d93; } }
@@ -215,7 +215,7 @@ const PAGINA = `<!doctype html>
 </head>
 <body>
 <main>
-  <h1>Verhuis komt eraan</h1>
+  <h1>Hop komt eraan</h1>
   <p>Alles van je oude computer naar je nieuwe. Gratis, voor Mac en Windows.</p>
 </main>
 </body>

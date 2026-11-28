@@ -9,12 +9,12 @@ Tak `s/k`, werkmap `/Users/prive/Prive/Verhuis-worktrees/k`.
 | `kern/src/crypto.rs` | STREAM-frames XChaCha20-Poly1305 (1 MiB, nonce = voorvoegsel 19 bytes, teller u32, laatste-vlag), SPAKE2 (`Handdruk`, rollen verzender/ontvanger) met sleutelbevestiging, Argon2id (64 MiB, 3 rondes, parameters in de kop, onredelijke parameters geweigerd), HKDF-SHA256, `InternetCode` (Crockford-base32, 20 tekens, `XXXXX-XXXXX-XXXXX-XXXXX`, invoer ongevoelig voor hoofdletters, streepjes, spaties, O/0, I/L/1). Codes uit `OsRng`. |
 | `kern/src/bundel.rs` | `Plan` (plan.json, zonder `meta`), `BundelSchrijver` (Inpakker op tar binnen de frames; plan eerst, manifest laatst; Unix-modus, wijzigingstijd, koppelingen als koppeling; `met_overslaan` voor hervatten; leesfout midden in een bronbestand vult aan zodat de stroom heel blijft), `pak_uit` (strenge padcontrole), `compleet_in` (hervatten), `lees_plan`, `lees_manifest`. `onderdeel_map` ongewijzigd. |
 | `kern/src/route/mod.rs` | `Melding` (fout met `Tekst`), `nieuwe_sessie`, `rfc3339`. |
-| `kern/src/route/direct.rs` | `Ontvanger` (TCP v4 en v6 op alle kaarten, mDNS `_verhuis._tcp.local.` met TXT naam/os/v), `Zoeker` (gevonden en weg), `verbind` + `Verbinding::verstuur`, drie foute codes geeft een nieuwe code, hervatten met `zending`-id, keepalive, annuleren sluit de lijn meteen. |
+| `kern/src/route/direct.rs` | `Ontvanger` (TCP v4 en v6 op alle kaarten, mDNS `_hop._tcp.local.` met TXT naam/os/v), `Zoeker` (gevonden en weg), `verbind` + `Verbinding::verstuur`, drie foute codes geeft een nieuwe code, hervatten met `zending`-id, keepalive, annuleren sluit de lijn meteen. |
 | `kern/src/route/internet.rs` | `Relay`, `Verzender` (delen van 16 MiB, elk een eigen stroom met deelindex en laatste-vlag in het voorvoegsel, opnieuw proberen met terugval), `Ophaler` (wacht op delen die nog komen, controleert index en einde, wist na succes). Grens 1489 delen (net onder 25 GB). |
-| `kern/src/route/bestand.rs` | `.verhuis` met kop (magie, versie, Argon2id-parameters, zout), schrijft eerst naar `.deel` en hernoemt aan het eind, controleert het wachtwoord meteen. |
+| `kern/src/route/bestand.rs` | `.hop` met kop (magie `HOP1`, versie, Argon2id-parameters, zout), schrijft eerst naar `.deel` en hernoemt aan het eind, controleert het wachtwoord meteen. |
 | `kern/src/werk.rs` | Alles hieronder, met een koppeltabel naar SPEC 6 bovenaan het bestand. |
-| `site/` | Worker `verhuis-site` (TypeScript) met de relay-API en de pagina "Verhuis komt eraan". R2-bucket `verhuis-zendingen` aangemaakt, levenscyclusregel `na-3-dagen`. Uitgerold op https://verhuis-site.a-altun70.workers.dev (geen route naar verhuis.aaltun.nl; die staat als commentaar in `site/wrangler.jsonc`). |
-| `.github/workflows/k-windows.yml` | Alleen `workflow_dispatch`, `timeout-minutes: 20`. NIET gestart. |
+| `site/` | Worker `hop-site` (TypeScript) met de relay-API en de pagina "Verhuis komt eraan". R2-bucket `hop-zendingen` aangemaakt, levenscyclusregel `na-3-dagen`. Uitgerold op https://hop-site.a-altun70.workers.dev (nog geen eigen domein; een voorbeeldregel staat als commentaar in `site/wrangler.jsonc`). De oude `verhuis-site` en `verhuis-zendingen` zijn verwijderd.. |
+| `.github/workflows/k-tests.yml` | Op push van `s/k` en met de hand: tests op `windows-latest` en `macos-latest`, plus een bouwcontrole voor Intel-Macs met `MACOSX_DEPLOYMENT_TARGET=11.0`. `timeout-minutes: 20`. |
 
 ## Publieke API van werk.rs en hoe de dirigent hem aanroept
 
@@ -45,16 +45,18 @@ geeft de `Tekst` voor het scherm. Verzamelaars en herstellers zijn een parameter
 | `bewaar_verslag` | `werk::bewaar_verslag(&sessie, None, nl)` (in Documenten, anders de thuismap) |
 | `open` | `werk::open_adres(&adres, &Echt)` |
 
-Vaste mappen: `werk::verhuis_map()`, `ontvangen_map()`, `terug_map()`, `sessie_map(sessie)` (weigert
-onveilige ids). Mac `~/Library/Application Support/Verhuis/{ontvangen,terug}/<sessie>`, Windows
-`%LOCALAPPDATA%\Verhuis\...`.
+Vaste mappen: `werk::hop_map()`, `ontvangen_map()`, `terug_map()`, `sessie_map(sessie)` (weigert
+onveilige ids). Mac `~/Library/Application Support/Hop/{ontvangen,terug}/<sessie>`, Windows
+`%LOCALAPPDATA%\Hop\...`.
 
 Neerzetten: volgorde Apps, AppGegevens, Browsers, Sleutels, Systeem, Ontwikkelaar, Bestanden
 (`werk::VOLGORDE`); falen of paniek van een hersteller geeft `Mislukt` met reden en de rest gaat door;
 een code zonder hersteller wordt eerlijk "kan dit nog niet". Daarna alle beheerdersstappen samen in
 `voer_beheer_uit` (Mac: één `osascript -e 'do shell script "/bin/sh <script>" with administrator
-privileges with prompt "..."'`; Windows: één `Start-Process powershell -Verb RunAs -Wait` die
-`beheer.ps1` draait), per stap een uitkomstbestand; een stap die faalt maakt het onderdeel `Deels`
+privileges with prompt "..."'`; Windows: één `powershell.exe -EncodedCommand` met daarin
+`Start-Process powershell -Verb RunAs -Wait` die `beheer.ps1` draait; alleen Windows PowerShell 5.1
+nodig, script met BOM, elke stap via `ProcessStartInfo` met een opdrachtregel volgens de regels
+van CommandLineToArgvW, dus geen verbouwde aanhalingstekens), per stap een uitkomstbestand; een stap die faalt maakt het onderdeel `Deels`
 met een regel. Dan de `na`-opdrachten (dubbele één keer). `verslag.json` komt in de sessiemap.
 
 ## Getest (allemaal groen)
@@ -72,6 +74,7 @@ met een regel. Dan de `na`-opdrachten (dubbele één keer). `verslag.json` komt 
   drie foute codes geven een nieuwe code (oude werkt niet meer, nieuwe wel); hervatten slaat
   complete bestanden aantoonbaar over; annuleren; verkeerd adres. mDNS-vondst op deze Mac
   (`--ignored`, groen).
+- Hernoemd naar Hop (28-11): mDNS `_hop._tcp.local.`, extensie `.hop`, magie `HOP1`, mappen `Hop`, HKDF-info `hop id` en `hop sleutel`, beheerdersvraag noemt Hop. Rondgang internet en grenstest opnieuw groen op hop-site.
 - `k_bestand.rs` (2): goed en fout wachtwoord, geen klare tekst in het bestand, afgekapt bestand,
   vreemd bestand, leeg wachtwoord.
 - `k_werk.rs` (7): scan met een kapotte verzamelaar; `neerzetten` en `terugdraaien` van begin tot
@@ -94,9 +97,9 @@ met een regel. Dan de `na`-opdrachten (dubbele één keer). `verslag.json` komt 
 
 ## Niet getest of nog op de runner
 
-- `k_windows.rs` (alleen Windows): verhoogde PowerShell met echte stappen (aanhalen van paden met
+- `k_windows.rs` (alleen Windows): verhoogde PowerShell 5.1 met echte stappen (aanhalen van paden met
   spatie en apostrof), `tasklist`, mappen onder `%LOCALAPPDATA%`, Windows-versie. Compileert via de
-  Windows-check; moet nog op de runner (`k-windows.yml`, niet gestart).
+  Windows-check; draait in `k-tests.yml` op de runner (uitslag hieronder).
 - De echte beheerdersvraag van de Mac (`osascript ... with administrator privileges`) is alleen
   getest met een proef-uitvoerder die het script zonder beheerder draait; de vraag zelf niet.
 - Een echte Thunderbolt-brug of netwerkkabel tussen twee apparaten: niet beschikbaar. mDNS meldt
@@ -106,10 +109,7 @@ met een regel. Dan de `na`-opdrachten (dubbele één keer). `verslag.json` komt 
 
 ## Open punten en eerlijk wat niet kan
 
-1. **Standaardrelay:** `internet::RELAY` is `https://verhuis.aaltun.nl`. Tot de dirigent de route zet,
-   werkt de app alleen met `VERHUIS_RELAY=https://verhuis-site.a-altun70.workers.dev`
-   (`RELAY_RESERVE`). Route erbij: regel in `site/wrangler.jsonc` aanzetten en `wrangler deploy`
-   vanuit `site/`.
+1. **Relay-adres:** `internet::RELAY` is nu https://hop-site.a-altun70.workers.dev (werkt meteen). Komt er een eigen domein, dan alleen die constante en de routeregel in `site/wrangler.jsonc` aanpassen; `HOP_RELAY` overschrijft hem.
 2. **`ontvangst.beheerder`:** kan pas zeker zijn na het neerzetten. Nu waar als een onderdeel
    `Toestemming::Beheerder` vraagt of de inpakker `"beheerder": true` in de `meta` van zijn
    `OnderdeelInhoud` zet. Graag doorgeven aan stroom A en B (pkg-installaties, wifi).
@@ -124,5 +124,14 @@ met een regel. Dan de `na`-opdrachten (dubbele één keer). `verslag.json` komt 
    MB/s is ruim boven de lat, dus niet nodig.
 7. De relay telt per IP per dag in R2 (`limiet/<datum>/<sha256 van het IP>`): het IP staat nooit
    leesbaar opgeslagen. Gaat het tellen ooit mis, dan is een tellerobject te wissen met
-   `wrangler r2 object delete verhuis-zendingen/limiet/<datum>/<hash> --remote`.
+   `wrangler r2 object delete hop-zendingen/limiet/<datum>/<hash> --remote`.
 8. `k_bestand.rs` duurt in debug ongeveer 5 s (Argon2id met 64 MiB, drie keer).
+
+## Oudere systemen (macOS 11+, ook Intel; Windows 10 1809+ en 11)
+
+- Mac: alleen `osascript` (`do shell script ... with administrator privileges with prompt`),
+  `ps -axo comm=`, `scutil`, `sw_vers`, `open`; die bestaan allemaal op macOS 11. De workflow
+  controleert de bouw voor `x86_64-apple-darwin` met `MACOSX_DEPLOYMENT_TARGET=11.0`.
+- Windows: alleen Windows PowerShell 5.1, `cmd /c ver`, `tasklist`, `taskkill` zonder `/F`,
+  `explorer`. Geen `pwsh`.
+- mDNS-sd is pure Rust en werkt op beide.

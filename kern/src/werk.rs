@@ -111,30 +111,30 @@ pub fn als_tekst(e: &anyhow::Error) -> Tekst {
 
 // ── Vaste mappen ──
 
-/// De map van Verhuis zelf. Mac: `~/Library/Application Support/Verhuis`,
-/// Windows: `%LOCALAPPDATA%\Verhuis`.
-pub fn verhuis_map() -> PathBuf {
+/// De map van Hop zelf. Mac: `~/Library/Application Support/Hop`,
+/// Windows: `%LOCALAPPDATA%\Hop`.
+pub fn hop_map() -> PathBuf {
     #[cfg(windows)]
     {
         if let Some(l) = std::env::var_os("LOCALAPPDATA") {
-            return PathBuf::from(l).join("Verhuis");
+            return PathBuf::from(l).join("Hop");
         }
-        thuismap().join("AppData").join("Local").join("Verhuis")
+        thuismap().join("AppData").join("Local").join("Hop")
     }
     #[cfg(not(windows))]
     {
-        thuismap().join("Library").join("Application Support").join("Verhuis")
+        thuismap().join("Library").join("Application Support").join("Hop")
     }
 }
 
 /// Waar ontvangen bundels worden uitgepakt (een map per sessie).
 pub fn ontvangen_map() -> PathBuf {
-    verhuis_map().join("ontvangen")
+    hop_map().join("ontvangen")
 }
 
 /// Waar originelen en het logboek per sessie staan (voor "Ongedaan maken").
 pub fn terug_map() -> PathBuf {
-    verhuis_map().join("terug")
+    hop_map().join("terug")
 }
 
 /// De ontvangen map van een sessie. Weigert een sessie-id dat geen veilige naam is.
@@ -191,7 +191,7 @@ pub fn apparaat(uit: &dyn Uitvoerder) -> Apparaat {
     }
 }
 
-/// Heeft Verhuis Volledige schijftoegang? `None` op Windows (niet van toepassing).
+/// Heeft Hop Volledige schijftoegang? `None` op Windows (niet van toepassing).
 pub fn volledige_schijftoegang(thuis: &Path) -> Option<bool> {
     if Os::huidig() == Os::Windows {
         return None;
@@ -546,7 +546,7 @@ pub fn verstuur_internet(
     Ok(())
 }
 
-/// Schrijf de keuze naar een `.verhuis`-bestand met een wachtwoord.
+/// Schrijf de keuze naar een `.hop`-bestand met een wachtwoord.
 pub fn verstuur_bestand(
     pad: &Path,
     wachtwoord: &str,
@@ -636,7 +636,7 @@ pub fn ontvang_internet(code: &str, relay: &Relay, wortel: &Path, klus: &Klus) -
     Ok(sessie)
 }
 
-/// Open een `.verhuis`-bestand en pak het uit.
+/// Open een `.hop`-bestand en pak het uit.
 pub fn ontvang_bestand(pad: &Path, wachtwoord: &str, wortel: &Path, klus: &Klus) -> Result<String> {
     let mut o = bestand::open(pad, wachtwoord)?;
     let (sessie, map) = route::nieuwe_sessie(wortel)?;
@@ -816,7 +816,7 @@ pub fn neerzetten_in(
         let Some(hersteller) = herstellers.iter().find(|x| x.codes().contains(&i.code.as_str())) else {
             uitkomsten.push(mislukt(
                 &i.id,
-                Tekst::new("Deze versie van Verhuis kan dit nog niet neerzetten.", "This version of Verhuis can't place this yet."),
+                Tekst::new("Deze versie van Hop kan dit nog niet neerzetten.", "This version of Hop can't place this yet."),
             ));
             continue;
         };
@@ -890,6 +890,60 @@ fn ps_quote(s: &str) -> String {
     format!("'{}'", s.replace('\'', "''"))
 }
 
+/// Een Windows-opdrachtregel uit losse argumenten, volgens de regels van
+/// CommandLineToArgvW (zoals elk gewoon Windows-programma hem weer opsplitst).
+pub fn windows_opdrachtregel(args: &[String]) -> String {
+    let mut uit = String::new();
+    for (n, a) in args.iter().enumerate() {
+        if n > 0 {
+            uit.push(' ');
+        }
+        if !a.is_empty() && !a.contains([' ', '\t', '\n', '\x0b', '"']) {
+            uit.push_str(a);
+            continue;
+        }
+        uit.push('"');
+        let mut schuin = 0usize;
+        for c in a.chars() {
+            match c {
+                '\\' => schuin += 1,
+                '"' => {
+                    uit.extend(std::iter::repeat_n('\\', schuin * 2 + 1));
+                    uit.push('"');
+                    schuin = 0;
+                }
+                c => {
+                    uit.extend(std::iter::repeat_n('\\', schuin));
+                    schuin = 0;
+                    uit.push(c);
+                }
+            }
+        }
+        uit.extend(std::iter::repeat_n('\\', schuin * 2));
+        uit.push('"');
+    }
+    uit
+}
+
+/// Base64 van UTF-16LE, voor `powershell.exe -EncodedCommand`.
+pub fn ps_gecodeerd(opdracht: &str) -> String {
+    const T: &[u8; 64] = b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
+    let bytes: Vec<u8> = opdracht.encode_utf16().flat_map(|u| u.to_le_bytes()).collect();
+    let mut uit = String::new();
+    for blok in bytes.chunks(3) {
+        let b = [blok[0], *blok.get(1).unwrap_or(&0), *blok.get(2).unwrap_or(&0)];
+        let n = (b[0] as u32) << 16 | (b[1] as u32) << 8 | b[2] as u32;
+        for i in 0..4 {
+            if i <= blok.len() {
+                uit.push(T[(n >> (18 - 6 * i) & 63) as usize] as char);
+            } else {
+                uit.push('=');
+            }
+        }
+    }
+    uit
+}
+
 fn applescript_tekst(s: &str) -> String {
     format!("\"{}\"", s.replace('\\', "\\\\").replace('"', "\\\""))
 }
@@ -907,7 +961,7 @@ pub fn voer_beheer_uit(stappen: &[herstel::BeheerderStap], doel: &Doel) -> Vec<R
     }
     let gestart = match doel.apparaat.os {
         Os::Mac => {
-            let mut script = String::from("#!/bin/sh\n# Gemaakt door Verhuis: stappen die beheerdersrechten vragen.\n");
+            let mut script = String::from("#!/bin/sh\n# Gemaakt door Hop: stappen die beheerdersrechten vragen.\n");
             for (i, s) in stappen.iter().enumerate() {
                 let regel: Vec<String> = s.opdracht.iter().map(|a| sh_quote(a)).collect();
                 script.push_str(&format!("{} </dev/null; echo $? > {}\n", regel.join(" "), sh_quote(&uitkomst(i).to_string_lossy())));
@@ -917,9 +971,9 @@ pub fn voer_beheer_uit(stappen: &[herstel::BeheerderStap], doel: &Doel) -> Vec<R
                 None
             } else {
                 let vraag = if doel.nl {
-                    "Verhuis zet de laatste onderdelen neer en heeft daarvoor één keer je wachtwoord nodig."
+                    "Hop zet de laatste onderdelen neer en heeft daarvoor één keer je wachtwoord nodig."
                 } else {
-                    "Verhuis is placing the last items and needs your password once."
+                    "Hop is placing the last items and needs your password once."
                 };
                 let opdracht = format!(
                     "do shell script {} with administrator privileges with prompt {}",
@@ -930,26 +984,44 @@ pub fn voer_beheer_uit(stappen: &[herstel::BeheerderStap], doel: &Doel) -> Vec<R
             }
         }
         Os::Windows => {
-            let mut script = String::from("# Gemaakt door Verhuis: stappen die beheerdersrechten vragen.\n$ErrorActionPreference = 'Continue'\n");
+            // Windows PowerShell 5.1 (staat op elke Windows 10 en 11). Elke stap start via
+            // ProcessStartInfo met een kant-en-klare opdrachtregel, zodat aanhalingstekens in
+            // argumenten niet door PowerShell worden verbouwd.
+            let mut script = String::from(
+                "# Gemaakt door Hop: stappen die beheerdersrechten vragen.\r\n$ErrorActionPreference = 'Continue'\r\n",
+            );
             for (i, s) in stappen.iter().enumerate() {
                 let Some((prog, args)) = s.opdracht.split_first() else { continue };
-                let args: Vec<String> = args.iter().map(|a| ps_quote(a)).collect();
                 script.push_str(&format!(
-                    "try {{ $global:LASTEXITCODE = 0; & {} {}; $c = $LASTEXITCODE }} catch {{ $c = 1 }}\nSet-Content -LiteralPath {} -Value $c\n",
+                    "$si = New-Object System.Diagnostics.ProcessStartInfo\r\n\
+                     $si.FileName = {}\r\n\
+                     $si.Arguments = {}\r\n\
+                     $si.UseShellExecute = $false\r\n\
+                     $si.CreateNoWindow = $true\r\n\
+                     try {{ $p = [System.Diagnostics.Process]::Start($si); $p.WaitForExit(); $c = $p.ExitCode }} catch {{ $c = 1 }}\r\n\
+                     Set-Content -LiteralPath {} -Value $c\r\n",
                     ps_quote(prog),
-                    args.join(" "),
+                    ps_quote(&windows_opdrachtregel(args)),
                     ps_quote(&uitkomst(i).to_string_lossy())
                 ));
             }
             let pad = map.join("beheer.ps1");
-            if fs::write(&pad, script).is_err() {
+            // Met BOM: PowerShell 5.1 leest een script zonder BOM in de ANSI-codetabel.
+            let mut bytes = vec![0xEF, 0xBB, 0xBF];
+            bytes.extend_from_slice(script.as_bytes());
+            if fs::write(&pad, bytes).is_err() {
                 None
             } else {
                 let opdracht = format!(
                     "Start-Process -FilePath powershell.exe -Verb RunAs -Wait -WindowStyle Hidden -ArgumentList {}",
                     ["'-NoProfile'", "'-ExecutionPolicy'", "'Bypass'", "'-File'", &ps_quote(&format!("\"{}\"", pad.to_string_lossy()))].join(",")
                 );
-                Some(doel.uitvoerder.draai("powershell.exe", &["-NoProfile", "-ExecutionPolicy", "Bypass", "-Command", &opdracht], None))
+                let gecodeerd = ps_gecodeerd(&opdracht);
+                Some(doel.uitvoerder.draai(
+                    "powershell.exe",
+                    &["-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-EncodedCommand", &gecodeerd],
+                    None,
+                ))
             }
         }
     };
@@ -1004,7 +1076,7 @@ pub fn verslag_html(v: &Verslag, namen: &HashMap<String, Tekst>, nl: bool) -> St
     s.push_str("<!doctype html>\n<html lang=\"");
     s.push_str(if nl { "nl" } else { "en" });
     s.push_str("\"><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">");
-    s.push_str(&format!("<title>{}</title>", html(&kies("Verslag van Verhuis", "Verhuis report"))));
+    s.push_str(&format!("<title>{}</title>", html(&kies("Verslag van Hop", "Hop report"))));
     s.push_str("<style>:root{color-scheme:light dark;--bg:#f7f5f0;--t:#1d1b18;--z:#6b665e;--l:#e4e0d8;--g:#2f7d4f;--d:#a46a00;--m:#b3261e}\
 @media(prefers-color-scheme:dark){:root{--bg:#161513;--t:#f2efe9;--z:#a39d93;--l:#2c2a27;--g:#6fcf97;--d:#f2c14e;--m:#ff8a80}}\
 body{margin:0;background:var(--bg);color:var(--t);font:16px/1.5 -apple-system,BlinkMacSystemFont,'Segoe UI',system-ui,sans-serif}\
@@ -1073,7 +1145,7 @@ pub fn bewaar_verslag_in(sessiemap: &Path, doelmap: &Path, nl: bool) -> Result<P
     let namen: HashMap<String, Tekst> = bundel::lees_manifest(sessiemap)
         .map(|m| m.onderdelen.into_iter().map(|o| (o.id, o.naam)).collect())
         .unwrap_or_default();
-    let pad = doelmap.join(format!("Verhuis-verslag-{}.html", v.sessie));
+    let pad = doelmap.join(format!("Hop-verslag-{}.html", v.sessie));
     fs::write(&pad, verslag_html(&v, &namen, nl))?;
     Ok(pad)
 }

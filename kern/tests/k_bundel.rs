@@ -277,7 +277,7 @@ fn aanval_schrijven_via_koppeling() {
     let u = probeer(
         t2.path(),
         &[
-            Ruw::Koppeling("onderdelen/a/x.txt.verhuisdeel", "y.txt"),
+            Ruw::Koppeling("onderdelen/a/x.txt.hopdeel", "y.txt"),
             Ruw::Bestand("onderdelen/a/y.txt", b"blijf"),
             Ruw::Bestand("onderdelen/a/x.txt", b"nieuw"),
         ],
@@ -331,9 +331,9 @@ fn halve_bestanden_tellen_niet_als_compleet() {
     let m = t.path().join("onderdelen/a");
     fs::create_dir_all(&m).unwrap();
     fs::write(m.join("heel.txt"), "1234").unwrap();
-    fs::write(m.join("half.txt.verhuisdeel"), "12").unwrap();
+    fs::write(m.join("half.txt.hopdeel"), "12").unwrap();
     let c = compleet_in(t.path());
     assert_eq!(c.len(), 1);
     assert_eq!(c[0].pad, "onderdelen/a/heel.txt");
-    assert!(!m.join("half.txt.verhuisdeel").exists());
+    assert!(!m.join("half.txt.hopdeel").exists());
 }

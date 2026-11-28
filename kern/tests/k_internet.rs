@@ -27,7 +27,7 @@ fn delen_met_index_en_laatste_vlag() {
 #[test]
 #[ignore]
 fn rondgang_internet_via_de_relay() {
-    let basis = std::env::var("VERHUIS_RELAY").unwrap_or_else(|_| internet::RELAY_RESERVE.to_string());
+    let basis = std::env::var("HOP_RELAY").unwrap_or_else(|_| internet::RELAY_RESERVE.to_string());
     let relay = Relay::new(&basis).unwrap();
     let t = tempfile::tempdir().unwrap();
     let oud = t.path().join("oud");

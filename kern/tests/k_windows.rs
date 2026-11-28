@@ -31,7 +31,7 @@ fn beheerdersstappen_via_verhoogde_powershell() {
     let stappen = vec![
         BeheerderStap {
             wat: Tekst::new("schrijf", "write"),
-            opdracht: vec!["cmd".into(), "/c".into(), format!("echo hoi> \"{}\"", uit.display())],
+            opdracht: vec!["cmd".into(), "/c".into(), format!("echo hoi>{}", uit.display())],
             onderdeel: "a".into(),
         },
         BeheerderStap { wat: Tekst::new("faal", "fail"), opdracht: vec!["cmd".into(), "/c".into(), "exit 3".into()], onderdeel: "b".into() },
@@ -51,7 +51,7 @@ fn draaiende_programmas_op_windows() {
 #[test]
 fn mappen_onder_localappdata() {
     let l = std::env::var("LOCALAPPDATA").unwrap();
-    assert_eq!(werk::ontvangen_map(), std::path::PathBuf::from(l).join("Verhuis").join("ontvangen"));
+    assert_eq!(werk::ontvangen_map(), std::path::PathBuf::from(l).join("Hop").join("ontvangen"));
     let a = werk::apparaat(&Echt);
     assert_eq!(a.os, Os::Windows);
     assert!(a.os_versie.starts_with("10.0."), "{}", a.os_versie);

@@ -1,13 +1,13 @@
 {
-  // De site en de relay van Verhuis. De relay bewaart alleen versleutelde delen;
+  // De site en de relay van Hop. De relay bewaart alleen versleutelde delen;
   // de sleutel zit in de code die de gebruiker zelf overtypt en komt hier nooit.
-  "name": "verhuis-site",
+  "name": "hop-site",
   "main": "src/index.ts",
   "compatibility_date": "2026-11-01",
   "workers_dev": true,
   "preview_urls": false,
-  // verhuis.aaltun.nl zet de dirigent er bij de release bij:
-  // "routes": [{ "pattern": "verhuis.aaltun.nl", "custom_domain": true }],
-  "r2_buckets": [{ "binding": "ZENDINGEN", "bucket_name": "verhuis-zendingen" }],
+  // Een eigen domein zet de dirigent er bij de release bij, bijvoorbeeld:
+  // "routes": [{ "pattern": "<eigen domein>", "custom_domain": true }],
+  "r2_buckets": [{ "binding": "ZENDINGEN", "bucket_name": "hop-zendingen" }],
   "observability": { "enabled": false }
 }
