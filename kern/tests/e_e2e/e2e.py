@@ -463,6 +463,14 @@ def terug(map_, verwacht_pad):
         ok(f"bestand weer weg {rel}", nu["bestanden"][rel] == oud["bestanden"][rel], f"nu {nu['bestanden'][rel]}, voor {oud['bestanden'][rel]}")
     for k in ("ssh", "ssh_config", "gitconfig", "git", "vscode", "systeem", "ff_ini", "keepass"):
         ok(f"terug zoals voor: {k}", nu[k] == oud[k], f"nu {nu[k]}, voor {oud[k]}")
+    if nu["ff_ini"] != oud["ff_ini"]:
+        # Wie schreef profiles.ini na het terugdraaien? Inhoud en draaiende Firefox-processen tonen.
+        ini = FF_BASIS / "profiles.ini"
+        print("--- profiles.ini na terugdraaien ---\n" + (ini.read_text(errors="replace") if ini.exists() else "(weg)"), flush=True)
+        if WIN:
+            r = run(["powershell", "-NoProfile", "-Command",
+                     "Get-CimInstance Win32_Process -Filter \"Name='firefox.exe'\" | Select-Object ProcessId,CreationDate,CommandLine | Format-List"])
+            print("--- firefox-processen ---\n" + (r.stdout if r else "?"), flush=True)
     server = Server()
     c = chrome(server, "/chrome-na-terug")
     ok("Chrome stuurt het cookie niet meer", not c or COOKIE not in c, f"cookie [{c}]")
