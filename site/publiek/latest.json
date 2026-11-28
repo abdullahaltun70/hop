@@ -1,0 +1,19 @@
+{
+  "version": "1.1.0",
+  "notes": "[{\"nl\": \"Alles beweegt vloeiender: dozen komen binnen, de voortgang leeft en klaar voelt ook echt als klaar.\", \"en\": \"Everything moves more smoothly: boxes arrive, progress feels alive and done really feels done.\"}, {\"nl\": \"Wat is er nieuw: je ziet per versie wat er veranderd is.\", \"en\": \"What's new: see what changed in each version.\"}, {\"nl\": \"Hop werkt zichzelf bij. Je krijgt een seintje als er een nieuwe versie is.\", \"en\": \"Hop updates itself. You get a nudge when a new version is out.\"}, {\"nl\": \"Certificaten gaan mee, en Hop legt uit wat je met passkeys doet.\", \"en\": \"Certificates come along, and Hop explains what to do about passkeys.\"}]",
+  "pub_date": "2026-11-28T12:00:00Z",
+  "platforms": {
+    "darwin-aarch64": {
+      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVRVTBTT0ttMjNKK1FGMHBNWVh4UlJyUWVDcC9HcmFxS3pCMy8zR1JuL3hpMm1vZEltRTZTYU9ZcnZydmV4dWczQ2ZZcFpHdEVJelpjVDkwd2t3M3Q0UXc3SEREYmpOZ0FnPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk1ODgwODIyCWZpbGU6SG9wLmFwcC50YXIuZ3oJdmVyc2lvbjoxLjEuMAo3cHhuZW5CMnVzYVJ5YktBN1VCS21IM3JZUnNjNklESmRBSDhkT1BQcVVlcGZjVTZSNWhnbzJIbG9RUzlIeXBjRWx0NExCdDMxTndpZkVZVWhVZE1EQT09Cg==",
+      "url": "https://hop.aaltun.nl/download/1.1.0/Hop.app.tar.gz"
+    },
+    "darwin-x86_64": {
+      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVRVTBTT0ttMjNKK1FGMHBNWVh4UlJyUWVDcC9HcmFxS3pCMy8zR1JuL3hpMm1vZEltRTZTYU9ZcnZydmV4dWczQ2ZZcFpHdEVJelpjVDkwd2t3M3Q0UXc3SEREYmpOZ0FnPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk1ODgwODIyCWZpbGU6SG9wLmFwcC50YXIuZ3oJdmVyc2lvbjoxLjEuMAo3cHhuZW5CMnVzYVJ5YktBN1VCS21IM3JZUnNjNklESmRBSDhkT1BQcVVlcGZjVTZSNWhnbzJIbG9RUzlIeXBjRWx0NExCdDMxTndpZkVZVWhVZE1EQT09Cg==",
+      "url": "https://hop.aaltun.nl/download/1.1.0/Hop.app.tar.gz"
+    },
+    "windows-x86_64": {
+      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVRVTBTT0ttMjNKK1YzdUpiRi9HcTJtRFJ6OFBZOEVQNHJ5L09JVzVqV0tRbVV5RkF2ZWtMaFJMRDVQUUFsd2hsbXVOYkRqZGJ5YjNvSGg0cDJjRDdZNW84cW5SeVFKcEFjPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk1ODgxMTg5CWZpbGU6SG9wXzEuMS4wX3g2NC1zZXR1cC5leGUJdmVyc2lvbjoxLjEuMApkanRyNUdoUS96ajN3SWpkSFZYMWlRb0U3VlUweFk1MHRJY1YzQU1CbXZ1cUt2amdDeWlLSVJKOWpMSVY1M3UyWnoyS2xPSFZLVWJGQWNoUmFnTEVDdz09Cg==",
+      "url": "https://hop.aaltun.nl/download/1.1.0/Hop-setup.exe"
+    }
+  }
+}
