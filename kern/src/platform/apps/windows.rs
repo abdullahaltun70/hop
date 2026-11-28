@@ -64,7 +64,8 @@ const NIET_TONEN: &[&str] = &[
     "msi development tools", "universal crt", "windows app certification kit", "winrt intellisense",
     "application verifier", "microsoft visual studio installer", "vs_", "icecap_", "windows subsystem for linux update",
     "microsoft windows desktop runtime", "verhuis", "maintenance service", "compatibility fix database",
-    "update helper", "windows app runtime", "microsoft update health tools",
+    "update helper", "windows app runtime", "microsoft update health tools", "microsoft.ui.xaml",
+    "microsoft.vclibs", "microsoft.windowsappruntime", "microsoft.net.native", "microsoft.directx",
 ];
 
 /// Systeemonderdelen, updates, runtimes en stuurprogramma's eruit.
@@ -85,7 +86,8 @@ pub fn tonen(i: &RegItem) -> bool {
         return false;
     }
     let l = naam.to_lowercase();
-    if l == "hop" || l.starts_with("hop ") || l.contains("(kb") || l == "microsoft edge" || l.starts_with("kb") && l[2..].chars().take(6).all(|c| c.is_ascii_digit()) {
+    // "App Installer" is winget zelf en hoort bij Windows.
+    if l == "hop" || l.starts_with("hop ") || l == "app installer" || l.contains("(kb") || l == "microsoft edge" || l.starts_with("kb") && l[2..].chars().take(6).all(|c| c.is_ascii_digit()) {
         return false;
     }
     !NIET_TONEN.iter().any(|w| l.contains(w))
@@ -178,7 +180,7 @@ pub fn kale_naam(naam: &str) -> String {
     while let Some(w) = woorden.last() {
         let l = w.to_lowercase();
         let versie = l.starts_with(|c: char| c.is_ascii_digit()) || (l.starts_with('v') && l[1..].starts_with(|c: char| c.is_ascii_digit()));
-        if woorden.len() > 1 && (versie || matches!(l.as_str(), "x64" | "x86" | "arm64" | "64-bit" | "32-bit" | "-")) {
+        if woorden.len() > 1 && (versie || matches!(l.as_str(), "x64" | "x86" | "arm64" | "64-bit" | "32-bit" | "-" | "version" | "versie")) {
             woorden.pop();
         } else {
             break;
