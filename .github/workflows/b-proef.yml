@@ -51,8 +51,12 @@ jobs:
           LOG="$P/server.log"; : > "$LOG"
           python3 -I kern/tests/b_server.py 18732 "$LOG" 2>/dev/null & SERVER=$!
           sleep 2
-          ff() { MOZ_NO_REMOTE=1 "$F" --headless --no-remote --profile "$1" --screenshot "$P/s.png" "http://127.0.0.1:18732$2" >/dev/null 2>&1; }
+          ff() {
+            MOZ_NO_REMOTE=1 "$F" --headless --no-remote --profile "$1" --screenshot "$P/s.png" "http://127.0.0.1:18732$2" > "$P/ff.txt" 2>&1
+            echo "firefox $2: exit $?"; grep -viE 'sandbox|^$' "$P/ff.txt" | tail -5
+          }
           ff "$B/Profiles/proef.default-release" /ff-zet
+          ff "$B/Profiles/proef.default-release" /ff-bron
           export B_ONDERDEEL=browser:firefox
           B_BRON_THUIS="$P/bron" B_ARTEFACT="$RUNNER_TEMP/mac-firefox" cargo test -q -p verhuis-kern --test b_runner -- --ignored --nocapture pak_artefact
           B_ARTEFACT="$RUNNER_TEMP/mac-firefox" B_DOEL="$P/d" cargo test -q -p verhuis-kern --test b_runner -- --ignored --nocapture zet_artefact_neer

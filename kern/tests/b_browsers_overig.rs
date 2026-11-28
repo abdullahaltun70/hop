@@ -59,9 +59,12 @@ fn firefox_mac_naar_mac_met_bestaand_profiel() {
     assert!(!p.join("cache2").exists() && !p.join("parent.lock").exists());
     assert!(!p.join("cookies.sqlite-wal").exists());
     // De kopie bevat wat nog in de WAL stond.
-    let c = rusqlite::Connection::open(p.join("cookies.sqlite")).unwrap();
-    let v: String = c.query_row("SELECT value FROM moz_cookies", [], |r| r.get(0)).unwrap();
-    assert_eq!(v, "ingelogd");
+    {
+        // Eigen blok: op Windows houdt een open verbinding de map vast.
+        let c = rusqlite::Connection::open(p.join("cookies.sqlite")).unwrap();
+        let v: String = c.query_row("SELECT value FROM moz_cookies", [], |r| r.get(0)).unwrap();
+        assert_eq!(v, "ingelogd");
+    }
 
     // Doel: Firefox draaide al met een eigen profiel.
     let mut h = herstel(Os::Mac, Os::Mac, t.path(), Arc::new(Opname::default()));
