@@ -1,0 +1,23 @@
+{
+  "name": "verhuis-app",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc && vite build",
+    "preview": "vite preview",
+    "tauri": "tauri",
+    "schermen": "node gereedschap/schermen.mjs"
+  },
+  "dependencies": {
+    "@fontsource-variable/aleo": "^5.2.5",
+    "@fontsource-variable/atkinson-hyperlegible-next": "^5.2.5",
+    "@tauri-apps/api": "^2"
+  },
+  "devDependencies": {
+    "@tauri-apps/cli": "^2",
+    "typescript": "~5.6.2",
+    "vite": "^6.0.3"
+  }
+}
