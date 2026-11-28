@@ -3,8 +3,19 @@
 # artefact naar de andere jobs (Mac naar Windows, Windows naar Mac).
 # Alleen nepgegevens: een cookie op localhost en testsleutelhangers met een nepwachtwoord.
 name: b-proef
+# Start met de hand, of vanzelf bij een codewijziging van stroom B op de eigen tak
+# (een workflow die nog niet op main staat kan niet met de hand gestart worden).
 on:
   workflow_dispatch:
+  push:
+    branches: [s/b]
+    paths:
+      - "kern/src/platform/browsers/**"
+      - "kern/tests/b_**"
+      - ".github/workflows/b-proef.yml"
+concurrency:
+  group: b-proef-${{ github.ref }}
+  cancel-in-progress: true
 env:
   CARGO_TERM_COLOR: never
 jobs:
