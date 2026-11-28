@@ -1,0 +1,9 @@
+[workspace]
+resolver = "2"
+members = ["kern"]
+# app/src-tauri komt erbij zodra stroom U het Tauri-project neerzet.
+
+[workspace.package]
+version = "1.0.0"
+edition = "2021"
+authors = ["Abdullah Altun"]

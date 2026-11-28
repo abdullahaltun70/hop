@@ -1,0 +1,4 @@
+# Vastgezet op de versie waarmee 0.11.0 is gebouwd. Cargo 1.100 legt de bouwmap
+# anders in en tauri-build 2.6.3 vindt dan op windows-gnu zijn eigen map niet.
+[toolchain]
+channel = "1.99.0"
