@@ -255,3 +255,39 @@ Elke code hoort bij één stroom. Een nieuwe code mag, in je eigen voorvoegsel.
 - Elke stroom levert ten minste: een rondgangstest `scan -> inpakken (MapInpakker) ->
   neerzetten (Herstel op tijdelijke map)` per onderdeelsoort, voor elk OS-paar dat het domein
   ondersteunt (Mac-bronnen met nagemaakte mappen testen op de Mac, Windows-paden op de runner).
+
+## 6. Brug tussen scherm en kern (Tauri-opdrachten)
+
+Stroom U bouwt het scherm tegen deze opdrachten, met een nagemaakte versie (`app/src/proef/`)
+zodat het scherm in een gewone browser te bekijken is. De dirigent koppelt ze aan `werk.rs`.
+Alle namen precies zo. Fouten komen als `Tekst` (`{nl, en}`).
+
+| Opdracht | Invoer | Uitvoer |
+|---|---|---|
+| `apparaat` | | `Apparaat` |
+| `toegang` | | `{ volledige_schijftoegang: bool \| null }` (null op Windows) |
+| `open_toegang` | | opent het juiste paneel van Systeeminstellingen |
+| `herstart` | | start de app opnieuw |
+| `scan` | | `{ apparaat, onderdelen: Onderdeel[] }`, seintjes `voortgang` |
+| `draaiende_apps` | `{ namen: string[] }` | `string[]` (welke open zijn) |
+| `sluit_apps` | `{ namen: string[] }` | `string[]` (welke nog open zijn) |
+| `zoek_ontvangers` | | start zoeken; seintjes `ontvanger` `{id, naam, os, adres}` en `ontvanger_weg` `{id}` |
+| `stop_zoeken` | | |
+| `verstuur_direct` | `{ ontvanger: string, code: string, keuze: string[] }` (`ontvanger` is een id of "adres:poort") | klaar als alles verstuurd is; seintjes `voortgang` |
+| `verstuur_internet` | `{ keuze: string[] }` | `{ code, qr_svg }` meteen; daarna seintjes `voortgang` en `verzonden` |
+| `verstuur_bestand` | `{ keuze: string[], pad, wachtwoord }` | klaar als het bestand er staat; seintjes `voortgang` |
+| `kies_opslaan` | `{ naam }` | pad of null |
+| `kies_openen` | | pad of null |
+| `ontvang_direct` | | `{ code, naam, adres }` meteen; daarna seintjes `verbonden` `{ van: Apparaat }`, `voortgang`, `ontvangen` `{ sessie }` |
+| `ontvang_internet` | `{ code }` | `{ sessie }` als alles binnen is; seintjes `voortgang` |
+| `ontvang_bestand` | `{ pad, wachtwoord }` | `{ sessie }`; seintjes `voortgang` |
+| `ontvangst` | `{ sessie }` | `{ bron: Apparaat, onderdelen: Onderdeel[], sluit_eerst: string[], beheerder: bool }` (onderdelen uit `plan.json`, dekking voor dit OS staat in `naar_mac`/`naar_windows`) |
+| `neerzetten` | `{ sessie, keuze: string[] }` | `Verslag`; seintjes `voortgang` |
+| `terugdraaien` | `{ sessie }` | `{ fouten: string[] }` |
+| `bewaar_verslag` | `{ sessie }` | pad van het verslag (html) |
+| `annuleer` | | stopt wat er loopt |
+| `open` | `{ adres }` | opent een adres of bestand met het systeem |
+
+Seintje `voortgang` is `model::Voortgang`. Seintje `fout` is `Tekst` (iets ging mis tijdens een
+lopende klus). `Verslag` is
+`{ sessie, bron: Apparaat, doel: Apparaat, uitkomsten: Uitkomst[], handmatig: Stap[], seconden }`.
