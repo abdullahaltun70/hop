@@ -18,6 +18,7 @@ zijn aangeraakt; `app/src-tauri`, `kern/` en `site/` niet.
 | `app/gereedschap/vite.proef.mjs` | Proefserver op een eigen poort (5330), ook als `node_modules` een koppeling is |
 | `app/proefbeeld/animatie-proef.mp4` | De drie momenten: de hop op Welkom, de dozen die binnenkomen, Klaar |
 | `app/proefbeeld/animatie-verloop.mp4` | Het hele verloop, eerst oud, dan nieuw, met de definitieve beweging |
+| `app/proefbeeld/animatie-bijwerken.mp4` | Het pilletje, wat er nieuw is, bijwerken, opnieuw openen, Bijgewerkt en Over Hop |
 
 ## Wat er beweegt, en waarom
 
@@ -38,13 +39,14 @@ wordt neergezet. Tekst schuift alleen. Drie vormen, vast in `beweging.ts` en `be
   de voet telt op.
 - **Groepen uitklappen.** De groep groeit zichtbaar mee en de groepen eronder schuiven op, zonder schokken
   (`schuifMee`: de opmaak staat al goed, alleen transform en clip-path bewegen). De rijen komen na elkaar in beeld.
-  Dichtklappen: de groepen eronder schuiven omhoog; de inhoud zelf is meteen weg.
+  Dichtklappen: een kopie van de inhoud rolt op onder de kop terwijl de groepen eronder omhoog schuiven. In het
+  verslag op Klaar (de lijst "Wat er is neergezet") schuiven de groepen eronder mee, maar rolt de inhoud niet op.
 - **Schakelaars, vinkjes en knoppen.** Het bolletje schuift met een veertje naar zijn nieuwe stand, ook als een
   groepsschakelaar tien rijen tegelijk omzet. Knoppen, kaarten en vinkjes geven een tikje terug bij indrukken.
 - **Voortgang.** Het doosje huppelt over de weg en er lopen lichte strepen mee, zodat je ook bij een trage
   verbinding ziet dat het leeft. Onder de balk wipt de doos van de groep die nu gaat; wie weg is krijgt een vink
   met een plopje. Bij neerzetten hetzelfde per rij.
-- **Tellers.** De som op het overzicht, de cijfers in de uitslag op Klaar. Getallen staan in vakjes van vaste
+- **Tellers.** De som op het overzicht en op "Dit is aangekomen", de cijfers in de uitslag op Klaar. Getallen staan in vakjes van vaste
   breedte, er verspringt niets.
 - **De zes cijfers.** Verschijnen rustig, een voor een. Een nieuwe code na drie foute pogingen ook. Bij typen geeft
   elk vakje een tikje; een foute code schudt even.
@@ -96,6 +98,7 @@ export HOP_BASIS=http://localhost:5330/ HOP_PLAYWRIGHT=<map van Playwright> HOP_
 node gereedschap/schermen.mjs            # doorloopt alles, ververst app/schermen
 node gereedschap/film.mjs proef          # proefbeeld/animatie-proef.mp4
 node gereedschap/film.mjs verloop        # proefbeeld/animatie-verloop.mp4
+node gereedschap/film.mjs bijwerken      # proefbeeld/animatie-bijwerken.mp4
 node gereedschap/film.mjs proef rustig   # dezelfde film met "minder beweging"
 ```
 
@@ -153,7 +156,5 @@ node gereedschap/film.mjs proef rustig   # dezelfde film met "minder beweging"
 
 ## Open punten
 
-- Dichtklappen van een groep: de inhoud is meteen weg en de groepen eronder schuiven omhoog. Een inhoud die
-  zichtbaar krimpt vraagt dat de oude inhoud even blijft staan; dat is niet gebouwd.
 - De worp op Klaar begint bij de doos linksboven en gaat deels over de titelbalk. Smaakpunt voor de eigenaar: meer,
   minder of weg is één getal in `feest.ts` (`aantal`).

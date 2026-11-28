@@ -52,7 +52,8 @@ function link(tekst: string, adres: string, focus: string): HTMLElement {
 export function openPaneel(gedaante: Gedaante): void {
   open?.close();
   const kopId = "paneel-kop";
-  const d = h("dialog", { class: `paneel ${gedaante}`, "aria-labelledby": kopId });
+  // Over Hop heeft als kop alleen "Hop"; de schermlezer krijgt daar de volledige naam.
+  const d = h("dialog", { class: `paneel ${gedaante}`, "aria-labelledby": gedaante === "over" ? null : kopId, "aria-label": gedaante === "over" ? t("over_knop") : null });
   const binnen = h("div", { class: "binnen" });
   d.appendChild(binnen);
   let zoekUitkomst: "nieuw" | "geen" | "fout" | "later" | null = null;

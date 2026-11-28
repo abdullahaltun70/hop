@@ -109,7 +109,44 @@ export function groepen(opties: GroepenOpties): HTMLElement {
     const standen = beweeg ? schakelstanden() : null;
     const wasOpen = new Set(staat.open);
     doe();
+    // Een groep die dichtgaat: bewaar een kopie van de inhoud, die straks zichtbaar oprolt.
+    const rollen: [Soort, HTMLElement][] = [];
+    if (beweeg) {
+      for (const soort of wasOpen) {
+        if (staat.open.has(soort)) continue;
+        const inhoud = wortel.querySelector<HTMLElement>(`.groep[data-sleutel="${soort}"] .groep-inhoud`);
+        if (!inhoud) continue;
+        const kopie = inhoud.cloneNode(true) as HTMLElement;
+        kopie.classList.add("groep-schim");
+        kopie.inert = true;
+        kopie.setAttribute("aria-hidden", "true");
+        for (const x of [kopie, ...kopie.querySelectorAll("[id], [data-focus], [for]")]) {
+          x.removeAttribute("id");
+          x.removeAttribute("data-focus");
+          x.removeAttribute("for");
+        }
+        rollen.push([soort, kopie]);
+      }
+    }
     vul(wortel, bouw());
+    for (const [soort, kopie] of rollen) {
+      const g = wortel.querySelector<HTMLElement>(`.groep[data-sleutel="${soort}"]`);
+      if (!g) continue;
+      g.classList.add("sluit");
+      g.appendChild(kopie);
+      const rol = kopie.animate(
+        [
+          { clipPath: "inset(0 -2px 0 -2px)", opacity: 1 },
+          { clipPath: "inset(0 -2px 100% -2px)", opacity: 0.5 },
+        ],
+        { duration: 300, easing: VORM.zacht, fill: "forwards" },
+      );
+      const klaar = (): void => {
+        kopie.remove();
+        g.classList.remove("sluit");
+      };
+      rol.finished.then(klaar, klaar);
+    }
     if (actief) wortel.querySelector<HTMLElement>(`[data-focus="${CSS.escape(actief)}"]`)?.focus({ preventScroll: true });
     schuif();
     if (standen) {

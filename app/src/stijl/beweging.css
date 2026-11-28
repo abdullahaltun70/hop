@@ -513,6 +513,30 @@
     box-shadow 0.18s;
 }
 
+/* Een groep die dichtgaat: een kopie van de inhoud rolt op onder de kop, en is dan weg. */
+.groep {
+  position: relative;
+}
+
+.groep.sluit {
+  border-bottom-left-radius: 0;
+  border-bottom-right-radius: 0;
+  border-color: var(--lijn-sterk);
+  border-bottom-color: var(--lijn);
+}
+
+.groep-schim {
+  position: absolute;
+  top: 100%;
+  left: -1.5px;
+  right: -1.5px;
+  background: var(--vlak);
+  border: 1.5px solid var(--lijn-sterk);
+  border-top: 0;
+  border-radius: 0 0 16px 16px;
+  pointer-events: none;
+}
+
 .uitgroep-kop .winkel {
   transition: transform 0.22s var(--veer);
 }

@@ -19,6 +19,7 @@ import {
 } from "../verloop";
 import { doosTegel, icoon } from "../delen/iconen";
 import { cijfertoon, vormInternetcode } from "../delen/code";
+import { loopOp } from "../beweging";
 import { voortgangsblok, voortgangsweg } from "../delen/voortgang";
 import { groepen, groepNaam } from "../delen/groepen";
 import { magVerder, sluitblok } from "../delen/sluitblok";
@@ -265,12 +266,29 @@ export function watkomt(): Beeld {
   const isMac = staat.apparaat?.os === "mac";
   const somEl = h("span", { class: "som", "aria-live": "polite" });
   const zet = knop(t("komt_knop"), () => void startNeerzetten(), { soort: "hoofd", focus: "zet-neer" });
+  let stopTeller: (() => void) | null = null;
   const tel = (): void => {
+    stopTeller?.();
+    stopTeller = null;
+    somEl.removeAttribute("aria-busy");
     const mee = gekozen();
     vul(somEl, mee.length ? h("strong", null, t("komt_som", { n: getal(mee.length), grootte: grootte(som(mee)) })) : t("overzicht_som_leeg"));
     zet.disabled = mee.length === 0 || !magVerder() || staat.sluitBezig;
   };
   tel();
+  /** Bij binnenkomst telt de som op, net als op het oude apparaat. */
+  const telOp = (): void => {
+    const mee = gekozen();
+    if (!mee.length) return;
+    const sterk = h("strong", null);
+    const totaal = som(mee);
+    somEl.setAttribute("aria-busy", "true");
+    vul(somEl, sterk);
+    stopTeller = loopOp((deel) => {
+      vasteCijfers(sterk, t("komt_som", { n: getal(Math.round(mee.length * deel)), grootte: grootte(Math.max(1, totaal * deel)) }));
+      if (deel >= 1) tel();
+    }, 900);
+  };
 
   const zelf = staat.onderdelen.filter((x) => {
     const d = dekkingVoor(x, staat.doelOs);
@@ -295,7 +313,11 @@ export function watkomt(): Beeld {
       h("div", { class: "watkomt-kolommen" }, groepen({ bijWijziging: tel }), h("aside", { class: "vooraf" }, vooraf, h("p", { class: "belofte-regel" }, icoon("schild"), t("komt_veilig")))),
     ),
     halte: 1,
-    weg: stop,
+    weg: () => {
+      stop();
+      stopTeller?.();
+    },
+    binnen: telOp,
     links: somEl,
     rechts: zet,
   };
