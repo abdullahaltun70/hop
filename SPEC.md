@@ -1,4 +1,6 @@
-# Verhuis: bindende afspraken
+# Hop: bindende afspraken
+
+> Naam: de app heet **Hop** (besluit 28-11-2026). Overal waar hieronder "Verhuis" als productnaam staat, lees Hop: site hop.aaltun.nl, bundel-id nl.aaltun.hop, bestand `.hop`, mDNS `_hop._tcp.local.`, Worker `hop-site`, R2 `hop-zendingen`, mappen `Hop`. Crate- en mapnamen in de code (verhuis-kern) blijven.
 
 Verhuis zet alles van je oude computer over naar je nieuwe: programma's, hun instellingen,
 browsers met ingelogde sites en wachtwoorden, sleutels, wifi, systeeminstellingen, bestanden
