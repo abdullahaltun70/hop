@@ -25,8 +25,12 @@ fn maak_firefox(basis: &Path) {
     fs::write(p.join("parent.lock"), "").unwrap();
     let c = rusqlite::Connection::open(p.join("cookies.sqlite")).unwrap();
     c.execute_batch("PRAGMA journal_mode=WAL; CREATE TABLE moz_cookies(name TEXT, value TEXT, host TEXT); INSERT INTO moz_cookies VALUES('sessie','ingelogd','.voorbeeld.nl');").unwrap();
-    // Verbinding blijft open: zoals een draaiende browser met WAL.
+    // Verbinding blijft open: zoals een draaiende browser met WAL. Op Windows niet:
+    // daar houdt een open verbinding het bestand vast (en vraagt Hop eerst om sluiten).
+    #[cfg(not(windows))]
     std::mem::forget(c);
+    #[cfg(windows)]
+    drop(c);
     fs::create_dir_all(basis.join("Profiles/werk")).unwrap();
     fs::write(basis.join("Profiles/werk/prefs.js"), "").unwrap();
     fs::write(

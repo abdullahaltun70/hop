@@ -37,7 +37,7 @@ done
 # 3. Inpakken en neerzetten met de echte code.
 export PATH="$HOME/.cargo/bin:$PATH"
 cd "$WERK"
-B_PROEF="$P" perl -e 'alarm 600; exec @ARGV' -- cargo test -q -p verhuis-kern --test b_echte_chrome -- --ignored --nocapture 2>&1 | grep -E 'doel-|bundel|test result|panicked|assert'
+B_PROEF="$P" perl -e 'alarm 600; exec @ARGV' -- cargo test -q -p verhuis-kern --test b_echte_chrome -- --ignored --nocapture 2>&1 | grep -E 'kop van|doel-|bundel|test result|panicked|assert'
 
 # 4. Chrome start op elk doel en stuurt het cookie mee?
 for d in doel-a doel-b doel-d; do

@@ -216,12 +216,16 @@ jobs:
           sleep 2
           C="/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"
           ls -R "$RUNNER_TEMP/win" | head -20
+          # Welke kop schrijft deze Chrome met een eigen map? (158: v11, 157: v10)
+          "$C" --user-data-dir="$P/peil" --headless=new --use-mock-keychain --no-first-run --dump-dom "http://127.0.0.1:18732/zet" >/dev/null 2>&1
+          KOP=$(sqlite3 "$P/peil/Default/Cookies" "select substr(encrypted_value,1,3) from cookies limit 1")
+          echo "Chrome: $("$C" --version), kop: $KOP"
           for b in win-bundel win-bundel-v10; do
             K="$P/$b.keychain-db"
             security create-keychain -p proef "$K"; security set-keychain-settings "$K"
             # Chrome draait hier met --use-mock-keychain ("mock_password"); die sleutel staat al op het doel.
             printf 'add-generic-password -a "Chrome" -s "Chrome Safe Storage" -w "mock_password" "%s"\n' "$K" | security -i
-            B_ARTEFACT="$RUNNER_TEMP/win/$b" B_DOEL="$P/$b" B_SLEUTELHANGER="$K" B_MAC_KOP=v11 \
+            B_ARTEFACT="$RUNNER_TEMP/win/$b" B_DOEL="$P/$b" B_SLEUTELHANGER="$K" B_MAC_KOP="$KOP" \
               cargo test -q -p verhuis-kern --test b_runner -- --ignored --nocapture zet_artefact_neer
             "$C" --user-data-dir="$P/$b/doel/Library/Application Support/Google/Chrome" --headless=new --use-mock-keychain \
               --no-first-run --no-default-browser-check --disable-sync --dump-dom "http://127.0.0.1:18732/van-$b" 2>/dev/null

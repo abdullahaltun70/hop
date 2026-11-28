@@ -22,8 +22,11 @@ fn env(k: &str) -> Option<String> {
 
 fn diensten() -> Diensten {
     let mut d = Diensten { sleutelhanger: env("B_SLEUTELHANGER").map(PathBuf::from), ..Diensten::default() };
-    if env("B_MAC_KOP").as_deref() == Some("v11") {
-        d.mac_kop = *b"v11";
+    // De kop die de Chrome op het doel met een eigen map schrijft (de workflow meet hem).
+    if let Some(k) = env("B_MAC_KOP") {
+        if let Ok(k) = <[u8; 3]>::try_from(k.as_bytes()) {
+            d.mac_kop = k;
+        }
     }
     d
 }
