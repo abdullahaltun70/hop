@@ -48,3 +48,24 @@ fn safari_zonder_gegevens_staat_niet_in_het_overzicht() {
     fs::write(t.path().join("Library/Safari/History.db"), b"x").unwrap();
     assert_eq!(SafariVerzamelaar.scan(&omg).unwrap().len(), 1);
 }
+
+/// Een tegen-opdracht die met een foutcode stopt (op de runner: `winget uninstall` zonder
+/// bron en akkoord) telde bij terugdraaien als gelukt; het programma bleef staan en het
+/// scherm zei "alles ongedaan gemaakt".
+#[test]
+fn terugdraaien_meldt_een_tegenopdracht_met_foutcode() {
+    let t = tempfile::tempdir().unwrap();
+    let uit = Arc::new(Opname::default());
+    let mut h = b_gemeen::herstel(Os::Windows, Os::Windows, t.path(), uit.clone());
+    h.bij_terugdraaien("winget", &["uninstall", "--id", "KeePassXCTeam.KeePassXC", "-e", "--silent"]);
+    h.bij_terugdraaien("reg", &["add", "HKCU\\x", "/f"]);
+    uit.antwoorden.lock().unwrap().push((
+        "winget uninstall".into(),
+        verhuis_kern::uitvoer::Uitvoer { code: -1978335166, stdout: vec![], stderr: vec![] },
+    ));
+    let fouten = verhuis_kern::werk::terugdraaien_in(&t.path().join("terug"), uit.as_ref()).unwrap();
+    assert_eq!(fouten.len(), 1, "{fouten:?}");
+    assert!(fouten[0].starts_with("winget uninstall --id KeePassXCTeam.KeePassXC"), "{fouten:?}");
+    assert!(fouten[0].contains("-1978335166"), "{fouten:?}");
+    assert_eq!(uit.regels().len(), 2);
+}
