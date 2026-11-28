@@ -99,7 +99,7 @@ met een regel. Dan de `na`-opdrachten (dubbele één keer). `verslag.json` komt 
 
 - `k_windows.rs` (alleen Windows): verhoogde PowerShell 5.1 met echte stappen (aanhalen van paden met
   spatie en apostrof), `tasklist`, mappen onder `%LOCALAPPDATA%`, Windows-versie. Compileert via de
-  Windows-check; draait in `k-tests.yml` op de runner (uitslag hieronder).
+  Windows-check; draait in `k-tests.yml`: groen op `windows-latest` op 28-11 (run 46145703105), ook de echte verhoogde PowerShell met een pad met spatie en apostrof en een stap met foutcode 3. Op `macos-latest` alle K-tests groen en de bouwcontrole voor Intel vanaf macOS 11 ook.
 - De echte beheerdersvraag van de Mac (`osascript ... with administrator privileges`) is alleen
   getest met een proef-uitvoerder die het script zonder beheerder draait; de vraag zelf niet.
 - Een echte Thunderbolt-brug of netwerkkabel tussen twee apparaten: niet beschikbaar. mDNS meldt
