@@ -43,7 +43,7 @@ mod win {
     use super::Referentie;
     use anyhow::{bail, Result};
     use base64::Engine;
-    use windows_sys_b::Win32::Security::Credentials::{CredEnumerateW, CredFree, CredReadW, CredWriteW, CREDENTIALW, CRED_TYPE_GENERIC};
+    use windows_sys::Win32::Security::Credentials::{CredEnumerateW, CredFree, CredReadW, CredWriteW, CREDENTIALW, CRED_TYPE_GENERIC};
 
     fn wide(s: &str) -> Vec<u16> {
         s.encode_utf16().chain(std::iter::once(0)).collect()

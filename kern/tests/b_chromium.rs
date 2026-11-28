@@ -314,3 +314,95 @@ fn echte_mac_bundel_naar_windows() {
     let k = sleutel_uit_local_state(&ls, &NepDpapi { machine: b"DOEL".to_vec() }).unwrap().unwrap();
     assert_eq!(lees_cookie(&doel.join("Default/Cookies"), &BrowserSleutel::Gcm(k), "verhuis").unwrap().as_deref(), Some("ingelogd-42"));
 }
+
+/// Cookiedatabase van een oudere Chrome: zonder SHA-256 van de host (versie < 24).
+fn maak_oude_cookies(pad: &Path, versie: u32, rijen: &[(&str, &str, Vec<u8>)]) {
+    let c = Connection::open(pad).unwrap();
+    c.execute_batch(&format!(
+        "CREATE TABLE meta(key LONGVARCHAR NOT NULL UNIQUE PRIMARY KEY, value LONGVARCHAR);
+         INSERT INTO meta VALUES('version','{versie}');
+         CREATE TABLE cookies(creation_utc INTEGER NOT NULL, host_key TEXT NOT NULL, name TEXT NOT NULL, value TEXT NOT NULL, encrypted_value BLOB NOT NULL, path TEXT NOT NULL);"
+    ))
+    .unwrap();
+    for (host, naam, enc) in rijen {
+        c.execute("INSERT INTO cookies VALUES(1, ?1, ?2, '', ?3, '/')", rusqlite::params![host, naam, enc]).unwrap();
+    }
+}
+
+/// Windows 10 met een Chrome van voor versie 80: geen os_crypt-sleutel, alles rauwe DPAPI.
+#[test]
+fn oude_windows_chrome_naar_mac_en_windows() {
+    let t = tempfile::tempdir().unwrap();
+    let bron_thuis = t.path().join("bron");
+    let basis = bron_thuis.join(WIN);
+    maak_profiel(&basis, info_cache());
+    let dp = NepDpapi { machine: b"BRON".to_vec() };
+    maak_oude_cookies(&basis.join("Default/Cookies"), 11, &[(".a.nl", "c", dp.beschermen(b"oud-a").unwrap())]);
+    maak_logins(&basis.join("Default/Login Data"), &[("https://a.nl/", dp.beschermen(b"pw-oud").unwrap())]);
+    let omg = omgeving(Os::Windows, &bron_thuis, Arc::new(Nep::default()));
+    let (_, inhoud, map) = pak_in(&ChromiumVerzamelaar { d: diensten(b"BRON") }, &omg, "browser:chrome", t.path());
+    assert!(map.join("geheim.json").is_file(), "op de bron een sleutel gemaakt");
+
+    // Naar een nieuwe Mac.
+    let kopie = t.path().join("kopie");
+    verhuis_kern::herstel::kopieer_recursief(&map, &kopie).unwrap();
+    let doel_uit = Arc::new(Nep::default());
+    let mut h = herstel(Os::Windows, Os::Mac, t.path(), doel_uit.clone());
+    let u = zet_neer(&ChromiumHersteller { d: diensten(b"-") }, &inhoud, &kopie, &mut h);
+    assert_eq!(u.status, Status::Gelukt, "{u:?}");
+    assert!(!u.handmatig.is_empty(), "kruislings: stap voor opnieuw inloggen waar nodig");
+    let ms = BrowserSleutel::mac(&doel_uit.sleutel("Chrome Safe Storage").unwrap().geheim);
+    let doel = h.thuis.join(MAC);
+    assert_eq!(lees_cookie(&doel.join("Default/Cookies"), &ms, "c").unwrap().as_deref(), Some("oud-a"));
+    assert_eq!(lees_wachtwoord(&doel.join("Default/Login Data"), &ms, "https://a.nl/").as_deref(), Some("pw-oud"));
+
+    // Naar een nieuwe Windows-computer.
+    let t2 = tempfile::tempdir().unwrap();
+    let mut h2 = herstel(Os::Windows, Os::Windows, t2.path(), Arc::new(Nep::default()));
+    let u2 = zet_neer(&ChromiumHersteller { d: diensten(b"DOEL") }, &inhoud, &map, &mut h2);
+    assert_eq!(u2.status, Status::Gelukt, "{u2:?}");
+    let ls: serde_json::Value = serde_json::from_slice(&fs::read(h2.thuis.join(WIN).join("Local State")).unwrap()).unwrap();
+    let k = sleutel_uit_local_state(&ls, &NepDpapi { machine: b"DOEL".to_vec() }).unwrap().unwrap();
+    assert_eq!(lees_cookie(&h2.thuis.join(WIN).join("Default/Cookies"), &BrowserSleutel::Gcm(k), "c").unwrap().as_deref(), Some("oud-a"));
+}
+
+/// Oudere Chrome op een Intel-Mac met macOS 11: cookies zonder hostvoorvoegsel.
+#[test]
+fn oude_mac_chrome_naar_windows() {
+    let t = tempfile::tempdir().unwrap();
+    let bron_thuis = t.path().join("bron");
+    let basis = bron_thuis.join(MAC);
+    maak_profiel(&basis, info_cache());
+    let s = BrowserSleutel::mac(b"oud");
+    maak_oude_cookies(&basis.join("Default/Cookies"), 16, &[(".a.nl", "c", s.versleutel(b"zonder-hash", b"v10").unwrap())]);
+    let omg = omgeving(Os::Mac, &bron_thuis, Arc::new(Nep::default().met_sleutel("Chrome Safe Storage", "Chrome", b"oud")));
+    let (_, inhoud, map) = pak_in(&ChromiumVerzamelaar { d: diensten(b"-") }, &omg, "browser:chrome", t.path());
+    let mut h = herstel(Os::Mac, Os::Windows, t.path(), Arc::new(Nep::default()));
+    zet_neer(&ChromiumHersteller { d: diensten(b"DOEL") }, &inhoud, &map, &mut h);
+    let doel = h.thuis.join(WIN);
+    let ls: serde_json::Value = serde_json::from_slice(&fs::read(doel.join("Local State")).unwrap()).unwrap();
+    let k = sleutel_uit_local_state(&ls, &NepDpapi { machine: b"DOEL".to_vec() }).unwrap().unwrap();
+    // De database houdt zijn versie; de nieuwe Chrome zet hem zelf om naar versie 24.
+    let c = Connection::open(doel.join("Default/Cookies")).unwrap();
+    let w: Vec<u8> = c.query_row("SELECT encrypted_value FROM cookies", [], |r| r.get(0)).unwrap();
+    assert_eq!(BrowserSleutel::Gcm(k).ontsleutel(&w), Ontsleuteld::Plat(b"zonder-hash".to_vec()));
+}
+
+#[test]
+fn arc_naar_windows_met_arc_geinstalleerd() {
+    let t = tempfile::tempdir().unwrap();
+    let bron_thuis = t.path().join("bron");
+    maak_profiel(&bron_thuis.join("Library/Application Support/Arc/User Data"), info_cache());
+    let omg = omgeving(Os::Mac, &bron_thuis, Arc::new(Nep::default().met_sleutel("Arc Safe Storage", "Arc", b"arc")));
+    let (_, inhoud, map) = pak_in(&ChromiumVerzamelaar { d: diensten(b"-") }, &omg, "browser:arc", t.path());
+    let mut h = herstel(Os::Mac, Os::Windows, t.path(), Arc::new(Nep::default()));
+    let pakket = h.thuis.join("AppData/Local/Packages/TheBrowserCompany.Arc_proef");
+    fs::create_dir_all(&pakket).unwrap();
+    let u = zet_neer(&ChromiumHersteller { d: diensten(b"DOEL") }, &inhoud, &map, &mut h);
+    assert!(u.regels.iter().any(|r| r.nl.contains("2 profielen")), "{u:?}");
+    assert!(pakket.join("LocalCache/Local/Arc/User Data/Default/Bookmarks").is_file());
+
+    // En Arc op een Windows-bron wordt gevonden.
+    let omg2 = omgeving(Os::Windows, &h.thuis, Arc::new(Nep::default()));
+    assert!(verhuis_kern::platform::Verzamelaar::scan(&ChromiumVerzamelaar { d: diensten(b"DOEL") }, &omg2).unwrap().iter().any(|o| o.id == "browser:arc"));
+}

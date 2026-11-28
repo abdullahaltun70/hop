@@ -83,9 +83,9 @@ pub const BROWSERS: &[Browser] = &[
         id: "arc",
         naam: "Arc",
         mac_map: Some("Library/Application Support/Arc/User Data"),
-        // Arc voor Windows staat in een pakketmap met een wisselende naam; daar
-        // gaan alleen de bladwijzers heen (naar de standaardbrowser).
-        win_map: None,
+        // Arc voor Windows is een Store-pakket; de naam van de pakketmap eindigt op
+        // een uitgeversdeel. Is Arc er (nog) niet, dan gaan alleen de bladwijzers mee.
+        win_map: Some("AppData/Local/Packages/TheBrowserCompany.Arc_*/LocalCache/Local/Arc/User Data"),
         mac_dienst: "Arc Safe Storage",
         mac_account: "Arc",
         mac_app: "Arc.app",
@@ -131,12 +131,32 @@ impl Browser {
     pub fn op_id(id: &str) -> Option<&'static Browser> {
         BROWSERS.iter().find(|b| b.id == id)
     }
+    /// De gebruikersmap onder `thuis`. Een deel dat op `*` eindigt is een voorvoegsel
+    /// van een bestaande map (pakketmappen op Windows); is die er niet, dan None.
     pub fn map(&self, os: Os, thuis: &Path) -> Option<PathBuf> {
         let rel = match os {
             Os::Mac => self.mac_map?,
             Os::Windows => self.win_map?,
         };
-        Some(onder(thuis, rel))
+        let mut p = thuis.to_path_buf();
+        for deel in rel.split('/') {
+            match deel.strip_suffix('*') {
+                Some(voor) => {
+                    let mut namen: Vec<String> = fs::read_dir(&p).ok()?.flatten().map(|e| e.file_name().to_string_lossy().into_owned()).filter(|n| n.starts_with(voor)).collect();
+                    namen.sort();
+                    p.push(namen.into_iter().next()?);
+                }
+                None => p.push(deel),
+            }
+        }
+        Some(p)
+    }
+    /// Bestaat deze browser op dit OS (los van of hij geïnstalleerd is)?
+    pub fn bestaat_op(&self, os: Os) -> bool {
+        match os {
+            Os::Mac => self.mac_map.is_some(),
+            Os::Windows => self.win_map.is_some(),
+        }
     }
     pub fn proces(&self, os: Os) -> &'static str {
         match os {
@@ -257,7 +277,7 @@ fn dekking(bron: Os, doel: Os, b: &Browser) -> Dekking {
         "Sommige sites, zoals je Google-account, kunnen vragen om opnieuw in te loggen.",
         "Some sites, like your Google account, may ask you to sign in again.",
     );
-    if b.map(doel, Path::new("")).is_none() {
+    if !b.bestaat_op(doel) {
         return Dekking::Deels(t(
             &format!("Alleen je bladwijzers, in je standaardbrowser. {} bestaat hier niet op dezelfde manier.", b.naam),
             &format!("Only your bookmarks, in your default browser. {} does not exist here in the same way.", b.naam),
@@ -363,7 +383,16 @@ impl Verzamelaar for ChromiumVerzamelaar {
                         use base64::Engine;
                         Some(Geheim::Windows { sleutel: base64::engine::general_purpose::STANDARD.encode(k) })
                     }
-                    Ok(None) => None,
+                    // Oude Chrome (van voor versie 80): geen os_crypt-sleutel, alles is een
+                    // rauwe DPAPI-waarde. Wij maken hier een sleutel en zetten die waarden
+                    // er hieronder mee om, zodat ze buiten dit apparaat leesbaar zijn.
+                    Ok(None) => match BrowserSleutel::nieuw_gcm()? {
+                        BrowserSleutel::Gcm(k) => {
+                            use base64::Engine;
+                            Some(Geheim::Windows { sleutel: base64::engine::general_purpose::STANDARD.encode(k) })
+                        }
+                        _ => None,
+                    },
                     Err(e) => {
                         geen_sleutel = Some(format!("{e:#}"));
                         None

@@ -1,0 +1,245 @@
+# Stroom B: echte proeven met Chrome op verse runners, ook kruislings.
+# Mac naar Mac en Windows naar Windows in de eerste twee jobs; de bundels gaan als
+# artefact naar de andere jobs (Mac naar Windows, Windows naar Mac).
+# Alleen nepgegevens: een cookie op localhost en testsleutelhangers met een nepwachtwoord.
+name: b-proef
+# Start met de hand, of vanzelf bij een codewijziging van stroom B op de eigen tak
+# (een workflow die nog niet op main staat kan niet met de hand gestart worden).
+on:
+  workflow_dispatch:
+  push:
+    branches: [s/b]
+    paths:
+      - "kern/src/platform/browsers/**"
+      - "kern/tests/b_**"
+      - ".github/workflows/b-proef.yml"
+concurrency:
+  group: b-proef-${{ github.ref }}
+  cancel-in-progress: true
+env:
+  CARGO_TERM_COLOR: never
+jobs:
+  mac:
+    runs-on: macos-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Rust
+        run: rustup show
+      - name: Tests van stroom B
+        run: cargo test -p verhuis-kern --lib --test "b_*"
+      - name: Mac naar Mac (drie doelen), cookie terug lezen
+        run: |
+          sw_vers; "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome" --version
+          zsh kern/tests/b_echte_chrome.sh "$RUNNER_TEMP/bproef" | tee "$RUNNER_TEMP/uit.txt"
+          test "$(grep -c 'leest: .*verhuis=ingelogd-42' "$RUNNER_TEMP/uit.txt")" -eq 4
+      - name: Bundel maken voor Windows
+        run: |
+          K="$RUNNER_TEMP/bron.keychain-db"
+          security create-keychain -p proef "$K"; security set-keychain-settings "$K"
+          printf 'add-generic-password -a "Chrome" -s "Chrome Safe Storage" -w "mock_password" "%s"\n' "$K" | security -i
+          B_BRON_THUIS="$RUNNER_TEMP/bproef/bron" B_SLEUTELHANGER="$K" B_ARTEFACT="$RUNNER_TEMP/mac-bundel" \
+            cargo test -q -p verhuis-kern --test b_runner -- --ignored --nocapture pak_artefact
+          security delete-keychain "$K"
+      - name: Firefox Mac naar Mac, cookie terug lezen; bundel voor Windows
+        run: |
+          F=/Applications/Firefox.app/Contents/MacOS/firefox
+          "$F" --version
+          P="$RUNNER_TEMP/ff"; B="$P/bron/Library/Application Support/Firefox"
+          mkdir -p "$B/Profiles/proef.default-release"
+          printf '[General]\nStartWithLastProfile=1\nVersion=2\n\n[Profile0]\nName=default-release\nIsRelative=1\nPath=Profiles/proef.default-release\nDefault=1\n' > "$B/profiles.ini"
+          LOG="$P/server.log"; : > "$LOG"
+          python3 -I kern/tests/b_server.py 18732 "$LOG" 2>/dev/null & SERVER=$!
+          sleep 2
+          ff() { bash kern/tests/b_ff.sh "$F" "$1" "$2" "$LOG"; }
+          # Eerste start van Firefox op een vers profiel doet veel eigen werk; daarna pas de proef.
+          ff "$B/Profiles/proef.default-release" /ff-opstart
+          ff "$B/Profiles/proef.default-release" /zet-ff
+          ff "$B/Profiles/proef.default-release" /ff-bron
+          export B_ONDERDEEL=browser:firefox
+          B_BRON_THUIS="$P/bron" B_ARTEFACT="$RUNNER_TEMP/mac-firefox" cargo test -q -p verhuis-kern --test b_runner -- --ignored --nocapture pak_artefact
+          B_ARTEFACT="$RUNNER_TEMP/mac-firefox" B_DOEL="$P/d" cargo test -q -p verhuis-kern --test b_runner -- --ignored --nocapture zet_artefact_neer
+          ff "$P/d/doel/Library/Application Support/Firefox/Profiles/proef.default-release" /ff-doel-mac
+          kill $SERVER
+          cat "$LOG"
+          grep -q "/ff-doel-mac	verhuis=ingelogd-42" "$LOG"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: mac-bundels
+          path: |
+            ${{ runner.temp }}/mac-bundel
+            ${{ runner.temp }}/mac-firefox
+          retention-days: 3
+
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Rust
+        run: rustup show
+      - name: Tests van stroom B
+        run: cargo test -p verhuis-kern --lib --test "b_*"
+      - name: DPAPI en referentiebeheer echt
+        run: cargo test -p verhuis-kern --test b_echte_windows -- --ignored --nocapture
+      - name: Windows naar Windows, cookie terug lezen; bundels maken voor de Mac
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+          $P = "$env:RUNNER_TEMP\bproef"
+          New-Item -ItemType Directory -Force $P | Out-Null
+          $log = "$P\server.log"
+          $server = Start-Process python -ArgumentList "kern/tests/b_server.py","18732",$log -PassThru -NoNewWindow
+          Start-Sleep 2
+          $chrome = "C:\Program Files\Google\Chrome\Application\chrome.exe"
+          (Get-Item $chrome).VersionInfo.ProductVersion
+          function Chrome($thuis, $pad) {
+            $dir = "$thuis\AppData\Local\Google\Chrome\User Data"
+            Start-Process $chrome -ArgumentList "--user-data-dir=`"$dir`"","--headless=new","--disable-gpu","--no-first-run","--no-default-browser-check","--disable-sync","--dump-dom","http://127.0.0.1:18732$pad" -Wait -NoNewWindow -RedirectStandardOutput "$P\dom.txt"
+            Write-Host "$pad -> $(Get-Content "$P\dom.txt")"
+          }
+          function Koppen($thuis) {
+            python -c "import sqlite3,sys; c=sqlite3.connect(sys.argv[1]); print('kop van de cookiewaarde:', [(n, bytes(v[:3])) for n,v in c.execute('select name,encrypted_value from cookies')])" "$thuis\AppData\Local\Google\Chrome\User Data\Default\Network\Cookies"
+          }
+          # 1. Chrome zoals hij nu is (app-gebonden versleuteling aan).
+          Chrome "$P\bron" "/zet"
+          Chrome "$P\bron" "/bron"
+          Koppen "$P\bron"
+          $env:B_BRON_THUIS = "$P\bron"; $env:B_ARTEFACT = "$P\win-bundel"
+          cargo test -q -p verhuis-kern --test b_runner -- --ignored --nocapture pak_artefact
+          $env:B_DOEL = "$P\w"
+          cargo test -q -p verhuis-kern --test b_runner -- --ignored --nocapture zet_artefact_neer
+          Chrome "$P\w\doel" "/doel-windows"
+          # 2. Zoals een oudere Chrome: zonder app-gebonden versleuteling (beleid uit).
+          New-Item -Force "HKLM:\SOFTWARE\Policies\Google\Chrome" | Out-Null
+          Set-ItemProperty "HKLM:\SOFTWARE\Policies\Google\Chrome" ApplicationBoundEncryptionEnabled 0 -Type DWord
+          Chrome "$P\bron10" "/zet"
+          Koppen "$P\bron10"
+          $env:B_BRON_THUIS = "$P\bron10"; $env:B_ARTEFACT = "$P\win-bundel-v10"
+          cargo test -q -p verhuis-kern --test b_runner -- --ignored --nocapture pak_artefact
+          $env:B_DOEL = "$P\w10"
+          cargo test -q -p verhuis-kern --test b_runner -- --ignored --nocapture zet_artefact_neer
+          Chrome "$P\w10\doel" "/doel-windows-v10"
+          Stop-Process -Id $server.Id
+          Get-Content $log
+          $tekst = Get-Content $log -Raw
+          if ($tekst -notmatch "/doel-windows-v10\tverhuis=ingelogd-42") { throw "Windows naar Windows (v10): cookie kwam niet mee" }
+          if ($tekst -notmatch "/doel-windows\tverhuis=ingelogd-42") { Write-Host "Windows naar Windows met app-gebonden versleuteling: cookie kwam niet mee (verwacht bij v20)." }
+      - name: Firefox Windows naar Windows, cookie terug lezen; bundel voor de Mac
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+          $F = "C:\Program Files\Mozilla Firefox\firefox.exe"
+          (Get-Item $F).VersionInfo.ProductVersion
+          $P = "$env:RUNNER_TEMP\bproef"
+          $B = "$P\ffbron\AppData\Roaming\Mozilla\Firefox"
+          New-Item -ItemType Directory -Force "$B\Profiles\proef.default-release" | Out-Null
+          Set-Content "$B\profiles.ini" "[General]`nStartWithLastProfile=1`nVersion=2`n`n[Profile0]`nName=default-release`nIsRelative=1`nPath=Profiles/proef.default-release`nDefault=1`n"
+          $log = "$P\ffserver.log"
+          $server = Start-Process python -ArgumentList "kern/tests/b_server.py","18732",$log -PassThru -NoNewWindow
+          Start-Sleep 2
+          $env:MOZ_NO_REMOTE = "1"
+          function FF($prof, $pad) { pwsh -File kern/tests/b_ff.ps1 $F $prof $pad $log }
+          FF "$B\Profiles\proef.default-release" "/ff-opstart"
+          FF "$B\Profiles\proef.default-release" "/zet-ff"
+          FF "$B\Profiles\proef.default-release" "/ff-bron"
+          $env:B_ONDERDEEL = "browser:firefox"
+          $env:B_BRON_THUIS = "$P\ffbron"; $env:B_ARTEFACT = "$P\win-firefox"
+          cargo test -q -p verhuis-kern --test b_runner -- --ignored --nocapture pak_artefact
+          $env:B_DOEL = "$P\ffw"
+          cargo test -q -p verhuis-kern --test b_runner -- --ignored --nocapture zet_artefact_neer
+          FF "$P\ffw\doel\AppData\Roaming\Mozilla\Firefox\Profiles\proef.default-release" "/ff-doel-windows"
+          Stop-Process -Id $server.Id
+          Get-Content $log
+          if ((Get-Content $log -Raw) -notmatch "/ff-doel-windows\tverhuis=ingelogd-42") { throw "Firefox Windows naar Windows: cookie kwam niet mee" }
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: win-bundels
+          path: |
+            ${{ runner.temp }}/bproef/win-bundel
+            ${{ runner.temp }}/bproef/win-bundel-v10
+            ${{ runner.temp }}/bproef/win-firefox
+          retention-days: 3
+
+  windows-van-mac:
+    needs: mac
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Rust
+        run: rustup show
+      - uses: actions/download-artifact@v4
+        with:
+          name: mac-bundels
+          path: ${{ runner.temp }}/mac
+      - name: Mac-bundels (Chrome, Firefox) neerzetten op Windows, cookie terug lezen
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+          $P = "$env:RUNNER_TEMP\bproef"
+          New-Item -ItemType Directory -Force $P | Out-Null
+          $log = "$P\server.log"
+          $server = Start-Process python -ArgumentList "kern/tests/b_server.py","18732",$log -PassThru -NoNewWindow
+          Start-Sleep 2
+          $env:B_ARTEFACT = "$env:RUNNER_TEMP\mac\mac-bundel"; $env:B_DOEL = "$P\m"
+          cargo test -q -p verhuis-kern --test b_runner -- --ignored --nocapture zet_artefact_neer
+          $chrome = "C:\Program Files\Google\Chrome\Application\chrome.exe"
+          $dir = "$P\m\doel\AppData\Local\Google\Chrome\User Data"
+          Start-Process $chrome -ArgumentList "--user-data-dir=`"$dir`"","--headless=new","--disable-gpu","--no-first-run","--no-default-browser-check","--disable-sync","--dump-dom","http://127.0.0.1:18732/van-mac" -Wait -NoNewWindow -RedirectStandardOutput "$P\dom.txt"
+          Get-Content "$P\dom.txt"
+          $env:B_ONDERDEEL = "browser:firefox"
+          $env:B_ARTEFACT = "$env:RUNNER_TEMP\mac\mac-firefox"; $env:B_DOEL = "$P\mf"
+          cargo test -q -p verhuis-kern --test b_runner -- --ignored --nocapture zet_artefact_neer
+          $F = "C:\Program Files\Mozilla Firefox\firefox.exe"
+          pwsh -File kern/tests/b_ff.ps1 $F "$P\mf\doel\AppData\Roaming\Mozilla\Firefox\Profiles\proef.default-release" "/ff-van-mac" $log
+          Stop-Process -Id $server.Id
+          Get-Content $log
+          $tekst = Get-Content $log -Raw
+          if ($tekst -notmatch "/van-mac\tverhuis=ingelogd-42") { throw "Chrome Mac naar Windows: cookie kwam niet mee" }
+          if ($tekst -notmatch "/ff-van-mac\tverhuis=ingelogd-42") { throw "Firefox Mac naar Windows: cookie kwam niet mee" }
+
+  mac-van-windows:
+    needs: windows
+    runs-on: macos-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Rust
+        run: rustup show
+      - uses: actions/download-artifact@v4
+        with:
+          name: win-bundels
+          path: ${{ runner.temp }}/win
+      - name: Windows-bundels neerzetten op de Mac, cookie terug lezen
+        run: |
+          P="$RUNNER_TEMP/bproef"; mkdir -p "$P"
+          LOG="$P/server.log"; : > "$LOG"
+          python3 -I kern/tests/b_server.py 18732 "$LOG" 2>/dev/null & SERVER=$!
+          sleep 2
+          C="/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"
+          ls -R "$RUNNER_TEMP/win" | head -20
+          # Welke kop schrijft deze Chrome met een eigen map? (158: v11, 157: v10)
+          "$C" --user-data-dir="$P/peil" --headless=new --use-mock-keychain --no-first-run --dump-dom "http://127.0.0.1:18732/zet" >/dev/null 2>&1
+          KOP=$(sqlite3 "$P/peil/Default/Cookies" "select substr(encrypted_value,1,3) from cookies limit 1")
+          echo "Chrome: $("$C" --version), kop: $KOP"
+          for b in win-bundel win-bundel-v10; do
+            K="$P/$b.keychain-db"
+            security create-keychain -p proef "$K"; security set-keychain-settings "$K"
+            # Chrome draait hier met --use-mock-keychain ("mock_password"); die sleutel staat al op het doel.
+            printf 'add-generic-password -a "Chrome" -s "Chrome Safe Storage" -w "mock_password" "%s"\n' "$K" | security -i
+            B_ARTEFACT="$RUNNER_TEMP/win/$b" B_DOEL="$P/$b" B_SLEUTELHANGER="$K" B_MAC_KOP="$KOP" \
+              cargo test -q -p verhuis-kern --test b_runner -- --ignored --nocapture zet_artefact_neer
+            "$C" --user-data-dir="$P/$b/doel/Library/Application Support/Google/Chrome" --headless=new --use-mock-keychain \
+              --no-first-run --no-default-browser-check --disable-sync --dump-dom "http://127.0.0.1:18732/van-$b" 2>/dev/null
+            security delete-keychain "$K"
+          done
+          F=/Applications/Firefox.app/Contents/MacOS/firefox
+          B_ONDERDEEL=browser:firefox B_ARTEFACT="$RUNNER_TEMP/win/win-firefox" B_DOEL="$P/ff" \
+            cargo test -q -p verhuis-kern --test b_runner -- --ignored --nocapture zet_artefact_neer
+          bash kern/tests/b_ff.sh "$F" "$P/ff/doel/Library/Application Support/Firefox/Profiles/proef.default-release" /ff-van-windows "$LOG"
+          kill $SERVER
+          cat "$LOG"
+          grep -q "/van-win-bundel-v10	verhuis=ingelogd-42" "$LOG"
+          grep -q "/ff-van-windows	verhuis=ingelogd-42" "$LOG"

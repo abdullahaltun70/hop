@@ -25,8 +25,12 @@ fn maak_firefox(basis: &Path) {
     fs::write(p.join("parent.lock"), "").unwrap();
     let c = rusqlite::Connection::open(p.join("cookies.sqlite")).unwrap();
     c.execute_batch("PRAGMA journal_mode=WAL; CREATE TABLE moz_cookies(name TEXT, value TEXT, host TEXT); INSERT INTO moz_cookies VALUES('sessie','ingelogd','.voorbeeld.nl');").unwrap();
-    // Verbinding blijft open: zoals een draaiende browser met WAL.
+    // Verbinding blijft open: zoals een draaiende browser met WAL. Op Windows niet:
+    // daar houdt een open verbinding het bestand vast (en vraagt Hop eerst om sluiten).
+    #[cfg(not(windows))]
     std::mem::forget(c);
+    #[cfg(windows)]
+    drop(c);
     fs::create_dir_all(basis.join("Profiles/werk")).unwrap();
     fs::write(basis.join("Profiles/werk/prefs.js"), "").unwrap();
     fs::write(
@@ -55,9 +59,12 @@ fn firefox_mac_naar_mac_met_bestaand_profiel() {
     assert!(!p.join("cache2").exists() && !p.join("parent.lock").exists());
     assert!(!p.join("cookies.sqlite-wal").exists());
     // De kopie bevat wat nog in de WAL stond.
-    let c = rusqlite::Connection::open(p.join("cookies.sqlite")).unwrap();
-    let v: String = c.query_row("SELECT value FROM moz_cookies", [], |r| r.get(0)).unwrap();
-    assert_eq!(v, "ingelogd");
+    {
+        // Eigen blok: op Windows houdt een open verbinding de map vast.
+        let c = rusqlite::Connection::open(p.join("cookies.sqlite")).unwrap();
+        let v: String = c.query_row("SELECT value FROM moz_cookies", [], |r| r.get(0)).unwrap();
+        assert_eq!(v, "ingelogd");
+    }
 
     // Doel: Firefox draaide al met een eigen profiel.
     let mut h = herstel(Os::Mac, Os::Mac, t.path(), Arc::new(Opname::default()));

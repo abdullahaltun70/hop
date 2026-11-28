@@ -36,7 +36,7 @@ impl Drop for Tijdelijk {
 
 pub fn tijdelijk_pad(naam: &str) -> Tijdelijk {
     let n = TELLER.fetch_add(1, Ordering::Relaxed);
-    Tijdelijk(std::env::temp_dir().join(format!("verhuis-b-{}-{n}-{naam}", std::process::id())))
+    Tijdelijk(std::env::temp_dir().join(format!("hop-b-{}-{n}-{naam}", std::process::id())))
 }
 
 /// Consistente kopie van een database naar `doel` via de SQLite backup-API.
@@ -221,4 +221,11 @@ pub fn lees_cookie(db: &Path, sleutel: &BrowserSleutel, naam: &str) -> Result<Op
         }
         _ => Ok(None),
     }
+}
+
+/// De kop ("v10", "v11", "v20") van de eerste versleutelde cookie, als die er is.
+pub fn eerste_kop(db: &Path) -> Option<[u8; 3]> {
+    let c = Connection::open_with_flags(db, OpenFlags::SQLITE_OPEN_READ_ONLY).ok()?;
+    let w: Vec<u8> = c.query_row("SELECT encrypted_value FROM cookies WHERE length(encrypted_value) > 3 LIMIT 1", [], |r| r.get(0)).ok()?;
+    kop_van(&w)
 }

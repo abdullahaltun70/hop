@@ -20,8 +20,8 @@ pub struct EchtDpapi;
 #[cfg(windows)]
 mod win {
     use anyhow::{bail, Result};
-    use windows_sys_b::Win32::Foundation::LocalFree;
-    use windows_sys_b::Win32::Security::Cryptography::{
+    use windows_sys::Win32::Foundation::LocalFree;
+    use windows_sys::Win32::Security::Cryptography::{
         CryptProtectData, CryptUnprotectData, CRYPTPROTECT_UI_FORBIDDEN, CRYPT_INTEGER_BLOB,
     };
 

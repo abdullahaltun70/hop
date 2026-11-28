@@ -23,8 +23,12 @@ use verhuis_kern::uitvoer::Echt;
 
 const CHROME: &str = "Library/Application Support/Google/Chrome";
 
+/// De kop die deze Chrome zelf schrijft (gemeten aan de bron): Chrome 158 schrijft met
+/// een eigen map "v11", Chrome 157 nog "v10" (gemeten op de runner).
+static KOP: std::sync::OnceLock<[u8; 3]> = std::sync::OnceLock::new();
+
 fn d(kc: &Path) -> Diensten {
-    Diensten { sleutelhanger: Some(kc.to_path_buf()), mac_kop: *b"v11", ..Diensten::default() }
+    Diensten { sleutelhanger: Some(kc.to_path_buf()), mac_kop: *KOP.get().unwrap_or(b"v10"), ..Diensten::default() }
 }
 
 fn doel(proef: &Path, naam: &str, kc: &Path, inhoud: &verhuis_kern::model::OnderdeelInhoud, map: &Path) -> PathBuf {
@@ -46,6 +50,9 @@ fn echte_chrome() {
     let proef = PathBuf::from(std::env::var("B_PROEF").expect("B_PROEF"));
     let bron_thuis = proef.join("bron");
     let mock = BrowserSleutel::mac(b"mock_password");
+    let kop = verhuis_kern::platform::browsers::sqlite::eerste_kop(&bron_thuis.join(CHROME).join("Default/Cookies")).expect("cookie van de bron");
+    println!("kop van deze Chrome: {}", String::from_utf8_lossy(&kop));
+    let _ = KOP.set(kop);
 
     // Inpakken met de echte `security` op een testsleutelhanger.
     let omg = omgeving(Os::Mac, &bron_thuis, Arc::new(Echt));

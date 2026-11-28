@@ -88,34 +88,89 @@ fn electron_windows_naar_windows() {
     assert_eq!(nieuw["browser"]["x"], 1, "rest van Local State blijft");
 }
 
-#[test]
-fn sleutelhanger_mac_naar_mac() {
-    let t = tempfile::tempdir().unwrap();
-    let bron = Nep::default()
-        .met_sleutel("gh:github.com", "abdul", b"gho_proef")
-        .met_sleutel("Claude Code-credentials", "proef", b"{\"token\":\"x\"}")
+fn cli_bron() -> Nep {
+    // Verzonnen gegevens; de bron heet "oud" met thuismap /Users/oud (zie herstel()).
+    let n = Nep::default()
+        .met_sleutel("gh:github.com", "proefgebruiker", b"gho_nep")
+        .met_sleutel("Claude Code-credentials", "proef", b"{\"claudeAiOauth\":{\"accessToken\":\"nep\"}}")
+        .met_sleutel("Supabase CLI", "supabase", b"sbp_nep")
         .met_sleutel("com.apple.assistant", "x", b"weg")
         .met_sleutel("Slack Safe Storage", "Slack Key", b"elders")
         .met_sleutel("docker-credential", "ik", b"geweigerd");
-    bron.weiger.lock().unwrap().push("docker-credential".into());
-    let omg = omgeving(Os::Mac, &t.path().join("bron"), Arc::new(bron));
+    n.sleutels.lock().unwrap().insert("inet:github.com|proefgebruiker".into(), NepItem { account: "proefgebruiker".into(), geheim: b"ghp_nep".to_vec(), apps: vec![] });
+    n.sleutels.lock().unwrap().insert(
+        "OpenSSH#SSH: /proef/bron/.ssh/id_ed25519".into(),
+        NepItem { account: "/proef/bron/.ssh/id_ed25519".into(), geheim: b"wachtzin".to_vec(), apps: vec![] },
+    );
+    n.weiger.lock().unwrap().push("docker-credential".into());
+    n
+}
+
+#[test]
+fn sleutelhanger_mac_naar_mac_in_groepen() {
+    let t = tempfile::tempdir().unwrap();
+    let omg = omgeving(Os::Mac, std::path::Path::new("/proef/bron"), Arc::new(cli_bron()));
     let v = SleutelsVerzamelaar { d: d() };
-    let (o, inhoud, map) = pak_in(&v, &omg, "sleutels:sleutelhanger", t.path());
-    assert_eq!(o.vraagt, vec![Toestemming::Sleutelhanger { aantal: 3 }]);
-    assert!(fs::read_to_string(map.join("items.json")).unwrap().contains("gh:github.com"));
+    let lijst = v.scan(&omg).unwrap();
+    let ids: Vec<(&str, Option<&str>)> = lijst.iter().map(|o| (o.id.as_str(), o.hoort_bij.as_deref())).collect();
+    assert_eq!(
+        ids,
+        vec![
+            ("sleutels:cli-gh", Some("dev:cli:gh")),
+            ("sleutels:cli-supabase", Some("dev:cli:supabase")),
+            ("sleutels:cli-claude", Some("dev:cli:claude")),
+            ("sleutels:git", Some("dev:git")),
+            ("sleutels:ssh", Some("dev:ssh")),
+            ("sleutels:sleutelhanger", None),
+        ]
+    );
+    let claude = lijst.iter().find(|o| o.id == "sleutels:cli-claude").unwrap();
+    assert_eq!(claude.naar_windows, Dekking::Volledig);
+    assert!(matches!(lijst[0].naar_windows, Dekking::Niet(_)));
 
-    let doel = Arc::new(Nep::default().met_sleutel("Claude Code-credentials", "proef", b"nieuw"));
+    // Doel: andere gebruiker en thuismap; Supabase stond er al.
+    let doel = Arc::new(Nep::default().met_sleutel("Supabase CLI", "supabase", b"eigen"));
     let mut h = herstel(Os::Mac, Os::Mac, t.path(), doel.clone());
-    let u = zet_neer(&SleutelsHersteller { d: d() }, &inhoud, &map, &mut h);
-    assert_eq!(u.status, Status::Deels, "één item was geweigerd: {u:?}");
-    assert_eq!(doel.sleutel("gh:github.com").unwrap().geheim, b"gho_proef");
+    h.bron.thuis = "/proef/bron".into();
+    h.bron.gebruiker = "proef".into();
+    h.doel.gebruiker = "nieuw".into();
+    for id in ["sleutels:cli-gh", "sleutels:cli-supabase", "sleutels:cli-claude", "sleutels:git", "sleutels:ssh", "sleutels:sleutelhanger"] {
+        let (_, inhoud, map) = pak_in(&v, &omg, id, &t.path().join(id.replace(':', "_")));
+        let u = zet_neer(&SleutelsHersteller { d: d() }, &inhoud, &map, &mut h);
+        if id == "sleutels:sleutelhanger" {
+            assert_eq!(u.status, Status::Deels, "één item was geweigerd: {u:?}");
+        }
+    }
+    assert_eq!(doel.sleutel("gh:github.com").unwrap().geheim, b"gho_nep");
     assert!(doel.sleutel("gh:github.com").unwrap().apps.is_empty(), "zonder -T: security zelf (en CLI's die security gebruiken) mag lezen");
-    assert_eq!(doel.sleutel("Claude Code-credentials").unwrap().geheim, b"nieuw", "bestaand item blijft");
-    assert!(u.regels.iter().any(|r| r.nl == "1 stonden er al en zijn niet veranderd"));
-    assert!(doel.regels().iter().all(|r| !r.contains("gho_proef")));
+    assert_eq!(doel.sleutel("Supabase CLI").unwrap().geheim, b"eigen", "bestaand item blijft");
+    assert_eq!(doel.sleutel("Claude Code-credentials").unwrap().account, "nieuw", "gebruikersnaam herschreven");
+    assert_eq!(doel.sleutel("inet:github.com|proefgebruiker").unwrap().geheim, b"ghp_nep");
+    let ssh_doel = format!("{}/.ssh/id_ed25519", h.thuis.display());
+    assert_eq!(doel.sleutel("OpenSSH").unwrap().account, ssh_doel);
+    assert!(doel.regels().iter().any(|r| r.contains(&format!("label=SSH: {ssh_doel}"))), "label naar de nieuwe thuismap");
+    assert!(doel.regels().iter().all(|r| !r.contains("gho_nep") && !r.contains("wachtzin")), "geen geheim in een opdrachtregel");
+    // Terugdraaien haalt alles weg wat wij zetten, ook het internetwachtwoord.
+    assert!(terugdraaien(&h.terugmap, doel.as_ref()).unwrap().is_empty());
+    assert!(doel.sleutel("inet:github.com|proefgebruiker").is_none());
+    assert!(doel.sleutel("gh:github.com").is_none());
+    assert!(doel.sleutel("Supabase CLI").is_some());
+}
 
-    let mut h2 = herstel(Os::Mac, Os::Windows, t.path(), Arc::new(Nep::default()));
-    assert_eq!(zet_neer(&SleutelsHersteller { d: d() }, &inhoud, &map, &mut h2).status, Status::Overgeslagen);
+#[test]
+fn sleutelhanger_mac_naar_windows() {
+    let t = tempfile::tempdir().unwrap();
+    let omg = omgeving(Os::Mac, std::path::Path::new("/proef/bron"), Arc::new(cli_bron()));
+    let v = SleutelsVerzamelaar { d: d() };
+    let mut h = herstel(Os::Mac, Os::Windows, t.path(), Arc::new(Nep::default()));
+    let (_, inhoud, map) = pak_in(&v, &omg, "sleutels:cli-claude", &t.path().join("c"));
+    let u = zet_neer(&SleutelsHersteller { d: d() }, &inhoud, &map, &mut h);
+    assert_eq!(u.status, Status::Gelukt, "{u:?}");
+    assert_eq!(fs::read_to_string(h.thuis.join(".claude/.credentials.json")).unwrap(), "{\"claudeAiOauth\":{\"accessToken\":\"nep\"}}");
+    let (_, inhoud, map) = pak_in(&v, &omg, "sleutels:cli-gh", &t.path().join("g"));
+    let u = zet_neer(&SleutelsHersteller { d: d() }, &inhoud, &map, &mut h);
+    assert_eq!(u.status, Status::Deels);
+    assert!(u.handmatig[0].tekst.nl.contains("gh auth login"));
 }
 
 #[test]

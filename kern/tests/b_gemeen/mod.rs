@@ -112,10 +112,17 @@ impl Uitvoerder for Nep {
         let ok = |s: String| Ok(Uitvoer { code: 0, stdout: s.into_bytes(), stderr: vec![] });
         if prog == "security" {
             match args.first().copied() {
-                Some("find-generic-password") => {
-                    let dienst = arg_na(args, "-s").unwrap_or_default();
+                Some("find-generic-password") | Some("find-internet-password") => {
+                    let mut dienst = arg_na(args, "-s").unwrap_or_default();
+                    if args[0] == "find-internet-password" {
+                        dienst = format!("inet:{dienst}|{}", arg_na(args, "-a").unwrap_or_default());
+                    }
                     let sl = self.sleutels.lock().unwrap();
-                    let Some(item) = sl.get(&dienst) else {
+                    let acc = arg_na(args, "-a");
+                    let gevonden = sl.iter().find(|(k, i)| {
+                        k.split('#').next() == Some(dienst.as_str()) && (k.starts_with("inet:") || acc.as_ref().map(|a| *a == i.account).unwrap_or(true))
+                    });
+                    let Some((_, item)) = gevonden else {
                         return Ok(Uitvoer { code: 44, stdout: vec![], stderr: b"The specified item could not be found in the keychain.".to_vec() });
                     };
                     if args.contains(&"-g") {
@@ -131,27 +138,50 @@ impl Uitvoerder for Nep {
                     for r in invoer.lines() {
                         let w = woorden(r);
                         let a: Vec<&str> = w.iter().map(|s| s.as_str()).collect();
+                        if a.first() == Some(&"add-internet-password") {
+                            let server = arg_na(&a, "-s").unwrap();
+                            let account = arg_na(&a, "-a").unwrap_or_default();
+                            let geheim = van_hex(&arg_na(&a, "-X").unwrap());
+                            let label = arg_na(&a, "-l").unwrap_or_default();
+                            self.aanroepen.lock().unwrap().push(format!("(sleutelhanger) inet {server} {account} label={label} r={:?}", arg_na(&a, "-r")));
+                            self.sleutels.lock().unwrap().insert(format!("inet:{server}|{account}"), NepItem { account, geheim, apps: vec![] });
+                        }
                         if a.first() == Some(&"add-generic-password") {
                             let dienst = arg_na(&a, "-s").unwrap();
                             let account = arg_na(&a, "-a").unwrap_or_default();
                             let geheim = van_hex(&arg_na(&a, "-X").unwrap());
                             let apps: Vec<String> = a.iter().enumerate().filter(|(_, x)| **x == "-T").map(|(i, _)| a[i + 1].to_string()).collect();
                             self.aanroepen.lock().unwrap().push(format!("(sleutelhanger) {dienst} apps={apps:?}"));
+                            let label = arg_na(&a, "-l").unwrap_or_default();
+                            self.aanroepen.lock().unwrap().push(format!("(sleutelhanger) genp {dienst} {account} label={label}"));
                             self.sleutels.lock().unwrap().insert(dienst, NepItem { account, geheim, apps });
                         }
                     }
                     return ok(String::new());
                 }
-                Some("delete-generic-password") => {
-                    let dienst = arg_na(args, "-s").unwrap_or_default();
+                Some("delete-generic-password") | Some("delete-internet-password") => {
+                    let mut dienst = arg_na(args, "-s").unwrap_or_default();
+                    if args[0] == "delete-internet-password" {
+                        dienst = format!("inet:{dienst}|{}", arg_na(args, "-a").unwrap_or_default());
+                    }
                     self.sleutels.lock().unwrap().remove(&dienst);
                     return ok(String::new());
                 }
                 Some("dump-keychain") => {
                     let mut s = String::new();
                     for (d, i) in self.sleutels.lock().unwrap().iter() {
+                        if let Some(rest) = d.strip_prefix("inet:") {
+                            let server = rest.split('|').next().unwrap();
+                            s.push_str(&format!(
+                                "keychain: \"/proef/login.keychain-db\"\nversion: 256\nclass: \"inet\"\nattributes:\n    0x00000007 <blob>=\"{server}\"\n    \"acct\"<blob>=\"{}\"\n    \"ptcl\"<uint32>=\"htps\"\n    \"srvr\"<blob>=\"{server}\"\n",
+                                i.account
+                            ));
+                            continue;
+                        }
+                        // Label "SSH: ..." of een ander label: als dienst=label-paar "dienst#label".
+                        let (d, label) = d.split_once('#').unwrap_or((d.as_str(), d.as_str()));
                         s.push_str(&format!(
-                            "keychain: \"/proef/login.keychain-db\"\nversion: 256\nclass: \"genp\"\nattributes:\n    0x00000007 <blob>=\"{d}\"\n    \"acct\"<blob>=\"{}\"\n    \"svce\"<blob>=\"{d}\"\n",
+                            "keychain: \"/proef/login.keychain-db\"\nversion: 256\nclass: \"genp\"\nattributes:\n    0x00000007 <blob>=\"{label}\"\n    \"acct\"<blob>=\"{}\"\n    \"svce\"<blob>=\"{d}\"\n",
                             i.account
                         ));
                     }
