@@ -576,16 +576,16 @@ impl Hersteller for KruisHersteller {
                     }
                     if f == "keymap.json" && bron_os != doel_os {
                         let s = fs::read_to_string(&b)?;
-                        h.schrijf(&doel.join(f), zet_toetsen_om(&s, '-', doel_os).as_bytes())?;
+                        schrijf(h, &doel.join(f), zet_toetsen_om(&s, '-', doel_os).as_bytes())?;
                     } else {
-                        h.plaats(&b, &doel.join(f))?;
+                        plaats(h, &b, &doel.join(f))?;
                     }
                     n += 1;
                 }
                 for d in ["themes", "snippets"] {
                     let b = map.join("zed").join(d);
                     if b.is_dir() {
-                        n += h.voeg_samen(&b, &doel.join(d))?.0;
+                        n += samen(h, &b, &doel.join(d))?.0;
                     }
                 }
                 u.regels.push(t(&format!("{n} instellingen gezet"), &format!("{n} settings placed")));
@@ -599,7 +599,7 @@ impl Hersteller for KruisHersteller {
                 for d in ["Packages", "Installed Packages"] {
                     let b = map.join("sublime").join(d);
                     if b.is_dir() {
-                        n += h.voeg_samen(&b, &doel.join(d))?.0;
+                        n += samen(h, &b, &doel.join(d))?.0;
                     }
                 }
                 u.regels.push(t(&format!("{n} bestanden neergezet"), &format!("{n} files placed")));
@@ -625,7 +625,7 @@ impl Hersteller for KruisHersteller {
                     u.status = Status::Deels;
                     u.regels.push(t("Plugins installeer je opnieuw", "Reinstall your plugins"));
                 }
-                let (n, _) = h.voeg_samen(&b, &doel)?;
+                let (n, _) = samen(h, &b, &doel)?;
                 u.regels.push(t(&format!("{n} instellingen neergezet"), &format!("{n} settings placed")));
             }
             k => bail!("onbekende soort {k}"),
@@ -653,16 +653,16 @@ fn editor_neerzetten(e: &Editor, map: &Path, h: &mut Herstel, bron_os: Os, u: &m
         }
         if f == "keybindings.json" && bron_os != doel_os {
             let s = fs::read_to_string(&b)?;
-            h.schrijf(&user.join(f), zet_toetsen_om(&s, '+', doel_os).as_bytes())?;
+            schrijf(h, &user.join(f), zet_toetsen_om(&s, '+', doel_os).as_bytes())?;
         } else {
-            h.plaats(&b, &user.join(f))?;
+            plaats(h, &b, &user.join(f))?;
         }
         n += 1;
     }
     for d in ["snippets", "profiles"] {
         let b = map.join("User").join(d);
         if b.is_dir() {
-            n += h.voeg_samen(&b, &user.join(d))?.0;
+            n += samen(h, &b, &user.join(d))?.0;
         }
     }
     u.regels.push(t(&format!("{n} instellingen gezet"), &format!("{n} settings placed")));
@@ -724,7 +724,7 @@ fn obsidian_neerzetten(meta: &KruisMeta, map: &Path, h: &mut Herstel, u: &mut Ui
         if b.is_dir() {
             let rel = crate::pak::veilig_relatief(k)?;
             let doel = h.thuis.join(rel);
-            h.voeg_samen(&b, &doel)?;
+            samen(h, &b, &doel)?;
         }
     }
     let s = fs::read_to_string(map.join("obsidian.json"))?;
@@ -763,7 +763,7 @@ fn obsidian_neerzetten(meta: &KruisMeta, map: &Path, h: &mut Herstel, u: &mut Ui
             }
         }
     }
-    h.schrijf(&doel, &serde_json::to_vec_pretty(&v)?)?;
+    schrijf(h, &doel, &serde_json::to_vec_pretty(&v)?)?;
     u.regels.push(t(&format!("{omgezet} kluizen bekend gemaakt"), &format!("{omgezet} vaults registered")));
     if weg > 0 {
         u.status = Status::Deels;
@@ -773,4 +773,23 @@ fn obsidian_neerzetten(meta: &KruisMeta, map: &Path, h: &mut Herstel, u: &mut Ui
         ));
     }
     Ok(())
+}
+
+fn samen(h: &mut Herstel, bron: &Path, doel: &Path) -> Result<(u64, u64)> {
+    super::leg_nieuwe_map_vast(h, doel)?;
+    h.voeg_samen(bron, doel)
+}
+
+fn plaats(h: &mut Herstel, bron: &Path, doel: &Path) -> Result<()> {
+    if let Some(o) = doel.parent() {
+        super::leg_nieuwe_map_vast(h, o)?;
+    }
+    h.plaats(bron, doel)
+}
+
+fn schrijf(h: &mut Herstel, doel: &Path, data: &[u8]) -> Result<()> {
+    if let Some(o) = doel.parent() {
+        super::leg_nieuwe_map_vast(h, o)?;
+    }
+    h.schrijf(doel, data)
 }

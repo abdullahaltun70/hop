@@ -323,6 +323,7 @@ impl Hersteller for GegevensHersteller {
                 continue;
             }
             let doel = h.thuis.join(crate::pak::veilig_relatief(rel)?);
+            super::leg_nieuwe_map_vast(h, &doel)?;
             match h.voeg_samen(&bron, &doel) {
                 Ok((a, b)) => {
                     gezet += a;

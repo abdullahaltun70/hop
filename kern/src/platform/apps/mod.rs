@@ -255,6 +255,28 @@ pub fn png_data_url(png: &[u8]) -> String {
     format!("data:image/png;base64,{}", base64::engine::general_purpose::STANDARD.encode(png))
 }
 
+/// `Herstel` legt mappen die het zelf aanmaakt (de doelmap van `voeg_samen`, de
+/// oudermappen bij `plaats` en `schrijf`) niet vast. Roep dit eerst aan: de hoogste
+/// map onder `h.thuis` of `h.programmas` die nog niet bestaat komt in het logboek,
+/// zodat Ongedaan maken hem ook weer weghaalt.
+pub fn leg_nieuwe_map_vast(h: &mut crate::herstel::Herstel, map: &Path) -> Result<()> {
+    if map.exists() {
+        return Ok(());
+    }
+    let grens = [h.thuis.clone(), h.programmas.clone()];
+    let mut hoogste = map.to_path_buf();
+    while let Some(o) = hoogste.parent() {
+        if o.exists() || grens.iter().any(|g| g == o) || !grens.iter().any(|g| o.starts_with(g)) {
+            break;
+        }
+        hoogste = o.to_path_buf();
+    }
+    if grens.contains(&hoogste) {
+        return Ok(());
+    }
+    h.bewaar(&hoogste)
+}
+
 pub(crate) fn t(nl: &str, en: &str) -> Tekst {
     Tekst::new(nl, en)
 }
