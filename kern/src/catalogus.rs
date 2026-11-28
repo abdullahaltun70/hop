@@ -1,7 +1,7 @@
 //! App-catalogus: welke app is welke, en waar haal je hem officieel vandaan.
 //! Van stroom C. De gegevens staan in `kern/data/catalogus.json.gz` (gegenereerd door
 //! `catalogus/genereer.py`), worden meegebakken en kunnen ververst worden van
-//! https://hop.aaltun.nl/catalogus.json met [`ververs`]. Zie SPEC.md, sectie Catalogus.
+//! https://hop.aaltun.nl/catalogus.json.gz met [`ververs`]. Zie SPEC.md, sectie Catalogus.
 //!
 //! Opzoeken gaat via indexen die bij het eerste gebruik worden opgebouwd. Een naam die bij
 //! meer dan één app hoort en waarbij geen app duidelijk voorgaat, geeft `None`: liever geen
@@ -434,4 +434,22 @@ mod tests {
         assert_eq!(app_sleutel("Slack").as_deref(), Some("slack.app"));
         assert_eq!(app_sleutel(""), None);
     }
+}
+
+/// Adres van de nieuwste catalogus op de site (gzip-JSON, zelfde formaat als ingebakken).
+pub const SITE_ADRES: &str = "https://hop.aaltun.nl/catalogus.json.gz";
+
+/// Haal de nieuwste catalogus van de site en gebruik hem. Lukt het niet (geen
+/// internet), dan blijft de ingebakken catalogus gewoon staan.
+pub fn ververs_van_site() -> anyhow::Result<Stand> {
+    let adres = std::env::var("HOP_CATALOGUS").unwrap_or_else(|_| SITE_ADRES.to_string());
+    let data = reqwest::blocking::Client::builder()
+        .timeout(std::time::Duration::from_secs(20))
+        .user_agent(concat!("Hop/", env!("CARGO_PKG_VERSION")))
+        .build()?
+        .get(adres)
+        .send()?
+        .error_for_status()?
+        .bytes()?;
+    ververs(&data)
 }

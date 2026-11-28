@@ -16,6 +16,14 @@ fn main() {
             }
         }))
         .plugin(tauri_plugin_dialog::init())
+        .setup(|_app| {
+            // Nieuwste app-catalogus van de site op de achtergrond; zonder internet
+            // blijft de ingebakken versie staan.
+            std::thread::spawn(|| {
+                let _ = verhuis_kern::catalogus::ververs_van_site();
+            });
+            Ok(())
+        })
         .invoke_handler(tauri::generate_handler![
             opdrachten::apparaat,
             opdrachten::toegang,

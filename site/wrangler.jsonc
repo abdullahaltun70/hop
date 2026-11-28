@@ -8,6 +8,8 @@
   "preview_urls": false,
   // Een eigen domein zet de dirigent er bij de release bij, bijvoorbeeld:
   // "routes": [{ "pattern": "<eigen domein>", "custom_domain": true }],
+  // De site zelf: alles in `publiek/`. De Worker draait eerst voor /api/*.
+  "assets": { "directory": "./publiek", "binding": "ASSETS", "run_worker_first": ["/api/*"] },
   "r2_buckets": [{ "binding": "ZENDINGEN", "bucket_name": "hop-zendingen" }],
   "observability": { "enabled": false }
 }

@@ -31,6 +31,8 @@ interface R2Bucket {
 }
 interface Env {
   ZENDINGEN: R2Bucket;
+  /** De vaste bestanden van de site (map `publiek`): pagina, downloads, versie.json, catalogus. */
+  ASSETS: Fetcher;
 }
 
 const MIB = 1024 * 1024;
@@ -227,6 +229,8 @@ export default {
     const delen = url.pathname.split("/").filter(Boolean);
     try {
       if (delen[0] === "api" && delen[1] === "z") return await relay(req, env, delen.slice(2));
+      const vast = await env.ASSETS.fetch(req);
+      if (vast.status !== 404) return vast;
       if (url.pathname === "/" && (req.method === "GET" || req.method === "HEAD")) {
         return new Response(PAGINA, { headers: { "content-type": "text/html; charset=utf-8" } });
       }
