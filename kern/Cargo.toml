@@ -11,20 +11,34 @@ serde_json = "1"
 walkdir = "2"
 
 # ── stroom K (kern, routes) ──
+chacha20poly1305 = "0.10"
+spake2 = "0.4"
+argon2 = "0.5"
+hkdf = "0.12"
+sha2 = "0.10"
+rand = "0.8"
+tar = { version = "0.4", default-features = false }
+mdns-sd = "0.13"
+socket2 = { version = "0.5", features = ["all"] }
+reqwest = { version = "0.12", default-features = false, features = ["blocking", "rustls-tls", "json"] }
+qrcode = { version = "0.14", default-features = false, features = ["svg"] }
+hex = "0.4"
+if-addrs = "0.13"
 
 # ── stroom A (apps) ──
+# (sha2 en hex staan in het blok van K)
+base64 = "0.22"
+plist = "1"
+tempfile = "3"
 
 # ── stroom B (browsers, sleutels) ──
+# (sha2, base64, plist, rand en hex staan in de blokken van K en A)
 rusqlite = { version = "0.37", features = ["bundled", "backup"] }
 aes = "0.8"
 cbc = { version = "0.1", features = ["alloc"] }
 aes-gcm = "0.10"
 pbkdf2 = { version = "0.12", default-features = false, features = ["hmac"] }
 sha1 = "0.10"
-sha2-b = { package = "sha2", version = "0.10" }
-getrandom-b = { package = "getrandom", version = "0.3" }
-base64-b = { package = "base64", version = "0.22" }
-plist-b = { package = "plist", version = "1" }
 
 # ── stroom S (systeem, bestanden, ontwikkelaar) ──
 
@@ -35,4 +49,4 @@ tempfile = "3"
 
 # ── stroom B (browsers, sleutels): alleen Windows ──
 [target.'cfg(windows)'.dependencies]
-windows-sys-b = { package = "windows-sys", version = "0.59", features = ["Win32_Foundation", "Win32_Security", "Win32_Security_Cryptography", "Win32_Security_Credentials", "Win32_System_Memory"] }
+windows-sys = { version = "0.59", features = ["Win32_Foundation", "Win32_Security", "Win32_Security_Cryptography", "Win32_Security_Credentials", "Win32_System_Memory"] }

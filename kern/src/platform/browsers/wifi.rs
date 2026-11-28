@@ -98,22 +98,22 @@ pub fn mac_leesscript(ssids: &[String]) -> String {
 /// indeling van dat bestand is niet gedocumenteerd: we zoeken per netwerk naar
 /// bekende woorden in de waarden ("WPA3", "WPA2", "WEP", "Open").
 pub fn lees_bekende_plist(xml: &str) -> Vec<(String, String)> {
-    let Ok(v) = plist_b::Value::from_reader_xml(xml.as_bytes()) else { return vec![] };
+    let Ok(v) = plist::Value::from_reader_xml(xml.as_bytes()) else { return vec![] };
     let Some(d) = v.as_dictionary() else { return vec![] };
-    fn tekst(v: &plist_b::Value, uit: &mut String) {
+    fn tekst(v: &plist::Value, uit: &mut String) {
         match v {
-            plist_b::Value::String(s) => {
+            plist::Value::String(s) => {
                 uit.push_str(s);
                 uit.push(' ');
             }
-            plist_b::Value::Dictionary(d) => {
+            plist::Value::Dictionary(d) => {
                 for (k, w) in d {
                     uit.push_str(k);
                     uit.push(' ');
                     tekst(w, uit);
                 }
             }
-            plist_b::Value::Array(a) => a.iter().for_each(|w| tekst(w, uit)),
+            plist::Value::Array(a) => a.iter().for_each(|w| tekst(w, uit)),
             _ => {}
         }
     }

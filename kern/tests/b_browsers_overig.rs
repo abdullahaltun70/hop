@@ -3,7 +3,7 @@
 mod b_gemeen;
 
 use b_gemeen::*;
-use plist_b::{Dictionary, Value};
+use plist::{Dictionary, Value};
 use std::fs;
 use std::path::Path;
 use std::sync::Arc;

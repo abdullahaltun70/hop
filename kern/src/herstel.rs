@@ -103,16 +103,40 @@ impl Herstel {
         self.terugmap.join("originelen").join(format!("{:06}-{}", self.teller, naam))
     }
 
+    /// Maak de oudermappen van `pad` aan en leg de bovenste nieuwe map vast,
+    /// zodat terugdraaien ook lege mappen opruimt die Verhuis maakte.
+    fn maak_ouders(&mut self, pad: &Path) -> Result<()> {
+        if let Some(o) = pad.parent() {
+            self.maak_map(o)?;
+        }
+        Ok(())
+    }
+
+    /// Maak map `map` (met ouders) aan en leg de bovenste nieuwe map vast.
+    pub fn maak_map(&mut self, map: &Path) -> Result<()> {
+        if map.exists() {
+            return Ok(());
+        }
+        let mut bovenste = map.to_path_buf();
+        while let Some(o) = bovenste.parent() {
+            if o.as_os_str().is_empty() || o.exists() {
+                break;
+            }
+            bovenste = o.to_path_buf();
+        }
+        fs::create_dir_all(map)?;
+        self.logboek.push(Terug::Nieuw { pad: bovenste });
+        Ok(())
+    }
+
     /// Zet `bron` (uit de ontvangen map) op `doel`. Bestaat `doel` al, dan gaat dat
     /// eerst naar de terugzetmap. Verplaatst als dat kan (zelfde schijf), anders kopie.
     pub fn plaats(&mut self, bron: &Path, doel: &Path) -> Result<()> {
         if doel.symlink_metadata().is_ok() {
             self.bewaar_verplaatsend(doel)?;
         } else {
+            self.maak_ouders(doel)?;
             self.logboek.push(Terug::Nieuw { pad: doel.to_path_buf() });
-        }
-        if let Some(o) = doel.parent() {
-            fs::create_dir_all(o)?;
         }
         verplaats(bron, doel).with_context(|| format!("{} neerzetten", doel.display()))?;
         self.schrijf_logboek()
@@ -124,7 +148,7 @@ impl Herstel {
     /// Geeft (neergezet, overgeslagen) terug.
     pub fn voeg_samen(&mut self, bron: &Path, doel: &Path) -> Result<(u64, u64)> {
         let (mut gezet, mut zelfde) = (0u64, 0u64);
-        fs::create_dir_all(doel)?;
+        self.maak_map(doel)?;
         for e in walkdir::WalkDir::new(bron).min_depth(1).follow_links(false).into_iter().flatten() {
             if self.geannuleerd() {
                 break;
@@ -133,10 +157,7 @@ impl Herstel {
             let d = doel.join(rel);
             let m = e.path().symlink_metadata()?;
             if m.is_dir() {
-                if !d.exists() {
-                    fs::create_dir_all(&d)?;
-                    self.logboek.push(Terug::Nieuw { pad: d });
-                }
+                self.maak_map(&d)?;
                 continue;
             }
             if let Ok(bestaand) = d.symlink_metadata() {
@@ -157,10 +178,8 @@ impl Herstel {
         if doel.exists() {
             self.bewaar(doel)?;
         } else {
+            self.maak_ouders(doel)?;
             self.logboek.push(Terug::Nieuw { pad: doel.to_path_buf() });
-        }
-        if let Some(o) = doel.parent() {
-            fs::create_dir_all(o)?;
         }
         fs::write(doel, data)?;
         self.schrijf_logboek()

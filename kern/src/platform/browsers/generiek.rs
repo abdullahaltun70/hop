@@ -17,12 +17,12 @@ use crate::model::{Dekking, Onderdeel, OnderdeelInhoud, Os, Soort, Status, Toest
 use crate::pak::Inpakker;
 use crate::platform::{Hersteller, Omgeving, Verzamelaar};
 use anyhow::{bail, Result};
-use base64_b::Engine;
+use base64::Engine;
 use serde::{Deserialize, Serialize};
 use std::fs;
 use std::path::{Path, PathBuf};
 
-const B64: base64_b::engine::GeneralPurpose = base64_b::engine::general_purpose::STANDARD;
+const B64: base64::engine::GeneralPurpose = base64::engine::general_purpose::STANDARD;
 
 /// Hoort dit item bij een ander onderdeel of bij macOS zelf?
 pub fn is_overig(i: &Item) -> bool {

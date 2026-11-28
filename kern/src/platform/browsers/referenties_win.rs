@@ -42,8 +42,8 @@ pub struct EchtReferenties;
 mod win {
     use super::Referentie;
     use anyhow::{bail, Result};
-    use base64_b::Engine;
-    use windows_sys_b::Win32::Security::Credentials::{CredEnumerateW, CredFree, CredReadW, CredWriteW, CREDENTIALW, CRED_TYPE_GENERIC};
+    use base64::Engine;
+    use windows_sys::Win32::Security::Credentials::{CredEnumerateW, CredFree, CredReadW, CredWriteW, CREDENTIALW, CRED_TYPE_GENERIC};
 
     fn wide(s: &str) -> Vec<u16> {
         s.encode_utf16().chain(std::iter::once(0)).collect()
@@ -89,7 +89,7 @@ mod win {
             uit.push(Referentie {
                 doel: unsafe { lees_wide(c.TargetName) },
                 gebruiker: unsafe { lees_wide(c.UserName) },
-                geheim: base64_b::engine::general_purpose::STANDARD.encode(geheim),
+                geheim: base64::engine::general_purpose::STANDARD.encode(geheim),
                 bewaren: c.Persist,
                 opmerking: if opmerking.is_empty() { None } else { Some(opmerking) },
             });
@@ -113,7 +113,7 @@ mod win {
         let mut doel = wide(&r.doel);
         let mut gebruiker = wide(&r.gebruiker);
         let mut opm = r.opmerking.as_deref().map(wide);
-        let mut geheim = base64_b::engine::general_purpose::STANDARD.decode(&r.geheim)?;
+        let mut geheim = base64::engine::general_purpose::STANDARD.decode(&r.geheim)?;
         // SAFETY: nul-geïnitialiseerd is een geldige CREDENTIALW.
         let mut c: CREDENTIALW = unsafe { std::mem::zeroed() };
         c.Type = CRED_TYPE_GENERIC;

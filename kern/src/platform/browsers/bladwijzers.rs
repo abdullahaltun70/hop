@@ -68,7 +68,7 @@ pub fn uit_chromium(json: &Value) -> Vec<Knoop> {
 
 fn guid() -> String {
     let mut b = [0u8; 16];
-    let _ = getrandom_b::fill(&mut b);
+    rand::RngCore::fill_bytes(&mut rand::rngs::OsRng, &mut b);
     b[6] = (b[6] & 0x0f) | 0x40;
     b[8] = (b[8] & 0x3f) | 0x80;
     let h: String = b.iter().map(|x| format!("{x:02x}")).collect();
@@ -128,7 +128,7 @@ pub fn voeg_toe_aan_chromium(json: &mut Value, titel: &str, knopen: &[Knoop]) ->
 
 // ── Safari ──
 
-fn safari_knoop(v: &plist_b::Value) -> Option<Knoop> {
+fn safari_knoop(v: &plist::Value) -> Option<Knoop> {
     let d = v.as_dictionary()?;
     match d.get("WebBookmarkType").and_then(|t| t.as_string()) {
         Some("WebBookmarkTypeLeaf") => {
@@ -162,7 +162,7 @@ fn safari_knoop(v: &plist_b::Value) -> Option<Knoop> {
 
 /// Bladwijzers en leeslijst uit Safari's `Bookmarks.plist`.
 pub fn uit_safari(pad: &Path) -> Result<Vec<Knoop>> {
-    let v = plist_b::Value::from_file(pad)?;
+    let v = plist::Value::from_file(pad)?;
     match safari_knoop(&v) {
         Some(Knoop::Map { kinderen, .. }) => Ok(kinderen.into_iter().filter(|k| !matches!(k, Knoop::Map { kinderen, .. } if kinderen.is_empty())).collect()),
         _ => Ok(vec![]),

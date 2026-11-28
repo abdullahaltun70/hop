@@ -1,0 +1,13 @@
+{
+  // De site en de relay van Hop. De relay bewaart alleen versleutelde delen;
+  // de sleutel zit in de code die de gebruiker zelf overtypt en komt hier nooit.
+  "name": "hop-site",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-11-01",
+  "workers_dev": true,
+  "preview_urls": false,
+  // hop.aaltun.nl zet de dirigent er bij de release bij:
+  // "routes": [{ "pattern": "hop.aaltun.nl", "custom_domain": true }],
+  "r2_buckets": [{ "binding": "ZENDINGEN", "bucket_name": "hop-zendingen" }],
+  "observability": { "enabled": false }
+}

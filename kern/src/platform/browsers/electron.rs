@@ -19,12 +19,12 @@ use crate::model::{Dekking, Onderdeel, OnderdeelInhoud, Os, Soort, Status, Toest
 use crate::pak::Inpakker;
 use crate::platform::{Hersteller, Omgeving, Verzamelaar};
 use anyhow::{anyhow, Result};
-use base64_b::Engine;
+use base64::Engine;
 use serde::{Deserialize, Serialize};
 use std::fs;
 use std::path::Path;
 
-const B64: base64_b::engine::GeneralPurpose = base64_b::engine::general_purpose::STANDARD;
+const B64: base64::engine::GeneralPurpose = base64::engine::general_purpose::STANDARD;
 
 /// Bekende apps: naam in "<naam> Safe Storage", cask-token, app-bundel, map in
 /// %APPDATA%, procesnamen.

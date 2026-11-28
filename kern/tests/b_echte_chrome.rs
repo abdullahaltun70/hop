@@ -72,8 +72,8 @@ fn echte_chrome() {
     verhuis_kern::herstel::kopieer_recursief(&map, &map_d).unwrap();
     let win = BrowserSleutel::Gcm([9u8; 32]);
     zet_om(&map_d.join("data/Default/Cookies"), &mock, &win, b"v10").unwrap();
-    use base64_b::Engine;
-    let k = base64_b::engine::general_purpose::STANDARD.encode([9u8; 32]);
+    use base64::Engine;
+    let k = base64::engine::general_purpose::STANDARD.encode([9u8; 32]);
     fs::write(map_d.join("geheim.json"), format!(r#"{{"soort":"windows","sleutel":"{k}"}}"#)).unwrap();
     let mut inhoud_d = inhoud.clone();
     inhoud_d.meta["os"] = serde_json::json!("windows");

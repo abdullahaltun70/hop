@@ -16,7 +16,7 @@
 use aes::cipher::{block_padding::Pkcs7, BlockDecryptMut, BlockEncryptMut, KeyIvInit};
 use aes_gcm::aead::{Aead, KeyInit};
 use anyhow::{anyhow, bail, Result};
-use sha2_b::{Digest, Sha256};
+use sha2::{Digest, Sha256};
 
 type CbcEnc = cbc::Encryptor<aes::Aes128>;
 type CbcDec = cbc::Decryptor<aes::Aes128>;
@@ -67,7 +67,7 @@ impl BrowserSleutel {
     /// Nieuwe willekeurige Windows-sleutel.
     pub fn nieuw_gcm() -> Result<BrowserSleutel> {
         let mut k = [0u8; 32];
-        getrandom_b::fill(&mut k).map_err(|e| anyhow!("willekeur: {e}"))?;
+        rand::RngCore::fill_bytes(&mut rand::rngs::OsRng, &mut k);
         Ok(BrowserSleutel::Gcm(k))
     }
 
@@ -119,7 +119,7 @@ impl BrowserSleutel {
             }
             BrowserSleutel::Gcm(k) => {
                 let mut nonce = [0u8; 12];
-                getrandom_b::fill(&mut nonce).map_err(|e| anyhow!("willekeur: {e}"))?;
+                rand::RngCore::fill_bytes(&mut rand::rngs::OsRng, &mut nonce);
                 let c = aes_gcm::Aes256Gcm::new(k.into());
                 let ct = c.encrypt((&nonce).into(), plat).map_err(|_| anyhow!("versleutelen mislukt"))?;
                 uit.extend_from_slice(&nonce);
@@ -149,8 +149,8 @@ pub fn kop_van(waarde: &[u8]) -> Option<[u8; 3]> {
 /// Willekeurig wachtwoord voor "<Browser> Safe Storage" (zoals Chrome het zelf maakt:
 /// 16 willekeurige bytes als base64).
 pub fn nieuw_mac_wachtwoord() -> Result<String> {
-    use base64_b::Engine;
+    use base64::Engine;
     let mut b = [0u8; 16];
-    getrandom_b::fill(&mut b).map_err(|e| anyhow!("willekeur: {e}"))?;
-    Ok(base64_b::engine::general_purpose::STANDARD.encode(b))
+    rand::RngCore::fill_bytes(&mut rand::rngs::OsRng, &mut b);
+    Ok(base64::engine::general_purpose::STANDARD.encode(b))
 }

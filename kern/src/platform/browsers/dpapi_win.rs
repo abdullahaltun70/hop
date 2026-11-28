@@ -20,8 +20,8 @@ pub struct EchtDpapi;
 #[cfg(windows)]
 mod win {
     use anyhow::{bail, Result};
-    use windows_sys_b::Win32::Foundation::LocalFree;
-    use windows_sys_b::Win32::Security::Cryptography::{
+    use windows_sys::Win32::Foundation::LocalFree;
+    use windows_sys::Win32::Security::Cryptography::{
         CryptProtectData, CryptUnprotectData, CRYPTPROTECT_UI_FORBIDDEN, CRYPT_INTEGER_BLOB,
     };
 
@@ -103,11 +103,11 @@ impl Dpapi for NepDpapi {
 
 /// Lees de os_crypt-sleutel uit de JSON van `Local State` (base64 van "DPAPI" + blob).
 pub fn sleutel_uit_local_state(local_state: &serde_json::Value, dpapi: &dyn Dpapi) -> Result<Option<[u8; 32]>> {
-    use base64_b::Engine;
+    use base64::Engine;
     let Some(b64) = local_state.pointer("/os_crypt/encrypted_key").and_then(|v| v.as_str()) else {
         return Ok(None);
     };
-    let ruw = base64_b::engine::general_purpose::STANDARD.decode(b64)?;
+    let ruw = base64::engine::general_purpose::STANDARD.decode(b64)?;
     let Some(blob) = ruw.strip_prefix(b"DPAPI") else {
         anyhow::bail!("onbekend formaat van os_crypt.encrypted_key");
     };
@@ -119,10 +119,10 @@ pub fn sleutel_uit_local_state(local_state: &serde_json::Value, dpapi: &dyn Dpap
 /// Zet de os_crypt-sleutel in `Local State`, beschermd voor de gebruiker van dit apparaat.
 /// Haalt de app-gebonden sleutel (v20) van het oude apparaat weg; die werkt hier toch niet.
 pub fn sleutel_in_local_state(local_state: &mut serde_json::Value, sleutel: &[u8; 32], dpapi: &dyn Dpapi) -> Result<()> {
-    use base64_b::Engine;
+    use base64::Engine;
     let mut ruw = b"DPAPI".to_vec();
     ruw.extend(dpapi.beschermen(sleutel)?);
-    let b64 = base64_b::engine::general_purpose::STANDARD.encode(ruw);
+    let b64 = base64::engine::general_purpose::STANDARD.encode(ruw);
     if !local_state.is_object() {
         *local_state = serde_json::json!({});
     }

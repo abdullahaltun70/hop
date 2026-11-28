@@ -36,3 +36,23 @@ fn plaatsen_en_terugdraaien() {
     assert!(!thuis.join(".zshrc").exists());
     assert_eq!(uit.regels(), vec!["defaults delete com.voorbeeld"]);
 }
+
+#[test]
+fn nieuwe_mappen_verdwijnen_bij_terugdraaien() {
+    let t = tempfile::tempdir().unwrap();
+    let thuis = t.path().join("thuis");
+    fs::create_dir_all(&thuis).unwrap();
+    let bron = t.path().join("bron.txt");
+    fs::write(&bron, "x").unwrap();
+    let uit = Arc::new(Opname::default());
+    let mut h = Herstel::new(app(thuis.clone()), app(thuis.clone()), thuis.clone(), t.path().join("apps"), t.path().join("terug"), uit.clone());
+    h.plaats(&bron, &thuis.join("a/b/c/d.txt")).unwrap();
+    h.schrijf(&thuis.join("e/f.txt"), b"y").unwrap();
+    let ontvangen = t.path().join("ontv");
+    fs::create_dir_all(ontvangen.join("x/y")).unwrap();
+    fs::write(ontvangen.join("x/y/z.txt"), "z").unwrap();
+    h.voeg_samen(&ontvangen, &thuis.join("g/h")).unwrap();
+    terugdraaien(&t.path().join("terug"), uit.as_ref()).unwrap();
+    let over: Vec<_> = fs::read_dir(&thuis).unwrap().collect();
+    assert!(over.is_empty(), "achtergebleven: {over:?}");
+}

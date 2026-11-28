@@ -240,11 +240,11 @@ pub enum Geheim {
 
 impl Geheim {
     pub fn sleutel(&self) -> Result<BrowserSleutel> {
-        use base64_b::Engine;
+        use base64::Engine;
         match self {
             Geheim::Mac { wachtwoord, .. } => Ok(BrowserSleutel::mac(wachtwoord.as_bytes())),
             Geheim::Windows { sleutel } => {
-                let b = base64_b::engine::general_purpose::STANDARD.decode(sleutel)?;
+                let b = base64::engine::general_purpose::STANDARD.decode(sleutel)?;
                 let arr: [u8; 32] = b.as_slice().try_into().map_err(|_| anyhow!("sleutel heeft niet 32 bytes"))?;
                 Ok(BrowserSleutel::Gcm(arr))
             }
@@ -360,8 +360,8 @@ impl Verzamelaar for ChromiumVerzamelaar {
                 let ls: serde_json::Value = serde_json::from_slice(&fs::read(map.join("Local State"))?)?;
                 match sleutel_uit_local_state(&ls, self.d.dpapi.as_ref()) {
                     Ok(Some(k)) => {
-                        use base64_b::Engine;
-                        Some(Geheim::Windows { sleutel: base64_b::engine::general_purpose::STANDARD.encode(k) })
+                        use base64::Engine;
+                        Some(Geheim::Windows { sleutel: base64::engine::general_purpose::STANDARD.encode(k) })
                     }
                     Ok(None) => None,
                     Err(e) => {
