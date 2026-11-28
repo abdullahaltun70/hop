@@ -240,7 +240,7 @@ Elke code hoort bij één stroom. Een nieuwe code mag, in je eigen voorvoegsel.
   x86_64-pc-windows-gnu --tests`, `cargo clippy -p verhuis-kern --tests`.
 - Echte Windows-code test je op GitHub Actions (`windows-latest`) in een eigen workflow
   `.github/workflows/<stroom>-*.yml`, met `workflow_dispatch` en push op je eigen tak. Repo:
-  `abdullahaltun70/verhuis` (privé).
+  `abdullahaltun70/hop` (privé).
 - Tests veranderen NOOIT het echte systeem van deze Mac: gebruik `Omgeving.thuis`,
   `Herstel.thuis`, `Herstel.programmas` op een tijdelijke map en `uitvoer::Opname`. Echte
   systeemproeven (sleutelhanger, defaults, installeren) alleen op een GitHub-runner, of op deze
