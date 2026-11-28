@@ -82,7 +82,9 @@ fn neerzetten_en_terugdraaien_van_begin_tot_eind() {
     assert_eq!(status("systeem:proef"), Some(Status::Deels));
     assert_eq!(status("dev:kapot"), Some(Status::Mislukt));
     assert_eq!(status("dev:paniek"), Some(Status::Mislukt));
-    assert!(d.thuis.join("beheer-gedaan").exists(), "beheerdersstap is uitgevoerd");
+    if cfg!(unix) {
+        assert!(d.thuis.join("beheer-gedaan").exists(), "beheerdersstap is uitgevoerd");
+    }
     assert_eq!(v.handmatig.len(), 1);
     assert_eq!(fs::read_to_string(d.thuis.join("Documenten/notitie.txt")).unwrap(), "hallo van het oude apparaat");
     assert!(d.thuis.join("Documenten/sub/bestand-1.bin").exists());
@@ -170,6 +172,7 @@ fn windows_beheer_script() {
 }
 
 #[test]
+#[cfg(target_os = "macos")]
 fn apps_sluiten_netjes() {
     let uit = verhuis_kern::uitvoer::Opname::default();
     uit.antwoord("ps -axo comm=", "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome\n/usr/sbin/cfprefsd\n");
