@@ -78,6 +78,8 @@ pub struct Nep {
     pub antwoorden: Mutex<Vec<(String, String)>>,
     /// Diensten die bij lezen geweigerd worden (gebruiker klikt Weigeren).
     pub weiger: Mutex<Vec<String>>,
+    /// Wifi-profielen die `netsh wlan export profile` neerzet (bestandsnaam, xml).
+    pub netsh: Mutex<Vec<(String, String)>>,
 }
 
 impl Nep {
@@ -157,6 +159,16 @@ impl Uitvoerder for Nep {
                 }
                 _ => {}
             }
+        }
+        if prog == "netsh" && args.get(1) == Some(&"export") {
+            let map = args.iter().find_map(|a| a.strip_prefix("folder=")).unwrap();
+            let sleutel = args.contains(&"key=clear");
+            for (n, x) in self.netsh.lock().unwrap().iter() {
+                // Zonder key=clear laat Windows het wachtwoord weg.
+                let x = if sleutel { x.clone() } else { x.replace("<protected>false</protected>", "<protected>true</protected>") };
+                std::fs::write(Path::new(map).join(n), x).unwrap();
+            }
+            return ok(String::new());
         }
         for (voor, uit) in self.antwoorden.lock().unwrap().iter() {
             if tekst.starts_with(voor.as_str()) {

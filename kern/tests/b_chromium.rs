@@ -294,3 +294,23 @@ fn arc_naar_windows_alleen_bladwijzers() {
     assert!(terugdraaien(&h.terugmap, &verhuis_kern::uitvoer::Opname::default()).unwrap().is_empty());
     assert!(!h.thuis.join(WIN).join("Default/Bookmarks").exists());
 }
+
+/// De vastgelegde bundel van een echte Chrome 158 op de Mac (v11, meta.version 24)
+/// naar Windows: het cookie is daarna met de Windows-sleutel te lezen.
+#[test]
+fn echte_mac_bundel_naar_windows() {
+    let t = tempfile::tempdir().unwrap();
+    let fixture = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/b_data/mac-chrome");
+    let map = t.path().join("ontvangen");
+    verhuis_kern::herstel::kopieer_recursief(&fixture, &map).unwrap();
+    let inhoud: verhuis_kern::model::OnderdeelInhoud = serde_json::from_slice(&fs::read(fixture.join("inhoud.json")).unwrap()).unwrap();
+    let mock = BrowserSleutel::mac(b"mock_password");
+    assert_eq!(lees_cookie(&map.join("data/Default/Cookies"), &mock, "verhuis").unwrap().as_deref(), Some("ingelogd-42"));
+    let mut h = herstel(Os::Mac, Os::Windows, t.path(), Arc::new(Nep::default()));
+    let u = zet_neer(&ChromiumHersteller { d: diensten(b"DOEL") }, &inhoud, &map, &mut h);
+    assert!(u.regels.iter().any(|r| r.nl == "1 cookies (ingelogde sites)"), "{u:?}");
+    let doel = h.thuis.join(WIN);
+    let ls: serde_json::Value = serde_json::from_slice(&fs::read(doel.join("Local State")).unwrap()).unwrap();
+    let k = sleutel_uit_local_state(&ls, &NepDpapi { machine: b"DOEL".to_vec() }).unwrap().unwrap();
+    assert_eq!(lees_cookie(&doel.join("Default/Cookies"), &BrowserSleutel::Gcm(k), "verhuis").unwrap().as_deref(), Some("ingelogd-42"));
+}

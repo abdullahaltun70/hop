@@ -1,0 +1,44 @@
+# Stroom B: echte proeven op Windows. Alleen met de hand starten.
+name: b-windows
+on:
+  workflow_dispatch:
+jobs:
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Rust
+        run: rustup show
+      - name: Gewone tests
+        run: cargo test -p verhuis-kern
+      - name: DPAPI en referentiebeheer
+        run: cargo test -p verhuis-kern --test b_echte_windows -- --ignored --nocapture dpapi_echt referenties_echt
+      - name: Chrome met cookie, inpakken, neerzetten in een tweede gebruikersmap, terug lezen
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+          $P = "$env:RUNNER_TEMP\bproef"
+          New-Item -ItemType Directory -Force $P | Out-Null
+          $log = "$P\server.log"
+          $server = Start-Process python -ArgumentList "kern/tests/b_server.py","18732",$log -PassThru -NoNewWindow
+          Start-Sleep 2
+          $chrome = "C:\Program Files\Google\Chrome\Application\chrome.exe"
+          & $chrome --version
+          function Chrome($dir, $pad) {
+            $p = Start-Process $chrome -ArgumentList "--user-data-dir=`"$dir`"","--headless=new","--no-first-run","--no-default-browser-check","--disable-sync","--dump-dom","http://127.0.0.1:18732$pad" -PassThru -Wait -NoNewWindow -RedirectStandardOutput "$P\dom.txt"
+            Get-Content "$P\dom.txt"
+          }
+          $bron = "$P\bron\AppData\Local\Google\Chrome\User Data"
+          Chrome $bron "/zet"
+          Chrome $bron "/bron"
+          python -c "import sqlite3,sys; c=sqlite3.connect(sys.argv[1]); print([(h,n,v[:3]) for h,n,v in c.execute('select host_key,name,encrypted_value from cookies')])" "$bron\Default\Network\Cookies"
+          $env:B_PROEF = $P
+          cargo test -p verhuis-kern --test b_echte_windows -- --ignored --nocapture chrome_
+          Chrome "$P\w\doel\AppData\Local\Google\Chrome\User Data" "/doel-windows"
+          Chrome "$P\m\doel\AppData\Local\Google\Chrome\User Data" "/doel-van-mac"
+          Stop-Process -Id $server.Id
+          Get-Content $log
+          $tekst = Get-Content $log -Raw
+          if ($tekst -notmatch "/doel-van-mac\tverhuis=ingelogd-42") { throw "Mac-bundel: cookie kwam niet mee naar Windows" }
+          if ($tekst -notmatch "/doel-windows\tverhuis=ingelogd-42") { Write-Host "Windows naar Windows: cookie kwam niet mee (v20, app-gebonden?). Zie de regels hierboven." }
