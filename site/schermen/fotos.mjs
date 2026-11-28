@@ -19,10 +19,10 @@ const iphone =
 const fouten = [];
 const browser = await chromium.launch({ channel: "chrome", headless: true });
 
-async function open(maat, taal, thema, extra = "") {
+async function open(maat, taal, thema, extra = "", breedte = 0) {
   const telefoon = maat === "telefoon";
   const context = await browser.newContext({
-    viewport: telefoon ? { width: 390, height: 844 } : { width: 1440, height: 900 },
+    viewport: telefoon ? { width: breedte || 390, height: 844 } : { width: breedte || 1440, height: 900 },
     deviceScaleFactor: telefoon ? 2 : 1,
     isMobile: telefoon,
     hasTouch: telefoon,
@@ -32,7 +32,7 @@ async function open(maat, taal, thema, extra = "") {
     reducedMotion: "reduce",
   });
   const page = await context.newPage();
-  const naam = `${maat}-${taal}-${thema}`;
+  const naam = `${maat}-${taal}-${thema}${breedte ? `-${breedte}` : ""}`;
   page.on("console", (m) => m.type() === "error" && fouten.push(`${naam}: console: ${m.text()}`));
   page.on("pageerror", (e) => fouten.push(`${naam}: fout: ${e.message}`));
   page.on("response", (r) => {
@@ -99,6 +99,15 @@ if (wat === "alles" || wat === "pagina" || wat === "delen") {
         }
         await context.close();
       }
+    }
+  }
+  // Tussenmaten: alleen nalopen, geen foto.
+  for (const [maat, breedte] of [["telefoon", 360], ["desktop", 768], ["desktop", 1024], ["desktop", 1280]]) {
+    for (const taal of ["nl", "en"]) {
+      const { context, page, naam } = await open(maat, taal, "licht", "", breedte);
+      await loopNa(page, naam);
+      if (process.env.HOP_TUSSENFOTO) await page.screenshot({ path: `${process.env.HOP_TUSSENFOTO}/${naam}.png`, fullPage: true, scale: "css" });
+      await context.close();
     }
   }
   // De andere systemen, alleen het bovenste deel.

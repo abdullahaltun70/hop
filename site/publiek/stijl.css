@@ -121,7 +121,7 @@
 
 html {
   scroll-behavior: smooth;
-  scroll-padding-top: 84px;
+  scroll-padding-top: 66px;
   -webkit-text-size-adjust: 100%;
   text-size-adjust: 100%;
 }
@@ -1305,6 +1305,10 @@ svg {
 
   .toneel {
     border-radius: 20px;
+  }
+
+  .venster img {
+    aspect-ratio: 36 / 31;
   }
 
   .toneel-tekst div {
