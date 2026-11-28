@@ -367,3 +367,29 @@ fn defaults_echt_op_proefdomein() {
     assert!(fouten.is_empty(), "{fouten:?}");
     assert_eq!(na_terug, "nieuw apparaat");
 }
+
+/// Oude Intel-Mac met macOS 11 als bron: `codesign --xml` bestaat daar niet.
+#[test]
+fn oude_intel_mac_als_bron() {
+    let p = Proef::new();
+    let (thuis, progs) = (p.pad("bron/thuis"), p.pad("bron/Applications"));
+    maak_app(&progs, "Rectangle.app", "com.knollsoft.Rectangle", "0.50", "x86_64", false);
+    maak_app(&progs, "Hop.app", "nl.aaltun.hop", "1.0", "x86_64", false);
+    schrijf(&thuis.join("Library/Group Containers/ABCDE12345.com.knollsoft/gedeeld.db"), "g");
+    let nep = Arc::new(Nep::default());
+    mdls(&nep, "(null)", 1);
+    nep.code("codesign -d --entitlements - --xml", 1);
+    nep.antwoord(
+        "codesign -d --entitlements :-",
+        r#"<?xml version="1.0" encoding="UTF-8"?><plist version="1.0"><dict><key>com.apple.security.application-groups</key><array><string>ABCDE12345.com.knollsoft</string></array></dict></plist>"#,
+    );
+    let d = diensten(rectangle_catalogus(), Arc::new(NepNet::default()));
+    let mut omg = omgeving(Os::Mac, &thuis, &progs, nep, true);
+    omg.apparaat.os_versie = "11.7.10".into();
+    omg.apparaat.arch = "x86_64".into();
+    let lijst = AppsVerzamelaar::new(d).scan(&omg).unwrap();
+    assert!(lijst.iter().all(|o| !o.id.contains("hop")), "Hop zelf hoort niet in de lijst");
+    assert_eq!(AppMeta::van(&vind(&lijst, "app:rectangle").meta).archs, vec!["x86_64"]);
+    let data = vind(&lijst, "appdata:com.knollsoft.Rectangle");
+    assert_eq!(data.meta["mappen"], serde_json::json!(["Library/Group Containers/ABCDE12345.com.knollsoft"]));
+}
