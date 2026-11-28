@@ -1,0 +1,138 @@
+# Stroom M: certificaten met sleutel echt overzetten, met zelfgemaakte proefcertificaten.
+# Bron-runners maken een proefcertificaat, pakken het in met de echte code en geven de
+# bundel als artefact door. Verse doel-runners zetten beide bundels neer (ook kruislings),
+# ondertekenen er echt mee, en draaien alles terug. Daarnaast: passkeys vaststellen op een
+# echte runner (defaults, certutil), zonder geheimen.
+name: m-proef
+on:
+  workflow_dispatch:
+  push:
+    branches: [r2/m]
+    paths:
+      - "kern/src/platform/browsers/certificaten.rs"
+      - "kern/src/platform/browsers/wachtwoordbeheer.rs"
+      - "kern/tests/m_**"
+      - ".github/workflows/m-proef.yml"
+concurrency:
+  group: m-proef-${{ github.ref }}
+  cancel-in-progress: true
+env:
+  CARGO_TERM_COLOR: never
+jobs:
+  mac-bron:
+    runs-on: macos-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Rust
+        run: rustup show
+      - name: Tests van stroom M
+        run: cargo test -p verhuis-kern --lib --test "m_*"
+      - name: Proefcertificaat maken en inpakken (SecItemExport)
+        run: |
+          sw_vers; openssl version
+          zsh kern/tests/m_mac_proef.sh bron "$RUNNER_TEMP/w" "$RUNNER_TEMP/mac-cert"
+          python3 -I -c 'import json,sys; d=json.load(open(sys.argv[1])); print([ (e["sha1"], e["naam"]) for e in d ])' "$RUNNER_TEMP/mac-cert/map/certificaten.json"
+          openssl pkcs12 -legacy -in "$RUNNER_TEMP/mac-cert/map/"*.p12 -info -noout -passin pass:"$(python3 -I -c 'import json,sys; print(json.load(open(sys.argv[1]))[0]["wachtwoord"])' "$RUNNER_TEMP/mac-cert/map/certificaten.json")" 2>&1 | head -5 || true
+      - name: Passkeys vaststellen op een echte Mac
+        run: cargo test -q -p verhuis-kern --test m_runner -- --ignored --nocapture m_passkeys_echt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: mac-cert
+          path: ${{ runner.temp }}/mac-cert
+          retention-days: 3
+
+  win-bron:
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Rust
+        run: rustup show
+      - name: Tests van stroom M
+        run: cargo test -p verhuis-kern --lib --test "m_*"
+      - name: Proefcertificaten maken (een exporteerbaar, een vast) en inpakken
+        shell: powershell
+        run: |
+          $ErrorActionPreference = "Stop"
+          function Kern($t) { $old = $ErrorActionPreference; $ErrorActionPreference = "Continue"; cargo test -q -p verhuis-kern --test m_runner -- --ignored --nocapture $t 2>&1 | ForEach-Object { "$_" }; $code = $LASTEXITCODE; $ErrorActionPreference = $old; if ($code -ne 0) { throw "$t mislukt" } }
+          $PSVersionTable.PSVersion
+          $a = New-SelfSignedCertificate -Subject "CN=Proefcertificaat Hop M Windows" -FriendlyName "Proefcertificaat Hop M Windows" -CertStoreLocation Cert:\CurrentUser\My -KeyExportPolicy Exportable -KeyAlgorithm RSA -KeyLength 2048 -Type CodeSigningCert
+          $b = New-SelfSignedCertificate -Subject "CN=Proef vast" -FriendlyName "Proef vast" -CertStoreLocation Cert:\CurrentUser\My -KeyExportPolicy NonExportable -KeyAlgorithm RSA -KeyLength 2048
+          Get-ChildItem Cert:\CurrentUser\My | Format-Table Thumbprint, FriendlyName, HasPrivateKey
+          $env:M_ARTEFACT = "$env:RUNNER_TEMP\win-cert"
+          Kern m_pak
+          $inhoud = Get-Content "$env:M_ARTEFACT\inhoud.json" -Raw
+          $inhoud
+          if ($inhoud -notmatch "Proef vast") { throw "het vaste certificaat staat niet in niet_mee" }
+          $lijst = Get-Content "$env:M_ARTEFACT\map\certificaten.json" -Raw | ConvertFrom-Json
+          foreach ($e in $lijst) { if ($e.sha1 -ne $a.Thumbprint) { throw "verkeerd certificaat ingepakt: $($e.sha1)" } }
+      - name: Passkeys vaststellen op een echte Windows
+        run: cargo test -q -p verhuis-kern --test m_runner -- --ignored --nocapture m_passkeys_echt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: win-cert
+          path: ${{ runner.temp }}/win-cert
+          retention-days: 3
+
+  mac-doel:
+    needs: [mac-bron, win-bron]
+    runs-on: macos-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Rust
+        run: rustup show
+      - uses: actions/download-artifact@v4
+        with:
+          path: ${{ runner.temp }}/in
+      - name: Bouwen
+        run: cargo test -q -p verhuis-kern --test m_runner --no-run
+      - name: Mac naar Mac, ondertekenen, terugdraaien
+        run: M_ONDERTEKEN=1 zsh kern/tests/m_mac_proef.sh doel "$RUNNER_TEMP/mm" "$RUNNER_TEMP/in/mac-cert"
+      - name: Windows naar Mac, ondertekenen, terugdraaien
+        run: |
+          M_ONDERTEKEN=1 zsh kern/tests/m_mac_proef.sh doel "$RUNNER_TEMP/wm" "$RUNNER_TEMP/in/win-cert"
+          grep -q "Proef vast" "$RUNNER_TEMP/wm/doel/uitkomst.json" && echo "stap voor het vaste certificaat staat erin"
+
+  win-doel:
+    needs: [mac-bron, win-bron]
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Rust
+        run: rustup show
+      - uses: actions/download-artifact@v4
+        with:
+          path: ${{ runner.temp }}/in
+      - name: Bouwen
+        run: cargo test -q -p verhuis-kern --test m_runner --no-run
+      - name: Mac naar Windows en Windows naar Windows, ondertekenen, terugdraaien
+        shell: powershell
+        run: |
+          $ErrorActionPreference = "Stop"
+          function Kern($t) { $old = $ErrorActionPreference; $ErrorActionPreference = "Continue"; cargo test -q -p verhuis-kern --test m_runner -- --ignored --nocapture $t 2>&1 | ForEach-Object { "$_" }; $code = $LASTEXITCODE; $ErrorActionPreference = $old; if ($code -ne 0) { throw "$t mislukt" } }
+          foreach ($bron in @("mac-cert", "win-cert")) {
+            Write-Host "== $bron naar Windows"
+            $env:M_ARTEFACT = "$env:RUNNER_TEMP\in\$bron"
+            $env:M_DOEL = "$env:RUNNER_TEMP\d-$bron"
+            Kern m_zet_neer
+            $lijst = Get-Content "$env:M_ARTEFACT\map\certificaten.json" -Raw | ConvertFrom-Json
+            foreach ($e in $lijst) {
+              $c = Get-Item ("Cert:\CurrentUser\My\" + $e.sha1)
+              if (-not $c.HasPrivateKey) { throw "geen sleutel bij $($e.sha1)" }
+              $k = [System.Security.Cryptography.X509Certificates.RSACertificateExtensions]::GetRSAPrivateKey($c)
+              $p = [System.Security.Cryptography.X509Certificates.RSACertificateExtensions]::GetRSAPublicKey($c)
+              $d = [System.Text.Encoding]::UTF8.GetBytes("hop")
+              $s = $k.SignData($d, [System.Security.Cryptography.HashAlgorithmName]::SHA256, [System.Security.Cryptography.RSASignaturePadding]::Pkcs1)
+              if (-not $p.VerifyData($d, $s, [System.Security.Cryptography.HashAlgorithmName]::SHA256, [System.Security.Cryptography.RSASignaturePadding]::Pkcs1)) { throw "ondertekening klopt niet" }
+              Write-Host "ondertekend en geverifieerd met $($e.sha1) ($($c.FriendlyName))"
+            }
+            if ($bron -eq "win-cert") {
+              if ((Get-Content "$env:M_DOEL\uitkomst.json" -Raw) -notmatch "Proef vast") { throw "stap voor het vaste certificaat ontbreekt" }
+            }
+            Kern m_terug
+            foreach ($e in $lijst) { if (Test-Path ("Cert:\CurrentUser\My\" + $e.sha1)) { throw "$($e.sha1) staat er na terugdraaien nog" } }
+            Write-Host "teruggedraaid: certificaten weg"
+          }
