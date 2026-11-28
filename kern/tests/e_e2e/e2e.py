@@ -448,7 +448,7 @@ def terug(map_, verwacht_pad):
     ok("terugdraaien zonder fouten", not niet, niet)
     for rel in v["bestanden"]:
         ok(f"bestand weer weg {rel}", nu["bestanden"][rel] == oud["bestanden"][rel], f"nu {nu['bestanden'][rel]}, voor {oud['bestanden'][rel]}")
-    for k in ("ssh", "ssh_config", "gitconfig", "git", "vscode", "systeem", "ff_ini"):
+    for k in ("ssh", "ssh_config", "gitconfig", "git", "vscode", "systeem", "ff_ini", "keepass"):
         ok(f"terug zoals voor: {k}", nu[k] == oud[k], f"nu {nu[k]}, voor {oud[k]}")
     server = Server()
     c = chrome(server, "/chrome-na-terug")
