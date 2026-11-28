@@ -52,6 +52,32 @@ export function kl(...namen: (string | false | null | undefined)[]): string {
   return namen.filter(Boolean).join(" ");
 }
 
+/**
+ * Zet tekst neer met cijfers die elk even breed zijn. Zo verspringt een getal niet als het
+ * oploopt. De schermlezer krijgt de gewone tekst.
+ */
+export function vasteCijfers(el: HTMLElement, tekst: string): void {
+  if (el.dataset.tekst === tekst) return;
+  el.dataset.tekst = tekst;
+  const zicht = document.createElement("span");
+  zicht.setAttribute("aria-hidden", "true");
+  for (const stuk of tekst.split(/(\d)/)) {
+    if (!stuk) continue;
+    if (/^\d$/.test(stuk)) {
+      const cijfer = document.createElement("span");
+      cijfer.className = "vc";
+      cijfer.textContent = stuk;
+      zicht.appendChild(cijfer);
+    } else {
+      zicht.appendChild(document.createTextNode(stuk));
+    }
+  }
+  const lezer = document.createElement("span");
+  lezer.className = "alleen-lezer";
+  lezer.textContent = tekst;
+  el.replaceChildren(lezer, zicht);
+}
+
 let teller = 0;
 /** Uniek id, voor de koppeling tussen een label en zijn veld. */
 export function uid(voorvoegsel: string): string {

@@ -146,7 +146,7 @@ export async function toegangOpen(): Promise<void> {
 export async function toegangAangezet(): Promise<void> {
   // De app start opnieuw op. Onthoud dat we op het oude apparaat bezig waren.
   try {
-    localStorage.setItem("verhuis.hervat", JSON.stringify({ rol: "oud", tot: Date.now() + 10 * 60 * 1000 }));
+    localStorage.setItem("hop.hervat", JSON.stringify({ rol: "oud", tot: Date.now() + 10 * 60 * 1000 }));
   } catch {
     // Zonder opslag begint de app gewoon weer bij Welkom.
   }
@@ -155,9 +155,9 @@ export async function toegangAangezet(): Promise<void> {
 
 export function hervatNaHerstart(): "oud" | null {
   try {
-    const ruw = localStorage.getItem("verhuis.hervat");
+    const ruw = localStorage.getItem("hop.hervat");
     if (!ruw) return null;
-    localStorage.removeItem("verhuis.hervat");
+    localStorage.removeItem("hop.hervat");
     const v = JSON.parse(ruw) as { rol?: string; tot?: number };
     return v.rol === "oud" && typeof v.tot === "number" && v.tot > Date.now() ? "oud" : null;
   } catch {

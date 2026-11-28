@@ -1,7 +1,7 @@
 {
   "$schema": "../gen/schemas/desktop-schema.json",
   "identifier": "default",
-  "description": "Het hoofdvenster van Verhuis: slepen aan de eigen titelbalk en de vensterknoppen op Windows.",
+  "description": "Het hoofdvenster van Hop: slepen aan de eigen titelbalk en de vensterknoppen op Windows.",
   "windows": ["main"],
   "permissions": [
     "core:default",

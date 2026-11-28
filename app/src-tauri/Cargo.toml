@@ -1,12 +1,12 @@
 [package]
 name = "verhuis-app"
-description = "Verhuis: alles van je oude computer naar je nieuwe"
+description = "Hop: alles van je oude computer naar je nieuwe"
 version.workspace = true
 edition.workspace = true
 authors.workspace = true
 
 [[bin]]
-name = "verhuis"
+name = "hop"
 path = "src/main.rs"
 
 # Tauri staat vast op het stel versies dat bij 2.11.5 hoort en waarmee de bouw voor

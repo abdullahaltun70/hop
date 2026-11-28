@@ -3,13 +3,13 @@
 
 export const teksten = {
   // Algemeen
-  app_naam: ["Verhuis", "Verhuis"],
+  app_naam: ["Hop", "Hop"],
   terug: ["Terug", "Back"],
   verder: ["Verder", "Continue"],
   stop: ["Stop", "Stop"],
   ga_door: ["Ga door", "Keep going"],
   sluit: ["Sluit", "Close"],
-  sluit_verhuis: ["Sluit Verhuis", "Close Verhuis"],
+  sluit_app: ["Sluit Hop", "Close Hop"],
   opnieuw: ["Probeer opnieuw", "Try again"],
   naar_begin: ["Terug naar het begin", "Back to the start"],
   fout_kop: ["Er ging iets mis", "Something went wrong"],
@@ -52,13 +52,13 @@ export const teksten = {
   // Welkom
   welkom_kop: ["Wat is dit apparaat?", "Which device is this?"],
   welkom_intro: [
-    "Verhuis zet alles van je oude computer op je nieuwe. Open de app op allebei.",
-    "Verhuis moves everything from your old computer to your new one. Open the app on both.",
+    "Hop zet alles van je oude computer op je nieuwe. Open de app op allebei.",
+    "Hop moves everything from your old computer to your new one. Open the app on both.",
   ],
   welkom_oud: ["Mijn oude apparaat", "My old device"],
-  welkom_oud_uitleg: ["Hier staat alles nu. Verhuis pakt het in.", "Everything is here now. Verhuis packs it up."],
+  welkom_oud_uitleg: ["Hier staat alles nu. Hop pakt het in.", "Everything is here now. Hop packs it up."],
   welkom_nieuw: ["Mijn nieuwe apparaat", "My new device"],
-  welkom_nieuw_uitleg: ["Hier moet alles heen. Verhuis zet het neer.", "Everything goes here. Verhuis puts it in place."],
+  welkom_nieuw_uitleg: ["Hier moet alles heen. Hop zet het neer.", "Everything goes here. Hop puts it in place."],
   welkom_dit_is: ["Dit is {naam}", "This is {naam}"],
   belofte_niets_weg: ["Er wordt niets gewist", "Nothing gets deleted"],
   belofte_versleuteld: ["Versleuteld onderweg", "Encrypted on the way"],
@@ -68,13 +68,13 @@ export const teksten = {
   // Toegang (alleen Mac)
   toegang_kop: ["Eerst even toegang geven", "First, give access"],
   toegang_uitleg: [
-    "Je Mac houdt Safari, Mail en de gegevens van veel programma's op slot. Met Volledige schijftoegang kan Verhuis ze meenemen.",
-    "Your Mac keeps Safari, Mail and the data of many apps locked. With Full Disk Access, Verhuis can take them along.",
+    "Je Mac houdt Safari, Mail en de gegevens van veel programma's op slot. Met Volledige schijftoegang kan Hop ze meenemen.",
+    "Your Mac keeps Safari, Mail and the data of many apps locked. With Full Disk Access, Hop can take them along.",
   ],
   toegang_stap1: ["Klik op Open instellingen.", "Click Open settings."],
-  toegang_stap2: ["Zet de schakelaar bij Verhuis aan.", "Turn on the switch next to Verhuis."],
+  toegang_stap2: ["Zet de schakelaar bij Hop aan.", "Turn on the switch next to Hop."],
   toegang_stap3: ["Kom terug en klik op Ik heb het aangezet.", "Come back and click I've turned it on."],
-  toegang_herstart: ["Verhuis start daarna even opnieuw op.", "Verhuis will restart for a moment."],
+  toegang_herstart: ["Hop start daarna even opnieuw op.", "Hop will restart for a moment."],
   toegang_open: ["Open instellingen", "Open settings"],
   toegang_aangezet: ["Ik heb het aangezet", "I've turned it on"],
   toegang_overslaan: ["Sla over", "Skip"],
@@ -147,8 +147,8 @@ export const teksten = {
   route_buurt: ["In de buurt", "Nearby"],
   route_zoeken: ["Zoeken naar je nieuwe apparaat", "Looking for your new device"],
   route_zoeken_uitleg: [
-    "Open Verhuis op je nieuwe apparaat en kies Mijn nieuwe apparaat. Zet beide op hetzelfde wifi-netwerk, of verbind ze met een kabel.",
-    "Open Verhuis on your new device and choose My new device. Put both on the same Wi-Fi network, or connect them with a cable.",
+    "Open Hop op je nieuwe apparaat en kies Mijn nieuwe apparaat. Zet beide op hetzelfde wifi-netwerk, of verbind ze met een kabel.",
+    "Open Hop on your new device and choose My new device. Put both on the same Wi-Fi network, or connect them with a cable.",
   ],
   route_klaar_om: ["Klaar om te ontvangen", "Ready to receive"],
   route_kies: ["Kies {naam}", "Choose {naam}"],
@@ -215,12 +215,12 @@ export const teksten = {
   voor_apps_kop_1: ["Dit programma moet even dicht", "This app needs to close for a moment"],
   voor_apps_kop: ["Deze programma's moeten even dicht", "These apps need to close for a moment"],
   voor_apps_uitleg: [
-    "Sla eerst je werk op. Daarna kan Verhuis hun gegevens compleet meenemen.",
-    "Save your work first. Then Verhuis can take all of their data along.",
+    "Sla eerst je werk op. Daarna kan Hop hun gegevens compleet meenemen.",
+    "Save your work first. Then Hop can take all of their data along.",
   ],
   voor_apps_uitleg_nieuw: [
-    "Sla eerst je werk op. Daarna kan Verhuis hun gegevens goed neerzetten.",
-    "Save your work first. Then Verhuis can put their data in place properly.",
+    "Sla eerst je werk op. Daarna kan Hop hun gegevens goed neerzetten.",
+    "Save your work first. Then Hop can put their data in place properly.",
   ],
   voor_apps_knop: ["Sluit ze voor me", "Close them for me"],
   voor_apps_knop_1: ["Sluit het voor me", "Close it for me"],
@@ -324,8 +324,8 @@ export const teksten = {
   ],
   verzonden_kop_bestand: ["Je bestand staat klaar", "Your file is ready"],
   verzonden_uitleg_bestand: [
-    "Neem het mee naar je nieuwe apparaat. Open daar Verhuis en kies Ik heb een bestand.",
-    "Take it to your new device. Open Verhuis there and choose I have a file.",
+    "Neem het mee naar je nieuwe apparaat. Open daar Hop en kies Ik heb een bestand.",
+    "Take it to your new device. Open Hop there and choose I have a file.",
   ],
   verzonden_toon: ["Toon het bestand", "Show the file"],
   verzonden_ongemoeid: [
@@ -341,8 +341,8 @@ export const teksten = {
   ontvang_adres: ["Adres voor als zoeken niet lukt: {adres}", "Address in case searching fails: {adres}"],
   ontvang_wacht: ["Wachten op je oude apparaat", "Waiting for your old device"],
   ontvang_wacht_uitleg: [
-    "Open daar Verhuis en kies Mijn oude apparaat.",
-    "Open Verhuis there and choose My old device.",
+    "Open daar Hop en kies Mijn oude apparaat.",
+    "Open Hop there and choose My old device.",
   ],
   ontvang_start: ["Code ophalen", "Getting a code"],
   ontvang_internet: ["Ik heb een internetcode", "I have an internet code"],
@@ -383,8 +383,8 @@ export const teksten = {
   obestand_kies: ["Kies het bestand", "Choose the file"],
   obestand_kies_anders: ["Kies een ander bestand", "Choose another file"],
   obestand_uitleg: [
-    "Het bestand eindigt op .verhuis en staat op je USB-schijf.",
-    "The file ends in .verhuis and is on your USB drive.",
+    "Het bestand eindigt op .hop en staat op je USB-schijf.",
+    "The file ends in .hop and is on your USB drive.",
   ],
   obestand_wachtwoord: ["Wachtwoord van het bestand", "Password for the file"],
   obestand_knop: ["Open", "Open"],
@@ -469,8 +469,8 @@ export const teksten = {
   klaar_toon_alles: ["Toon alles", "Show everything"],
   ongedaan_kop: ["Alles ongedaan maken?", "Undo everything?"],
   ongedaan_uitleg: [
-    "Wat Verhuis hier heeft neergezet gaat weer weg. Wat er eerst stond komt terug. Op je oude apparaat verandert niets.",
-    "What Verhuis put here will be removed. What was here before comes back. Nothing changes on your old device.",
+    "Wat Hop hier heeft neergezet gaat weer weg. Wat er eerst stond komt terug. Op je oude apparaat verandert niets.",
+    "What Hop put here will be removed. What was here before comes back. Nothing changes on your old device.",
   ],
   ongedaan_ja: ["Ja, maak ongedaan", "Yes, undo"],
   ongedaan_nee: ["Nee, laat staan", "No, keep it"],

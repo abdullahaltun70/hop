@@ -132,8 +132,8 @@ export function maakProefKern(params: URLSearchParams): Brug {
               pogingen += 1;
               stopKlus?.(
                 T(
-                  "De verbinding met je nieuwe apparaat viel weg. Wat al binnen is blijft bewaard: probeer het opnieuw en Verhuis gaat verder waar het was.",
-                  "The connection to your new device was lost. What has arrived is kept: try again and Verhuis continues where it left off.",
+                  "De verbinding met je nieuwe apparaat viel weg. Wat al binnen is blijft bewaard: probeer het opnieuw en Hop gaat verder waar het was.",
+                  "The connection to your new device was lost. What has arrived is kept: try again and Hop continues where it left off.",
                 ),
               );
               return;
@@ -292,12 +292,12 @@ export function maakProefKern(params: URLSearchParams): Brug {
 
     async kies_opslaan({ naam }) {
       await wacht(200);
-      return ditApparaat().os === "windows" ? `E:\\${naam}.verhuis` : `/Volumes/USB-schijf/${naam}.verhuis`;
+      return ditApparaat().os === "windows" ? `E:\\${naam}.hop` : `/Volumes/USB-schijf/${naam}.hop`;
     },
 
     async kies_openen() {
       await wacht(200);
-      const naam = "Verhuizing van iMac van Sara.verhuis";
+      const naam = "Verhuizing van iMac van Sara.hop";
       return ditApparaat().os === "windows" ? `E:\\${naam}` : `/Volumes/USB-schijf/${naam}`;
     },
 
@@ -410,7 +410,7 @@ export function maakProefKern(params: URLSearchParams): Brug {
 
     async bewaar_verslag() {
       await wacht(300);
-      return ditApparaat().os === "windows" ? "C:\\Users\\sara\\Desktop\\Verhuisverslag.html" : "/Users/sara/Desktop/Verhuisverslag.html";
+      return ditApparaat().os === "windows" ? "C:\\Users\\sara\\Desktop\\Hop-verslag.html" : "/Users/sara/Desktop/Hop-verslag.html";
     },
 
     async annuleer() {

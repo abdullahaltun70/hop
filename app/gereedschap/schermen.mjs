@@ -3,19 +3,21 @@
 // console laat het script mislukken.
 //
 // Gebruik: eerst `npm run dev` (poort 5310), dan `npm run schermen`.
+// Playwright zit niet in package.json: zet HOP_PLAYWRIGHT op de map van een bestaande Playwright
+// (met Chrome op het systeem), of installeer het los.
 // Met een naam erachter draait alleen dat verloop: `node gereedschap/schermen.mjs klaar`.
 
 import { createRequire } from "node:module";
 import { mkdirSync } from "node:fs";
 const require = createRequire(import.meta.url);
-const { chromium } = require("/Users/prive/.npm/_npx/9833c18b2d85bc59/node_modules/playwright");
+const { chromium } = require(process.env.HOP_PLAYWRIGHT ?? "playwright");
 
 const uit = new URL("../schermen/", import.meta.url).pathname;
 mkdirSync(uit, { recursive: true });
 const basis = "http://localhost:5310/";
 const alleen = process.argv[2] && process.argv[2] !== "alles" ? process.argv[2] : null;
 const alleenVariant = process.argv[3] ?? null; // bijvoorbeeld "licht-nl"
-const mislukt = process.env.VERHUIS_MISLUKT ?? "/private/tmp/";
+const mislukt = process.env.HOP_MISLUKT ?? "/private/tmp/";
 
 // Welke foto's in het Engels en bij een smal venster bewaard worden (de rest wordt wel doorlopen).
 const ENGELS = new Set(["01-welkom", "04-overzicht", "05-overzicht-open", "07-route", "08-code", "10-versturen", "20-ontvangen", "22-watkomt", "23-neerzetten", "24-klaar"]);

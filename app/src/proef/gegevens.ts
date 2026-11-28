@@ -427,7 +427,7 @@ export function maakVerslag(sessie: string, bron: Apparaat, doel: Apparaat, geko
     } else if (o.id === "dev:homebrew" && !naarWin) {
       u.status = "deels";
       u.regels.push(T("Homebrew staat nog niet op dit apparaat", "Homebrew isn't on this device yet"));
-      u.handmatig.push(stap("Installeer Homebrew. Daarna zet Verhuis je 86 pakketten erop.", "Install Homebrew. Then Verhuis will add your 86 packages.", "https://brew.sh", "Open brew.sh", "Open brew.sh"));
+      u.handmatig.push(stap("Installeer Homebrew. Daarna zet Hop je 86 pakketten erop.", "Install Homebrew. Then Hop will add your 86 packages.", "https://brew.sh", "Open brew.sh", "Open brew.sh"));
     } else if (dekking.soort === "deels") {
       u.status = "deels";
       u.regels.push(dekking.uitleg);

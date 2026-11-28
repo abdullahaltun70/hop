@@ -1,7 +1,7 @@
 // De schermen van het nieuwe apparaat: ontvangen, internetcode, bestand openen,
 // binnenkomen, wat er komt en neerzetten.
 
-import { h, uid, vul, type Kind } from "../ui";
+import { h, uid, vasteCijfers, vul, type Kind } from "../ui";
 import { t, tk, mv, grootte, getal } from "../taal";
 import { SOORTEN, type Soort } from "../model";
 import { kop, knop, melding, herteken, vraag, type Beeld } from "../kader";
@@ -357,10 +357,17 @@ export function neerzetten(): Beeld {
       const klaar = af === ids.length;
       r.rij.className = `zetrij${klaar ? " klaar" : bezigHier ? " bezig" : begonnen ? " bezig" : ""}`;
       (r.balk.firstElementChild as HTMLElement).style.width = `${(af / ids.length) * 100}%`;
-      r.stand.replaceChildren();
-      if (klaar) r.stand.append(icoon("vink"), t("zet_klaar"));
-      else if (begonnen) r.stand.append(t("zet_bezig", { a: getal(af), n: getal(ids.length) }));
-      else r.stand.append(t("zet_wacht"));
+      const stand = klaar ? "klaar" : begonnen ? t("zet_bezig", { a: getal(af), n: getal(ids.length) }) : "wacht";
+      if (r.stand.dataset.stand !== stand) {
+        r.stand.dataset.stand = stand;
+        r.stand.replaceChildren();
+        if (klaar) r.stand.append(icoon("vink"), t("zet_klaar"));
+        else if (begonnen) {
+          const tel = h("span", null);
+          vasteCijfers(tel, stand);
+          r.stand.append(tel);
+        } else r.stand.append(t("zet_wacht"));
+      }
       const tekst = bezigHier ? tk(klus.meter.laatste?.tekst) || naamVan.get(huidig as string) || "" : "";
       r.nu.textContent = tekst;
       if (bezigHier && vorigeGroep !== soort) {
@@ -370,7 +377,7 @@ export function neerzetten(): Beeld {
     }
     const f = mee.length ? klaarTotaal / mee.length : 0;
     weg.zet(f);
-    totaalTekst.textContent = t("zet_bezig", { a: getal(klaarTotaal), n: getal(mee.length) });
+    vasteCijfers(totaalTekst, t("zet_bezig", { a: getal(klaarTotaal), n: getal(mee.length) }));
   };
   ververs();
   const stop = volg(ververs);

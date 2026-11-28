@@ -1,6 +1,8 @@
 # Verslag stroom U: het scherm en de app-schil
 
-Stand 28-11-2026: af volgens de opdracht. Tak `s/u`.
+Stand 28-11-2026: af volgens de opdracht. Tak `s/u`. De app heet **Hop** (besluit van de eigenaar, na het
+eerste proefbeeld): productnaam Hop, bundel-id `nl.aaltun.hop`, bestanden eindigen op `.hop`, het programma
+zelf heet `hop`. De crate- en mapnamen (`verhuis-app`, `verhuis-kern`) zijn gebleven.
 
 ## Wat er staat
 
@@ -13,10 +15,10 @@ Stand 28-11-2026: af volgens de opdracht. Tak `s/u`.
 | `app/src/teksten.ts`, `taal.ts` | Alle teksten in het Nederlands en Engels; getallen, groottes en tijd in gewone woorden |
 | `app/src/model.ts`, `brug.ts` | De vormen uit `kern/src/model.rs` en SPEC 6, en de echte brug naar Tauri |
 | `app/src/proef/` | De nagemaakte kern (`kern.ts`, `gegevens.ts`) en de sprong naar één scherm (`sprong.ts`) |
-| `app/src-tauri/` | De schil: Tauri 2, "Verhuis", `nl.aaltun.verhuis`, 1.0.0, pictogrammen, `opdrachten.rs` met stubs |
+| `app/src-tauri/` | De schil: Tauri 2, "Hop", `nl.aaltun.hop`, 1.0.0, pictogrammen, `opdrachten.rs` met stubs |
 | `app/gereedschap/` | `schermen.mjs` (doorloopt alles en maakt de schermfoto's), `vel.sh` (overzichtsvellen), `pictogram.mjs`, `proefbeeld.mjs` |
 | `app/schermen/` | 111 schermfoto's; `app/proefbeeld/` het eerste proefbeeld |
-| `.github/workflows/u-app.yml` | Bouwt het scherm en controleert de schil op Windows en de Mac. Alleen met de hand, NIET gestart |
+| `.github/workflows/u-app.yml` | Bouwt scherm en schil op Windows en de Mac, start de echte app en maakt een schermfoto van het venster |
 
 ## Zo draai je het
 
@@ -24,7 +26,8 @@ Stand 28-11-2026: af volgens de opdracht. Tak `s/u`.
 cd app && npm install
 npm run dev            # proefstand op http://localhost:5310
 npm run build          # tsc en vite, uitvoer in app/dist
-npm run schermen       # doorloopt het hele verloop en ververst app/schermen (vraagt npm run dev)
+npm run schermen       # doorloopt het hele verloop en ververst app/schermen (vraagt npm run dev
+                       # en HOP_PLAYWRIGHT=<map van Playwright>; die zit niet in package.json)
 cargo check -p verhuis-app                                   # vanuit de wortel, na npm run build
 cargo check -p verhuis-app --target x86_64-pc-windows-gnu
 ```
@@ -54,9 +57,12 @@ Varianten: alles in licht en donker in het Nederlands; een selectie in het Engel
 - **De doos is het ene terugkerende teken.** De zeven groepen zijn zeven dozen met een opdruk; bovenin staat
   "de rit" (waar je bent, wat nog komt) met een doosje bij de huidige stap; over de voortgangsbalk rijdt een doosje;
   bij versturen staan de dozen op een rij en krijgen ze een vink als ze weg zijn; het app-pictogram is dezelfde doos.
-- **Letters:** Aleo (koppen, een vriendelijke blokschreef) en Atkinson Hyperlegible Next (lezen en cijfers, gemaakt
-  door het Braille Institute voor maximale leesbaarheid). Gevolg: de nul heeft een streepje. Dat helpt bij de codes;
-  wil Abdullah het niet, dan is het één regel (`--lees` in `stijl/basis.css`).
+- **Letters:** Aleo (koppen, een vriendelijke blokschreef) en Atkinson Hyperlegible Next (lezen, gemaakt door het
+  Braille Institute voor maximale leesbaarheid). Atkinson heeft alleen een nul met een streep, en die leest als
+  een Ø. Daarom komen alle cijfers uit Aleo (`Hop Cijfers` in `stijl/basis.css`, een `unicode-range` op 0 tot 9):
+  een gewone nul, in elke tekst, zonder dat er iets aan de schermen hoeft te veranderen. Aleo heeft geen cijfers
+  van gelijke breedte; waar een getal oploopt (procent, hoeveel, snelheid, tellers) zet `vasteCijfers` in `ui.ts`
+  elk cijfer in een vakje van vaste breedte, zodat er niets verspringt.
 - **Rustig voor de oma, compleet voor de kenner.** Alles staat aan; één hoofdknop per scherm; een doos openklappen
   toont elk onderdeel met schakelaar, uitleg en dekking. Instellingen en "blijft ingelogd" hangen als vinkjes onder
   hun programma.
@@ -111,13 +117,12 @@ Varianten: alles in licht en donker in het Nederlands; een selectie in het Engel
 
 ## Niet getest
 
-- De echte app is niet gestart: niet op deze Mac (er werkt iemand anders op) en niet op Windows. De titelbalk
-  (plek van de drie Mac-knoppen op 18, 17; eigen knoppen en slepen op Windows) is alleen in de browser nagebootst
-  met `?schil=`. Dat moet één keer op een echt venster gezien worden.
+- De echte app is niet op deze Mac gestart (de Mac is gedeeld). De titelbalk (plek van de drie Mac-knoppen op
+  18, 17; eigen knoppen op Windows) is in de browser nagebootst met `?schil=`, en de workflow `u-app.yml` start
+  de echte app op een runner en bewaart een schermfoto. Slepen en de vensterknoppen zelf zijn niet aangeklikt.
 - Geen schermlezer gebruikt; de namen en rollen zijn nagekeken in de code, niet beluisterd.
-- De workflow `u-app.yml` is niet gedraaid (afspraak). Nog op de runner: `cargo check -p verhuis-app` op
-  `windows-latest` (msvc) en `npm run build`.
-- De gereedschapsscripts gebruiken het vaste Playwright-pad van deze Mac; ze draaien niet op een runner.
+- De gereedschapsscripts vragen een Playwright van buiten (`HOP_PLAYWRIGHT`); ze draaien niet op een runner.
+  In de eerste commits stond daar het pad van de npx-cache van deze Mac; daar staat niets persoonlijks in.
 
 ## Open punten en wat buiten de opdracht viel
 
@@ -130,3 +135,7 @@ Varianten: alles in licht en donker in het Nederlands; een selectie in het Engel
   (ze staan uit en zijn niet aan te zetten). Wil de kern ze toch krijgen: `kanMee` in `app/src/staat.ts`.
 - Ondertekenen, bijwerken en de bundel (dmg, installer) zijn niet ingericht; `bundle.targets` staat op `all`.
 - In de commitregel staat het model dat het werk deed (Fable 5.2), niet de naam uit het afsprakenblad.
+- De proefgegevens zijn verzonnen (iMac, MacBook Air en Laptop "van Sara"); er staan geen echte namen, paden
+  of sleutels in het scherm, de proefkern of de schermfoto's.
+- De internetcode: wie een O, I of L typt krijgt 0 of 1 (Crockford kent die letters niet). De kern hoort dat
+  ook te doen, voor codes die op een andere manier binnenkomen.

@@ -1,6 +1,6 @@
 // De weg van oud naar nieuw: een balk waar een doosje overheen rijdt.
 
-import { h, zegAan } from "../ui";
+import { h, vasteCijfers, zegAan } from "../ui";
 import { t, tk, getal, grootte, duur } from "../taal";
 import type { Sleutel } from "../teksten";
 import type { Klus } from "../staat";
@@ -87,7 +87,7 @@ export function voortgangsblok(gedaanKop: Sleutel): Voortgangsblok {
       const f = klus.klaar ? 1 : m.fractie;
       const p = Math.floor(f * 100);
       weg.zet(f);
-      procent.textContent = getal(p);
+      vasteCijfers(procent, getal(p));
       const tekst = v?.tekst ? tk(v.tekst) : "";
       const fase = v ? faseNaam(v.fase) : "";
       nu.replaceChildren();
@@ -96,21 +96,22 @@ export function voortgangsblok(gedaanKop: Sleutel): Voortgangsblok {
         else nu.append(h("span", null, fase));
       }
       const totaal = v?.totaal ?? 0;
-      gedaan.textContent = totaal > 0 ? t("voortgang_van", { gedaan: grootte(v?.gedaan ?? 0) || "0 MB", totaal: grootte(totaal) }) : "";
+      vasteCijfers(gedaan, totaal > 0 ? t("voortgang_van", { gedaan: grootte(v?.gedaan ?? 0) || "0 MB", totaal: grootte(totaal) }) : "");
       const s = m.snelheid;
-      snelheid.textContent = s && v && v.gedaan > 0 ? t("voortgang_snelheid", { n: grootte(s) }) : "";
+      vasteCijfers(snelheid, s && v && v.gedaan > 0 ? t("voortgang_snelheid", { n: grootte(s) }) : "");
       const r = m.rest;
-      rest.textContent = klus.klaar
+      const restTekst = klus.klaar
         ? ""
         : r !== null && v && v.gedaan > 0
           ? r < 50
             ? t("voortgang_rest_kort")
             : t("voortgang_rest", { tijd: duur(r) })
           : t("voortgang_rest_rekenen");
+      vasteCijfers(rest, restTekst);
       const kwart = Math.floor(p / 25);
       if (kwart > laatsteKwart && p < 100) {
         laatsteKwart = kwart;
-        zegAan(`${t("voortgang_procent", { n: getal(p) })}. ${t("voortgang_rest_kop")}: ${rest.textContent}`);
+        zegAan(`${t("voortgang_procent", { n: getal(p) })}. ${t("voortgang_rest_kop")}: ${restTekst}`);
       }
     },
   };

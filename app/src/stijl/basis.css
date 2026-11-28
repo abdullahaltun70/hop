@@ -1,6 +1,17 @@
-/* Verhuis: kleuren, letters en de vaste delen van het venster.
+/* Hop: kleuren, letters en de vaste delen van het venster.
    Het beeld komt uit een verhuisdag: karton, plakband, en het groen van een
    kamer waar al een plant staat. Geel is de plakband: de ene knop die telt. */
+
+/* Cijfers komen uit de koppenletter (Aleo): een gewone nul, zonder streep, en alle cijfers
+   even breed. Atkinson heeft alleen een nul met een streep, en die leest als een Ø. */
+@font-face {
+  font-family: "Hop Cijfers";
+  font-style: normal;
+  font-display: block;
+  font-weight: 100 900;
+  src: url("../../node_modules/@fontsource-variable/aleo/files/aleo-latin-wght-normal.woff2") format("woff2-variations");
+  unicode-range: U+0030-0039;
+}
 
 :root {
   color-scheme: light;
@@ -40,7 +51,7 @@
   --ring: 0 0 0 3px var(--grond), 0 0 0 6px var(--den);
 
   --kop: "Aleo Variable", "Rockwell", "Georgia", serif;
-  --lees: "Atkinson Hyperlegible Next Variable", "Segoe UI", system-ui, sans-serif;
+  --lees: "Hop Cijfers", "Atkinson Hyperlegible Next Variable", "Segoe UI", system-ui, sans-serif;
 
   --rand: 48px;
   --balk: 46px;
@@ -215,6 +226,14 @@ svg {
 
 .cijfers {
   font-variant-numeric: tabular-nums;
+  font-kerning: none;
+}
+
+/* Eén cijfer in een vak van vaste breedte (zie vasteCijfers in ui.ts). */
+.vc {
+  display: inline-block;
+  width: 0.62em;
+  text-align: center;
 }
 
 :focus-visible {

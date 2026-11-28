@@ -1,4 +1,4 @@
-//! De schil van Verhuis: één venster met het scherm uit `app/src`, en de brug naar de kern.
+//! De schil van Hop: één venster met het scherm uit `app/src`, en de brug naar de kern.
 
 // Geen zwart opdrachtvenster achter de app op Windows.
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
@@ -33,5 +33,5 @@ fn main() {
             opdrachten::open,
         ])
         .run(tauri::generate_context!())
-        .expect("Verhuis kon niet starten");
+        .expect("Hop kon niet starten");
 }

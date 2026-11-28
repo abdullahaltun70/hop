@@ -1,8 +1,8 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
-  "productName": "Verhuis",
+  "productName": "Hop",
   "version": "1.0.0",
-  "identifier": "nl.aaltun.verhuis",
+  "identifier": "nl.aaltun.hop",
   "build": {
     "beforeDevCommand": "npm run dev",
     "devUrl": "http://localhost:5310",
@@ -13,7 +13,7 @@
     "windows": [
       {
         "label": "main",
-        "title": "Verhuis",
+        "title": "Hop",
         "url": "index.html",
         "width": 980,
         "height": 700,
@@ -43,10 +43,10 @@
     "targets": "all",
     "category": "Utility",
     "shortDescription": "Alles van je oude computer naar je nieuwe",
-    "longDescription": "Verhuis zet alles van je oude computer op je nieuwe: programma's, instellingen, browsers, wachtwoorden, wifi en bestanden. Mac en Windows, ook kruislings.",
+    "longDescription": "Hop zet alles van je oude computer op je nieuwe: programma's, instellingen, browsers, wachtwoorden, wifi en bestanden. Mac en Windows, ook kruislings.",
     "publisher": "Abdullah Altun",
     "copyright": "Abdullah Altun",
-    "homepage": "https://verhuis.aaltun.nl",
+    "homepage": "https://hop.aaltun.nl",
     "icon": [
       "icons/32x32.png",
       "icons/128x128.png",

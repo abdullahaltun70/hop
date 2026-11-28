@@ -234,7 +234,7 @@ export function klaar(): Beeld {
     links: knop(t("klaar_ongedaan"), () => void vraagOngedaan(), { soort: "stil", icoon: "terugdraai", focus: "ongedaan" }),
     rechts: [
       knop(t("klaar_bewaar"), () => void bewaarVerslag(), { icoon: "bewaar", focus: "bewaar" }),
-      knop(t("sluit_verhuis"), sluitApp, { soort: "hoofd", focus: "sluit" }),
+      knop(t("sluit_app"), sluitApp, { soort: "hoofd", focus: "sluit" }),
     ],
   };
 }
@@ -253,7 +253,7 @@ export function teruggezet(): Beeld {
     halte: 1,
     links: null,
     rechts: [
-      knop(t("sluit_verhuis"), sluitApp, { focus: "sluit" }),
+      knop(t("sluit_app"), sluitApp, { focus: "sluit" }),
       staat.ontvangst ? knop(t("ongedaan_opnieuw"), () => ga("watkomt"), { soort: "hoofd", focus: "opnieuw" }) : null,
     ],
   };

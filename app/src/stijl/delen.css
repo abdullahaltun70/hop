@@ -519,6 +519,7 @@
   line-height: 1;
   letter-spacing: -0.02em;
   font-variant-numeric: tabular-nums;
+  font-kerning: none;
 }
 
 .voortgang-procent small {
@@ -565,6 +566,7 @@
   font-weight: 700;
   font-size: 19px;
   font-variant-numeric: tabular-nums;
+  font-kerning: none;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -595,7 +597,7 @@ dl {
   border-bottom-width: 4px;
   display: grid;
   place-items: center;
-  font-family: var(--lees);
+  font-family: var(--kop);
   font-weight: 800;
   font-size: 68px;
   line-height: 1;

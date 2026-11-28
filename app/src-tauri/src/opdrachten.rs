@@ -25,8 +25,8 @@ type Antwoord<T> = Result<T, Tekst>;
 
 fn nog_niet() -> Tekst {
     Tekst::new(
-        "Dit deel van Verhuis is nog niet gekoppeld.",
-        "This part of Verhuis is not connected yet.",
+        "Dit deel van Hop is nog niet gekoppeld.",
+        "This part of Hop is not connected yet.",
     )
 }
 

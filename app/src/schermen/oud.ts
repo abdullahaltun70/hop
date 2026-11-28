@@ -50,7 +50,7 @@ export function toegang(): Beeld {
           "ol",
           { class: "genummerd" },
           h("li", null, t("toegang_stap1")),
-          h("li", null, t("toegang_stap2"), h("span", { class: "nepschakelaar", "aria-hidden": "true" }, h("span", null, "Verhuis"), h("span", { class: "schakelaar klein", "aria-checked": "true" }))),
+          h("li", null, t("toegang_stap2"), h("span", { class: "nepschakelaar", "aria-hidden": "true" }, h("span", null, "Hop"), h("span", { class: "schakelaar klein", "aria-checked": "true" }))),
           h("li", null, t("toegang_stap3")),
         ),
         h("p", { class: "zacht" }, t("toegang_herstart")),
@@ -485,7 +485,7 @@ export function verzonden(): Beeld {
     halte: 2,
     ritKlaar: true,
     links: knop(t("naar_begin"), naarWelkom, { soort: "stil", focus: "begin" }),
-    rechts: knop(t("sluit_verhuis"), sluitApp, { soort: "hoofd", focus: "sluit" }),
+    rechts: knop(t("sluit_app"), sluitApp, { soort: "hoofd", focus: "sluit" }),
   };
 }
 

@@ -831,6 +831,7 @@
 
 .lettercode-invoer {
   height: 62px;
+  font-family: var(--kop);
   font-size: 26px;
   font-weight: 700;
   letter-spacing: 0.06em;
@@ -918,6 +919,7 @@
   display: flex;
   flex-wrap: wrap;
   gap: 4px 14px;
+  font-family: var(--kop);
   font-weight: 800;
   font-size: 30px;
   line-height: 1.2;

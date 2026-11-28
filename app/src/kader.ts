@@ -180,7 +180,7 @@ export function bouwKader(): void {
     h(
       "header",
       { class: "titelbalk", "data-tauri-drag-region": true },
-      h("div", { class: "merk", "data-tauri-drag-region": true }, h("span", { html: merkSvg, "aria-hidden": "true" }), h("span", null, "Verhuis")),
+      h("div", { class: "merk", "data-tauri-drag-region": true }, h("span", { html: merkSvg, "aria-hidden": "true" }), h("span", null, "Hop")),
       h("ol", { class: "rit", id: "rit", hidden: true }),
       h(
         "div",
