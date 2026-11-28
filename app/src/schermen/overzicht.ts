@@ -1,6 +1,6 @@
 // Scherm 3 (oud): scannen, dan de zeven groepen.
 
-import { h, vul } from "../ui";
+import { h, vasteCijfers, vul } from "../ui";
 import { t, tk, grootte, getal } from "../taal";
 import { kop, knop, melding, ga, herteken, type Beeld } from "../kader";
 import { gekozen, som, staat, volg } from "../staat";
@@ -8,6 +8,7 @@ import { naarRoute, naarWelkom, scan } from "../verloop";
 import { groepen } from "../delen/groepen";
 import { voortgangsweg } from "../delen/voortgang";
 import type { Os } from "../model";
+import { loopOp } from "../beweging";
 
 function scannen(): Beeld {
   const weg = voortgangsweg();
@@ -71,7 +72,11 @@ export function overzicht(): Beeld {
   const somEl = h("span", { class: "som", "aria-live": "polite" });
   const verder = knop(t("overzicht_knop"), naarRoute, { soort: "hoofd", focus: "verder" });
 
+  let stopTeller: (() => void) | null = null;
   const tel = (): void => {
+    stopTeller?.();
+    stopTeller = null;
+    somEl.removeAttribute("aria-busy");
     const mee = gekozen();
     if (mee.length) {
       vul(somEl, h("strong", null, t("overzicht_som", { n: getal(mee.length), grootte: grootte(som(mee)) })));
@@ -81,6 +86,21 @@ export function overzicht(): Beeld {
     verder.disabled = mee.length === 0;
   };
   tel();
+
+  /** Bij binnenkomst telt de som op, alsof de dozen een voor een worden bijgeschreven. */
+  const telOp = (): void => {
+    const mee = gekozen();
+    if (!mee.length) return;
+    const sterk = h("strong", null);
+    const totaal = som(mee);
+    somEl.setAttribute("aria-busy", "true");
+    vul(somEl, sterk);
+    stopTeller = loopOp((deel) => {
+      const n = Math.round(mee.length * deel);
+      vasteCijfers(sterk, t("overzicht_som", { n: getal(n), grootte: grootte(Math.max(1, totaal * deel)) }));
+      if (deel >= 1) tel();
+    }, 900);
+  };
 
   return {
     blad: h(
@@ -92,5 +112,7 @@ export function overzicht(): Beeld {
     halte: 0,
     links: [knop(t("terug"), naarWelkom, { soort: "stil", focus: "terug" }), somEl],
     rechts: verder,
+    binnen: telOp,
+    weg: () => stopTeller?.(),
   };
 }

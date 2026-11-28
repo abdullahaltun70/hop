@@ -10,7 +10,8 @@
 //   ?fout=sturen          het versturen breekt halverwege af
 //   ?fout=terug           ongedaan maken lukt niet helemaal
 //   ?toegang=ja           Volledige schijftoegang staat al aan
-//   ?snel=1               alles twintig keer zo snel (voor de schermfoto's)
+//   ?snel=1               alles twintig keer zo snel en zonder beweging (voor de schermfoto's)
+//   ?tempo=0.5            het nagemaakte werk duurt half zo lang; de beweging van het scherm blijft gewoon
 //   ?bevries=0.42         een lopende klus blijft op 42 procent hangen, op gewone snelheid
 //   ?wacht=1              het nieuwe apparaat blijft wachten op het oude
 //   ?schil=mac | windows  teken de titelbalk zoals in de echte app op dat systeem
@@ -26,7 +27,7 @@ const MB = 1000 * 1000;
 type Luisteraar = (gegevens: never) => void;
 
 export function maakProefKern(params: URLSearchParams): Brug {
-  const tempo = params.get("snel") ? 0.05 : 1;
+  const tempo = params.get("snel") ? 0.05 : Math.min(4, Math.max(0.01, Number(params.get("tempo")) || 1));
   const bevries = params.has("bevries") ? Math.min(0.98, Math.max(0.02, Number(params.get("bevries")) || 0.42)) : null;
   const fout = params.get("fout");
   const doelOs: Os = params.get("doel") === "windows" ? "windows" : "mac";

@@ -85,12 +85,14 @@ export const tekeningOud = `<svg viewBox="0 0 240 150" aria-hidden="true" class=
 </g>
 <rect x="106" y="28" width="24" height="24" rx="6" fill="var(--teken-a)"/>
 <rect x="72" y="64" width="24" height="24" rx="6" fill="var(--teken-b)"/>
-<g>
+<g class="t-doos">
 <path d="M146 78h70l8-12h-70z" fill="var(--karton-diep)"/>
 <path d="M146 78l8-12-16-9-9 13z" fill="var(--karton-licht)" stroke="var(--karton-diep)" stroke-width="1.200" stroke-linejoin="round"/>
 <path d="M216 78l8-12 12 5-7 13z" fill="var(--karton-licht)" stroke="var(--karton-diep)" stroke-width="1.200" stroke-linejoin="round"/>
-<rect x="160" y="50" width="22" height="22" rx="5.500" fill="var(--teken-c)" transform="rotate(-14 171 61)"/>
-<rect x="188" y="40" width="22" height="22" rx="5.500" fill="var(--teken-a)" transform="rotate(12 199 51)"/>
+<g class="t-vracht">
+<g><rect x="160" y="50" width="22" height="22" rx="5.500" fill="var(--teken-c)" transform="rotate(-14 171 61)"/></g>
+<g><rect x="188" y="40" width="22" height="22" rx="5.500" fill="var(--teken-a)" transform="rotate(12 199 51)"/></g>
+</g>
 <rect x="146" y="78" width="70" height="56" rx="3" fill="var(--karton)"/>
 <rect x="175" y="78" width="12" height="20" fill="var(--band)"/>
 <rect x="154" y="106" width="30" height="18" rx="2.500" fill="var(--teken-etiket)"/>
@@ -100,7 +102,7 @@ export const tekeningOud = `<svg viewBox="0 0 240 150" aria-hidden="true" class=
 
 /** Tekening bij "Mijn nieuwe apparaat": de doos is open, het scherm raakt gevuld. */
 export const tekeningNieuw = `<svg viewBox="0 0 240 150" aria-hidden="true" class="tekening">
-<g>
+<g class="t-doos">
 <path d="M6 80h70l8-12H14z" fill="var(--karton-diep)"/>
 <path d="M6 80l8-12-14-6-6 13z" fill="var(--karton-licht)" stroke="var(--karton-diep)" stroke-width="1.200" stroke-linejoin="round" transform="translate(6 0)"/>
 <path d="M76 80l8-12 15-8 8 13z" fill="var(--karton-licht)" stroke="var(--karton-diep)" stroke-width="1.200" stroke-linejoin="round"/>
@@ -116,17 +118,23 @@ export const tekeningNieuw = `<svg viewBox="0 0 240 150" aria-hidden="true" clas
 <rect x="186" y="28" width="24" height="24" rx="6" fill="var(--teken-c)"/>
 <rect x="152" y="64" width="24" height="24" rx="6" fill="var(--teken-a)"/>
 <rect x="118" y="64" width="24" height="24" rx="6" fill="none" stroke="var(--teken-leeg)" stroke-width="2" stroke-dasharray="4 4"/>
-<rect x="84" y="50" width="22" height="22" rx="5.500" fill="var(--teken-b)" transform="rotate(-12 95 61)"/>
-<rect x="50" y="44" width="22" height="22" rx="5.500" fill="var(--teken-c)" transform="rotate(14 61 55)"/>
+<rect class="t-erbij" x="118" y="64" width="24" height="24" rx="6" fill="var(--teken-b)"/>
+<g class="t-vracht">
+<g><rect x="84" y="50" width="22" height="22" rx="5.500" fill="var(--teken-b)" transform="rotate(-12 95 61)"/></g>
+<g><rect x="50" y="44" width="22" height="22" rx="5.500" fill="var(--teken-c)" transform="rotate(14 61 55)"/></g>
+</g>
 </svg>`;
 
-/** Tekening bij Klaar: een lege, opengevouwen doos met een vink. */
+/** Tekening bij Klaar: een lege, opengevouwen doos met een vink. De vink staat achter de voorkant,
+ * zodat hij bij binnenkomst uit de doos omhoog kan komen. */
 export const tekeningKlaar = `<svg viewBox="0 0 120 110" aria-hidden="true" class="tekening">
 <path d="M22 52h76l10-14H12z" fill="var(--karton-diep)"/>
 <path d="M22 52l-10-14-12 8 9 14z" fill="var(--karton-licht)" stroke="var(--karton-diep)" stroke-width="1.200" stroke-linejoin="round" transform="translate(4 0)"/>
 <path d="M98 52l10-14 10 9-9 13z" fill="var(--karton-licht)" stroke="var(--karton-diep)" stroke-width="1.200" stroke-linejoin="round"/>
-<rect x="22" y="52" width="76" height="52" rx="3" fill="var(--karton)"/>
-<rect x="54" y="52" width="12" height="9" fill="var(--band)"/>
+<g class="t-vink">
 <circle cx="60" cy="27" r="22" fill="var(--den)"/>
 <path d="M49.500 27.500l7.500 7.500 13.500-14.500" fill="none" stroke="var(--op-den)" stroke-width="4.500" stroke-linecap="round" stroke-linejoin="round"/>
+</g>
+<rect x="22" y="52" width="76" height="52" rx="3" fill="var(--karton)"/>
+<rect x="54" y="52" width="12" height="9" fill="var(--band)"/>
 </svg>`;

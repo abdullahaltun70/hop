@@ -5,6 +5,7 @@ import { t, taal, zetTaal, type Taal } from "./taal";
 import type { Sleutel } from "./teksten";
 import { staat } from "./staat";
 import { icoon, merkSvg, svg } from "./delen/iconen";
+import { VORM, boog, helemaalStil, rustig, speel } from "./beweging";
 
 export interface Beeld {
   /** De inhoud van het scherm. */
@@ -18,6 +19,8 @@ export interface Beeld {
   ritKlaar?: boolean;
   /** Opruimen als het scherm verdwijnt. */
   weg?: () => void;
+  /** Eén keer, als het scherm net binnen is (niet bij opnieuw tekenen): voor een feestje of een teller. */
+  binnen?: () => void;
 }
 
 export type Scherm = () => Beeld;
@@ -44,6 +47,31 @@ export type SchermNaam =
 const schermen = new Map<SchermNaam, Scherm>();
 let huidig: SchermNaam = "welkom";
 let opruimen: (() => void) | undefined;
+let eersteBeeld = true;
+let komtKlok = 0;
+
+/** Waar een scherm in het verloop staat. Daaruit volgt de richting van de overgang. */
+const PLEK: Record<SchermNaam, number> = {
+  welkom: 0,
+  toegang: 1,
+  overzicht: 2,
+  route: 3,
+  code: 4,
+  bestand: 4,
+  voorbereiden: 5,
+  versturen: 6,
+  verzonden: 7,
+  ontvangen: 1,
+  internetcode: 2,
+  openbestand: 2,
+  binnenkomen: 3,
+  watkomt: 4,
+  neerzetten: 5,
+  klaar: 6,
+  teruggezet: 7,
+};
+
+type Richting = "vooruit" | "terug" | "op";
 
 const RIT_OUD: Sleutel[] = ["rit_kiezen", "rit_verbinden", "rit_versturen"];
 const RIT_NIEUW: Sleutel[] = ["rit_ontvangen", "rit_bekijken", "rit_neerzetten", "rit_klaar"];
@@ -68,7 +96,11 @@ function tekenRit(halte: number | null | undefined, klaar: boolean): void {
     return;
   }
   const namen = staat.rol === "oud" ? RIT_OUD : RIT_NIEUW;
+  // Waar het doosje nu staat, om het straks naar de nieuwe halte te laten hoppen.
+  const oudeDoos = rit.hidden || rustig() ? null : (rit.querySelector<HTMLElement>("li.nu .stip")?.getBoundingClientRect() ?? null);
+  const oudeHalte = rit.dataset.halte ?? "";
   rit.hidden = false;
+  rit.dataset.halte = klaar ? "klaar" : String(halte);
   rit.setAttribute("aria-label", t("rit_label"));
   vul(
     rit,
@@ -83,6 +115,38 @@ function tekenRit(halte: number | null | undefined, klaar: boolean): void {
       );
     }),
   );
+  if (rit.dataset.halte === oudeHalte) return;
+  const doos = rit.querySelector<HTMLElement>("li.nu .stip");
+  if (doos && oudeDoos) {
+    const dx = oudeDoos.left - doos.getBoundingClientRect().left;
+    if (Math.abs(dx) > 2) speel(doos, boog(dx, 0, 0, 0, 9, dx > 0 ? 5 : -5), { duration: 420 });
+  } else if (doos) {
+    speel(doos, [{ transform: "scale(0.3)", opacity: 0 }, { transform: "none", opacity: 1 }], { duration: 320, easing: VORM.veer });
+  }
+  // De halte die net gehaald is krijgt een tikje.
+  const gehad = rit.querySelectorAll<HTMLElement>("li.gehad .stip");
+  const laatste = gehad[gehad.length - 1];
+  if (laatste && oudeHalte !== "") speel(laatste, [{ transform: "scale(0.4)" }, { transform: "none" }], { duration: 360, easing: VORM.veer, delay: 120 });
+}
+
+/** Het oude blad verdwijnt als schim: zonder knoppen, en zonder dat iemand erop hoeft te wachten. */
+function laatGaan(blad: HTMLElement, richting: Richting, scroll: number, naam: SchermNaam): void {
+  const schim = el<HTMLElement>("schim");
+  schim.replaceChildren();
+  if (helemaalStil()) return;
+  blad.classList.remove("komt");
+  blad.inert = true;
+  for (const x of blad.querySelectorAll("[id], [data-focus]")) {
+    x.removeAttribute("id");
+    x.removeAttribute("data-focus");
+  }
+  blad.style.marginTop = `${-scroll}px`;
+  schim.dataset.scherm = naam;
+  schim.appendChild(blad);
+  const naar = rustig() ? "none" : richting === "vooruit" ? "translateX(-40px)" : richting === "terug" ? "translateX(40px)" : "translateY(-8px)";
+  const weg = blad.animate([{ opacity: 1, transform: "none" }, { opacity: 0, transform: naar }], { duration: 170, easing: VORM.weg, fill: "forwards" });
+  const ruim = (): void => blad.remove();
+  weg.finished.then(ruim, ruim);
 }
 
 function tekenTitelbalk(): void {
@@ -109,16 +173,30 @@ function teken(naam: SchermNaam, metFocus: boolean): void {
   if (!maak) throw new Error(`Onbekend scherm: ${naam}`);
   opruimen?.();
   opruimen = undefined;
+  const vorige = huidig;
   huidig = naam;
   const beeld = maak();
   opruimen = beeld.weg;
 
   const scherm = el<HTMLElement>("scherm");
-  const vorigeScroll = metFocus ? 0 : scherm.scrollTop;
+  const oudBlad = scherm.firstElementChild as HTMLElement | null;
+  const oudeScroll = scherm.scrollTop;
   beeld.blad.classList.add("blad");
-  if (!metFocus) beeld.blad.style.animation = "none";
+  if (metFocus) {
+    // Vooruit komt van rechts, terug van links; hetzelfde scherm opnieuw komt rustig omhoog.
+    const richting: Richting = eersteBeeld || PLEK[naam] === PLEK[vorige] ? "op" : PLEK[naam] > PLEK[vorige] ? "vooruit" : "terug";
+    scherm.dataset.richting = richting;
+    beeld.blad.classList.add("komt");
+    window.clearTimeout(komtKlok);
+    // Daarna is het blad gewoon een blad: wat later nog verandert komt niet opnieuw binnen.
+    komtKlok = window.setTimeout(() => beeld.blad.classList.remove("komt"), 1600);
+    if (oudBlad) laatGaan(oudBlad, richting, oudeScroll, vorige);
+  } else {
+    beeld.blad.style.animation = "none";
+  }
+  eersteBeeld = false;
   vul(scherm, beeld.blad);
-  scherm.scrollTop = vorigeScroll;
+  scherm.scrollTop = metFocus ? 0 : oudeScroll;
   scherm.dataset.scherm = naam;
 
   const voet = el<HTMLElement>("voet");
@@ -127,9 +205,14 @@ function teken(naam: SchermNaam, metFocus: boolean): void {
     voet,
     heeftVoet ? [h("div", { class: "links" }, beeld.links ?? null), h("div", { class: "rechts" }, beeld.rechts ?? null)] : null,
   );
+  if (metFocus) {
+    for (const deel of voet.children) speel(deel, [{ opacity: 0 }, { opacity: 1 }], { duration: 240, delay: 60 }, true);
+  }
 
   tekenRit(beeld.halte, Boolean(beeld.ritKlaar));
   tekenTitelbalk();
+
+  if (metFocus) beeld.binnen?.();
 
   if (metFocus) {
     const kop = beeld.blad.querySelector<HTMLElement>("h1");
@@ -199,6 +282,7 @@ export function bouwKader(): void {
       ),
     ),
     h("main", { class: "scherm", id: "scherm" }),
+    h("div", { class: "scherm schim", id: "schim", "aria-hidden": "true" }),
     h("footer", { class: "voet", id: "voet" }),
     h("div", { class: "alleen-lezer", id: "omroep", "aria-live": "polite" }),
     h("div", { class: "alleen-lezer", id: "omroep-nu", "aria-live": "assertive" }),

@@ -491,10 +491,14 @@ export function verzonden(): Beeld {
 
 /** Een dichte doos met plakband: alles is ingepakt en weg. */
 const tekeningDicht = `<svg viewBox="0 0 120 110" aria-hidden="true" class="tekening">
+<g class="t-doos">
 <path d="M14 40l46-22 46 22v44l-46 22-46-22z" fill="var(--karton)"/>
 <path d="M60 62v44L14 84V40z" fill="var(--karton-diep)"/>
 <path d="M14 40l46 22 46-22-46-22z" fill="var(--karton-licht)"/>
 <path d="M31 32l46 22v16l12-6V48L43 26z" fill="var(--band)"/>
+</g>
+<g class="t-vink">
 <circle cx="92" cy="26" r="18" fill="var(--den)"/>
 <path d="M83.500 26.500l6 6 11-12" fill="none" stroke="var(--op-den)" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+</g>
 </svg>`;

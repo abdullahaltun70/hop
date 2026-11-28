@@ -419,14 +419,6 @@ svg {
 .scherm > .blad {
   max-width: 884px;
   margin: 0 auto;
-  animation: komt-binnen 0.26s ease-out both;
-}
-
-@keyframes komt-binnen {
-  from {
-    opacity: 0;
-    transform: translateY(6px);
-  }
 }
 
 .kop {
@@ -759,20 +751,6 @@ dialog.vraag .acties {
   }
 }
 
-@media (prefers-reduced-motion: reduce) {
-  *,
-  *::before,
-  *::after {
-    animation-duration: 0.001s !important;
-    animation-iteration-count: 1 !important;
-    transition-duration: 0.001s !important;
-  }
-  .draai {
-    animation: none;
-    border-top-color: var(--lijn-sterk);
-    border-right-color: var(--den);
-  }
-}
 
 /* ── Smal venster ── */
 
