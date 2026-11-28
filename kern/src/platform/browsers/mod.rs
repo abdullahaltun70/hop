@@ -6,8 +6,11 @@
 //! - `sleutels:sleutelhanger`: overige generieke items van de Mac-sleutelhanger.
 //! - `sleutels:referenties`: Windows-referentiebeheer.
 //! - `wifi`: bekende wifi-netwerken met wachtwoord.
+//! - `sleutels:certificaten` (stroom M): certificaten met privésleutel (`certificaten`).
+//! - `sleutels:passkeys` (stroom M): waar passkeys en wachtwoorden wonen, met stappen (`wachtwoordbeheer`).
 
 pub mod bladwijzers;
+pub mod certificaten;
 pub mod chromium;
 pub mod dpapi_win;
 pub mod electron;
@@ -18,6 +21,7 @@ pub mod safari;
 pub mod sleutelhanger_mac;
 pub mod sqlite;
 pub mod versleuteling;
+pub mod wachtwoordbeheer;
 pub mod wifi;
 
 use super::{Hersteller, Verzamelaar};
@@ -64,6 +68,8 @@ pub fn verzamelaars_met(d: &Diensten) -> Vec<Box<dyn Verzamelaar>> {
         Box::new(electron::ElectronVerzamelaar { d: d.clone() }),
         Box::new(generiek::SleutelsVerzamelaar { d: d.clone() }),
         Box::new(wifi::WifiVerzamelaar),
+        Box::new(certificaten::CertificatenVerzamelaar::echt(d.sleutelhanger.clone())),
+        Box::new(wachtwoordbeheer::PasskeysVerzamelaar),
     ]
 }
 
@@ -75,6 +81,8 @@ pub fn herstellers_met(d: &Diensten) -> Vec<Box<dyn Hersteller>> {
         Box::new(electron::ElectronHersteller { d: d.clone() }),
         Box::new(generiek::SleutelsHersteller { d: d.clone() }),
         Box::new(wifi::WifiHersteller),
+        Box::new(certificaten::CertificatenHersteller { sleutelhanger: d.sleutelhanger.clone() }),
+        Box::new(wachtwoordbeheer::PasskeysHersteller),
     ]
 }
 
