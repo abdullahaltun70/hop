@@ -353,7 +353,23 @@ pub async fn neerzetten(app: AppHandle, sessie: String, keuze: Vec<String>) -> A
 
 #[tauri::command]
 pub async fn terugdraaien(sessie: String) -> Antwoord<Terug> {
-    op_achtergrond(move || werk::terugdraaien(&sessie, &Echt).map(|fouten| Terug { fouten }).map_err(fout)).await
+    op_achtergrond(move || {
+        // Eerst dezelfde programma's dicht als bij het neerzetten: een browser die
+        // daarna afsluit, schrijft anders zijn bestanden opnieuw over het origineel.
+        if let Ok(map) = werk::sessie_map(&sessie) {
+            if let Ok(o) = werk::ontvangst(&map, &platform::herstellers()) {
+                let open = werk::sluit_apps(&o.sluit_eerst, &Echt, Duration::from_secs(20));
+                if !open.is_empty() {
+                    return Err(Tekst::new(
+                        format!("Sluit eerst {} en probeer het dan opnieuw.", open.join(", ")),
+                        format!("Close {} first, then try again.", open.join(", ")),
+                    ));
+                }
+            }
+        }
+        werk::terugdraaien(&sessie, &Echt).map(|fouten| Terug { fouten }).map_err(fout)
+    })
+    .await
 }
 
 /// Bewaart het verslag als html en geeft het pad terug.
