@@ -10,7 +10,6 @@ use crate::model::{Dekking, Onderdeel, OnderdeelInhoud, Os, Soort, Status, Tekst
 use crate::pak::Inpakker;
 use crate::platform::{Hersteller, Omgeving, Verzamelaar};
 use anyhow::{Context, Result};
-use plist_s as plist;
 use plist::{Dictionary, Value};
 use serde_json::json;
 use std::collections::HashMap;

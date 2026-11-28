@@ -7,7 +7,6 @@
 use crate::herstel::Herstel;
 use crate::uitvoer::Uitvoerder;
 use anyhow::{bail, Result};
-use plist_s as plist;
 use plist::{Dictionary, Value};
 
 fn basis(host: bool) -> Vec<String> {

@@ -13,7 +13,6 @@ use super::defaults::Wijziging;
 use super::instellingen::{MacDelen, INTERNATIONAL, KEYBOARD, PERSONALIZE, TOUCHPAD};
 use super::register::{Sleutels, Waarde};
 use crate::model::Tekst;
-use plist_s as plist;
 use plist::Value;
 
 const G: &str = "NSGlobalDomain";

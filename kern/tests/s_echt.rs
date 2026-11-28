@@ -7,7 +7,7 @@
 
 mod s_hulp;
 
-use plist_s::Value;
+use plist::Value;
 use std::sync::Arc;
 use verhuis_kern::herstel::{terugdraaien, Herstel};
 use verhuis_kern::model::Os;
@@ -42,7 +42,7 @@ fn defaults_echt_schrijven_en_terugdraaien() {
             t.path().join(if host { "terug-host" } else { "terug" }),
             echt,
         );
-        let mut genest = plist_s::Dictionary::new();
+        let mut genest = plist::Dictionary::new();
         genest.insert("a".into(), Value::Array(vec![Value::String("x & y".into()), Value::Boolean(true)]));
         genest.insert("b".into(), Value::Data(vec![0, 1, 2]));
         genest.insert("c".into(), Value::Real(1.5));
