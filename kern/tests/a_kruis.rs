@@ -135,7 +135,7 @@ fn windows_app_via_winget() {
     assert!(doel_thuis.join("AppData/Roaming/Notepad++/config.xml").is_file());
     let fouten = terugdraaien(&p.pad("terug"), uit.as_ref()).unwrap();
     assert!(fouten.is_empty(), "{fouten:?}");
-    assert!(uit.heeft("winget uninstall --id Notepad++.Notepad++ -e --silent"));
+    assert!(uit.heeft("winget uninstall --id Notepad++.Notepad++ -e --silent --source winget --accept-source-agreements --disable-interactivity"));
     assert!(!doel_thuis.join("AppData/Roaming/Notepad++").exists());
 
     // Stond er al.

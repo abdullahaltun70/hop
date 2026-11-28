@@ -1067,7 +1067,29 @@ pub fn terugdraaien_in(terugmap: &Path, uit: &dyn Uitvoerder) -> Result<Vec<Stri
     if !terugmap.join("terug.json").exists() {
         return Err(melding("Er is niets om ongedaan te maken.", "There is nothing to undo."));
     }
-    herstel::terugdraaien(terugmap, uit)
+    // `herstel::terugdraaien` ziet alleen of een tegen-opdracht kon starten; een opdracht
+    // die met een foutcode stopt (een programma dat niet weg wilde) telt hier ook als niet gelukt.
+    let nagekeken = Nagekeken { binnen: uit, mis: std::sync::Mutex::new(vec![]) };
+    let mut fouten = herstel::terugdraaien(terugmap, &nagekeken)?;
+    fouten.extend(nagekeken.mis.into_inner().unwrap_or_default());
+    Ok(fouten)
+}
+
+struct Nagekeken<'a> {
+    binnen: &'a dyn Uitvoerder,
+    mis: std::sync::Mutex<Vec<String>>,
+}
+
+impl Uitvoerder for Nagekeken<'_> {
+    fn draai(&self, prog: &str, args: &[&str], invoer: Option<&[u8]>) -> Result<crate::uitvoer::Uitvoer> {
+        let u = self.binnen.draai(prog, args, invoer)?;
+        if !u.ok() {
+            if let Ok(mut m) = self.mis.lock() {
+                m.push(format!("{prog} {}: foutcode {} {}", args.join(" "), u.code, u.fout().trim()).trim_end().to_string());
+            }
+        }
+        Ok(u)
+    }
 }
 
 // ── Verslag als html ──

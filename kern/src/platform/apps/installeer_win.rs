@@ -65,7 +65,12 @@ pub fn installeer(id: &str, meta: &AppMeta, h: &mut Herstel) -> Result<Uitkomst>
     }
     let mut uit = Uitkomst::gelukt(id);
     if o.ok() {
-        h.bij_terugdraaien("winget", &["uninstall", "--id", &pakket, "-e", "--silent"]);
+        // Zonder bron en akkoord weigert winget zonder vraagmogelijkheid (0x8A150042,
+        // gemeten op een verse runner): dezelfde bron als bij het installeren.
+        h.bij_terugdraaien(
+            "winget",
+            &["uninstall", "--id", &pakket, "-e", "--silent", "--source", bron, "--accept-source-agreements", "--disable-interactivity"],
+        );
         uit.regels.push(t(&format!("{naam} geïnstalleerd"), &format!("{naam} installed")));
     } else {
         uit.status = Status::Mislukt;

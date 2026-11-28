@@ -203,10 +203,8 @@ pub fn container_van(p: &Path) -> Container {
     if kop.starts_with(b"xar!") {
         return Container::Pkg;
     }
-    if kop.starts_with(&[0x1f, 0x8b]) || kop.starts_with(b"BZh") || kop.starts_with(&[0xfd, b'7', b'z', b'X', b'Z', 0]) {
-        return Container::Tar;
-    }
-    // dmg: "koly" in de laatste 512 bytes.
+    // dmg: "koly" in de laatste 512 bytes. Vóór de tar-kop: een schijfkopie met
+    // bzip2-blokken (UDBZ) begint zelf ook met "BZh".
     if let Ok(m) = f.metadata() {
         if m.len() >= 512 {
             use std::io::{Seek, SeekFrom};
@@ -215,6 +213,9 @@ pub fn container_van(p: &Path) -> Container {
                 return Container::Dmg;
             }
         }
+    }
+    if kop.starts_with(&[0x1f, 0x8b]) || kop.starts_with(b"BZh") || kop.starts_with(&[0xfd, b'7', b'z', b'X', b'Z', 0]) {
+        return Container::Tar;
     }
     let naam = p.to_string_lossy().to_lowercase();
     if naam.ends_with(".dmg") {
