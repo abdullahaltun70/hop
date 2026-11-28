@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024">
+  <defs>
+    <linearGradient id="g" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#27775f"/>
+      <stop offset="1" stop-color="#154839"/>
+    </linearGradient>
+  </defs>
+  <rect x="100" y="100" width="824" height="824" rx="186" fill="url(#g)"/>
+  <!-- het oude scherm -->
+  <rect x="196" y="262" width="330" height="232" rx="30" fill="none" stroke="#9ed2bc" stroke-width="24"/>
+  <path d="M166 548h390" stroke="#9ed2bc" stroke-width="24" stroke-linecap="round"/>
+  <!-- het nieuwe scherm -->
+  <rect x="486" y="450" width="356" height="252" rx="34" fill="#f4f8f1"/>
+  <rect x="440" y="734" width="448" height="38" rx="19" fill="#f4f8f1"/>
+  <!-- de boog van oud naar nieuw -->
+  <path d="M352 214c120-66 296-46 384 96" fill="none" stroke="#f3b72f" stroke-width="28" stroke-linecap="round"/>
+  <path d="M664 300l78 18 14-80" fill="none" stroke="#f3b72f" stroke-width="28" stroke-linecap="round" stroke-linejoin="round"/>
+  <!-- de doos -->
+  <g transform="translate(292 300) scale(17.5)">
+    <path d="M3 8.2 12 4l9 4.2v9.300L12 21.500 3 17.500z" fill="#c99a61"/>
+    <path d="M12 12.300V21.500L3 17.500V8.200z" fill="#a67942"/>
+    <path d="M3 8.200 12 12.300l9-4.100L12 4z" fill="#e0bd8c"/>
+    <path d="M6.300 6.650 15.400 10.750v3.400l2.400-1.100V9.650L8.700 5.550z" fill="#f3b72f"/>
+  </g>
+</svg>
