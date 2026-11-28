@@ -225,19 +225,24 @@
   overflow: visible;
 }
 
+/* De delen van de twee tekeningen. De opmaak toont het eindbeeld: beide schermen vol. De lege
+   plekken en de kopieën die de doos in gaan zijn alleen te zien terwijl het verhaal speelt. */
 .tekening .t-doos {
   transform-box: fill-box;
   transform-origin: 50% 100%;
 }
 
-.tekening .t-vracht > g,
-.tekening .t-erbij,
+.tekening .t-vol,
+.tekening .t-tegel,
+.tekening .t-tegel > rect,
+.tekening .t-kopie,
 .tekening .t-vink {
   transform-box: fill-box;
   transform-origin: 50% 50%;
 }
 
-.tekening .t-erbij {
+.tekening .t-leeg,
+.tekening .t-kopie {
   opacity: 0;
 }
 
