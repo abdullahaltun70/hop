@@ -69,7 +69,8 @@ fn winget_lijst_lezen() {
     assert_eq!(windows::kale_naam("PostgreSQL 17"), "PostgreSQL");
     assert_eq!(windows::kale_naam("Microsoft 365 Apps for business"), "Microsoft 365 Apps for business");
     assert_eq!(windows::kale_naam("Mozilla Firefox (x64 en-US)"), "Mozilla Firefox");
-    for weg in ["Mozilla Maintenance Service", "Microsoft Windows Application Compatibility Fix Database"] {
+    assert_eq!(windows::kale_naam("Inno Setup version 6.4.3"), "Inno Setup");
+    for weg in ["Mozilla Maintenance Service", "Microsoft Windows Application Compatibility Fix Database", "Microsoft.UI.Xaml.2.8", "App Installer"] {
         let i = windows::RegItem { naam: Some(weg.into()), ..Default::default() };
         assert!(!windows::tonen(&i), "{weg}");
     }
