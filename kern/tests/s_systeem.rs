@@ -27,6 +27,8 @@ fn dock_plist() -> String {
     ))
 }
 
+// De Dock wordt alleen op een Mac neergezet; het verwachte pad is een Mac-pad.
+#[cfg(unix)]
 #[test]
 fn dock_mac_naar_mac_herschrijft_en_draait_terug() {
     let t = tempfile::tempdir().unwrap();
