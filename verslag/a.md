@@ -41,17 +41,29 @@ Id's: `app:<catalogussleutel>`, zonder treffer `app:<bundel-id in kleine letters
 - Controles: `cargo test -p verhuis-kern` groen, Windows-check groen, clippy zonder waarschuwingen
   in mijn bestanden, streepjescontrole 0.
 
-## Nog op de runner (workflow `a-windows.yml`, niet gestart)
+## Windows op de runner (groen, run 46145276833)
 
-- `a_windows.rs`: echte inventaris (register via PowerShell, winget list en export) en een echte
-  `winget install jqlang.jq` met ongedaan maken.
-- `a_mac`, `a_kruis`, `a_cask` ook op Windows draaien (paden met backslashes).
+- `a-windows.yml` draait bij push op `s/a` (alleen bij wijzigingen in `kern/`) en met de hand.
+- `a_mac`, `a_kruis`, `a_cask` slagen ook op Windows.
+- `a_windows.rs`: echte inventaris (48 onderdelen, 39 apps met winget-id, 8,8 s) en een echte
+  `winget install jqlang.jq` via onze hersteller, daarna ongedaan gemaakt (pakket weer weg).
+- Gevonden en hersteld: de voortgangsdraaier van winget laat een regel met alleen spaties achter
+  die als streepjesregel telde, waardoor niets herkend werd.
+
+## Oude apparaten
+
+- macOS 11: `codesign --xml` bestaat daar niet; terugval op `--entitlements :-` (getest met opname,
+  Intel-bron met macOS 11.7).
+- Windows 10: winget kan ontbreken (dan alleen het register, programma's met een link), en een oude
+  winget kent `--disable-interactivity` niet (dan nog een keer zonder). Beide getest met opname.
+- Hop zelf (`nl.aaltun.hop`, en "Hop" in het Windows-register) staat niet in de inventaris.
 
 ## Niet getest of niet gedaan
 
 - `.pkg`-installatie echt (vraagt beheerder): alleen dat de stap klaarstaat.
 - Een echte cask met `no_check` (Chrome is groot): alleen met opname.
 - `mas install` echt; iTunes-opzoekdienst echt.
+- Een echte Mac met macOS 11 (geen runner beschikbaar; macos-runners zijn nieuwer).
 - Containers en Group Containers worden zonder Volledige schijftoegang niet gemeten (dat geeft
   een systeemvraag): grootte 0, dus ook een enorme container (Docker-schijf) staat dan standaard aan.
 - App-groepen die meerdere apps delen (Office) gaan mee met de eerste app die ze noemt.
