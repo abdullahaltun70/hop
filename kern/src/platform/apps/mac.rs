@@ -41,7 +41,7 @@ fn overslaan(bundel_id: &str, app_store: bool) -> bool {
     if b.starts_with("com.apple.") && !app_store {
         return true;
     }
-    // Snelkoppelingen van Chrome-webapps (horen bij de browser) en Verhuis zelf.
+    // Snelkoppelingen van Chrome-webapps (horen bij de browser) en Hop zelf.
     b.starts_with("com.google.chrome.app.")
         || b.starts_with("com.microsoft.edgemac.app.")
         || b.starts_with("com.brave.browser.app.")

@@ -359,8 +359,8 @@ pub fn app_onderdeel(a: &WinApp, d: &Diensten) -> Onderdeel {
         Dekking::Volledig
     } else {
         Dekking::Deels(t(
-            "Je installeert hem zelf; Verhuis geeft je de link.",
-            "You install it yourself; Verhuis gives you the link.",
+            "Je installeert hem zelf; Hop geeft je de link.",
+            "You install it yourself; Hop gives you the link.",
         ))
     };
     let naar_mac = if meta.cask.is_some() || meta.mas.is_some() {

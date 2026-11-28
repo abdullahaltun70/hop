@@ -1,0 +1,1 @@
+{"id":"browser:chrome","soort":"browsers","naam":{"nl":"Google Chrome","en":"Google Chrome"},"code":"browser.chromium","map":"onderdelen/browser_chrome","hoort_bij":null,"grootte":0,"meta":{"browser":"chrome","os":"mac","profielen":["Default"],"sleutel":true}}

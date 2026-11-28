@@ -31,7 +31,7 @@ pub struct Omgeving {
     pub thuis: PathBuf,
     /// Map met programma's ("/Applications"; op Windows niet gebruikt).
     pub programmas: PathBuf,
-    /// Heeft Verhuis Volledige schijftoegang (Mac)? Op Windows altijd true.
+    /// Heeft Hop Volledige schijftoegang (Mac)? Op Windows altijd true.
     pub volledige_schijftoegang: bool,
     pub uitvoerder: Arc<dyn Uitvoerder>,
     /// Proefstand: geen sleutelhanger, geen echte systeemopdrachten die iets vragen.

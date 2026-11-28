@@ -437,7 +437,7 @@ pub fn zet_toetsen_om(tekst: &str, scheiding: char, naar: Os) -> String {
 }
 
 /// Kluizen uit obsidian.json die binnen de thuismap maar buiten de gewone persoonlijke
-/// mappen staan: die neemt Verhuis zelf mee (de rest gaat mee met de bestanden).
+/// mappen staan: die neemt Hop zelf mee (de rest gaat mee met de bestanden).
 fn losse_kluizen(json: &Path, thuis: &Path) -> Vec<String> {
     const GEWOON: &[&str] = &["Desktop", "Documents", "Downloads", "Pictures", "Music", "Movies", "Videos", "Library", "AppData", "OneDrive"];
     let Ok(s) = fs::read_to_string(json) else { return vec![] };
