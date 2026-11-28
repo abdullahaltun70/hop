@@ -6,3 +6,4 @@ dist/
 signing/*.key
 .env
 app/public/*.local.json
+build/

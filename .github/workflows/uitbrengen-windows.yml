@@ -1,0 +1,53 @@
+# Bouwt de Windows-installatie van Hop (NSIS, x64, per gebruiker, zonder beheerder)
+# en bewaart hem als artefact. De dirigent zet hem daarna op de site.
+name: uitbrengen-windows
+on:
+  workflow_dispatch:
+jobs:
+  bouw:
+    runs-on: windows-latest
+    timeout-minutes: 40
+    env:
+      # Kort pad: Windows' MAX_PATH van 260 is anders te krap voor diepe bouwmappen.
+      CARGO_TARGET_DIR: C:/ct
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+          cache-dependency-path: app/package-lock.json
+      - name: Rust (versie uit rust-toolchain.toml)
+        run: rustup show active-toolchain || rustup toolchain install
+      - uses: Swatinem/rust-cache@v2
+      - name: Pakketten
+        working-directory: app
+        run: npm ci
+      - name: Bouwen
+        working-directory: app
+        run: npx tauri build --bundles nsis
+      - name: Installatie zoeken
+        shell: pwsh
+        run: |
+          $exe = Get-ChildItem C:/ct/release/bundle/nsis/*.exe | Select-Object -First 1
+          if (-not $exe) { throw "geen installatie gevonden" }
+          Copy-Item $exe.FullName Hop-setup.exe
+          (Get-FileHash Hop-setup.exe -Algorithm SHA256).Hash
+          (Get-Item Hop-setup.exe).Length
+      - name: Rooktest (installeren, starten, afsluiten)
+        shell: pwsh
+        run: |
+          Start-Process -FilePath .\Hop-setup.exe -ArgumentList '/S' -Wait
+          $app = Get-ChildItem "$env:LOCALAPPDATA\Hop" -Filter hop.exe -Recurse | Select-Object -First 1
+          if (-not $app) { $app = Get-ChildItem "$env:LOCALAPPDATA\Programs" -Filter hop.exe -Recurse | Select-Object -First 1 }
+          if (-not $app) { throw "hop.exe niet geïnstalleerd" }
+          $p = Start-Process -FilePath $app.FullName -PassThru
+          Start-Sleep -Seconds 12
+          if ($p.HasExited) { throw "Hop stopte direct (code $($p.ExitCode))" }
+          Stop-Process -Id $p.Id
+          "Hop draaide 12 seconden: $($app.FullName)"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: hop-windows
+          path: Hop-setup.exe
+          retention-days: 14

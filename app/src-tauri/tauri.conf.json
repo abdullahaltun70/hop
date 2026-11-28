@@ -40,7 +40,11 @@
   },
   "bundle": {
     "active": true,
-    "targets": "all",
+    "targets": [
+      "app",
+      "dmg",
+      "nsis"
+    ],
     "category": "Utility",
     "shortDescription": "Alles van je oude computer naar je nieuwe",
     "longDescription": "Hop zet alles van je oude computer op je nieuwe: programma's, instellingen, browsers, wachtwoorden, wifi en bestanden. Mac en Windows, ook kruislings.",
@@ -55,7 +59,21 @@
       "icons/icon.ico"
     ],
     "macOS": {
-      "minimumSystemVersion": "12.0"
+      "minimumSystemVersion": "11.0",
+      "infoPlist": "Info.plist"
+    },
+    "windows": {
+      "webviewInstallMode": {
+        "type": "embedBootstrapper"
+      },
+      "nsis": {
+        "installMode": "currentUser",
+        "displayLanguageSelector": false,
+        "languages": [
+          "Dutch",
+          "English"
+        ]
+      }
     }
   }
 }

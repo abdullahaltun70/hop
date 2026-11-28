@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+  <!-- Rechtstreeks verhuizen: het oude en nieuwe apparaat vinden elkaar op het lokale netwerk. -->
+  <key>NSLocalNetworkUsageDescription</key>
+  <string>Hop zoekt je andere computer op hetzelfde netwerk om alles rechtstreeks over te zetten.</string>
+  <key>NSBonjourServices</key>
+  <array>
+    <string>_hop._tcp</string>
+  </array>
+  <!-- Programma's netjes afsluiten voordat hun gegevens worden ingepakt of neergezet. -->
+  <key>NSAppleEventsUsageDescription</key>
+  <string>Hop sluit programma's netjes af voordat het hun gegevens meeneemt of neerzet.</string>
+</dict>
+</plist>
