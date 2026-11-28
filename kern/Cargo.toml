@@ -26,9 +26,8 @@ hex = "0.4"
 if-addrs = "0.13"
 
 # ── stroom A (apps) ──
+# (sha2 en hex staan in het blok van K)
 base64 = "0.22"
-sha2 = "0.10"
-hex = "0.4"
 plist = "1"
 tempfile = "3"
 

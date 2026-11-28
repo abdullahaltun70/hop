@@ -63,6 +63,16 @@ fn winget_lijst_lezen() {
     assert_eq!(windows::kale_naam("Notepad++ (64-bit x64)"), "Notepad++");
     assert_eq!(windows::kale_naam("7-Zip 23.01 (x64)"), "7-Zip");
     assert_eq!(windows::kale_naam("Microsoft Visual Studio Code (User)"), "Microsoft Visual Studio Code");
+    assert_eq!(windows::kale_naam("ImageMagick 7.1.2-25 Q16-HDRI (64-bit)"), "ImageMagick");
+    assert_eq!(windows::kale_naam("MongoDB 7.0.48 2008R2Plus SSL (64 bit)"), "MongoDB");
+    assert_eq!(windows::kale_naam("Miniconda3 py314_26.9.4-1 (Python 3.14.…"), "Miniconda3");
+    assert_eq!(windows::kale_naam("PostgreSQL 17"), "PostgreSQL");
+    assert_eq!(windows::kale_naam("Microsoft 365 Apps for business"), "Microsoft 365 Apps for business");
+    assert_eq!(windows::kale_naam("Mozilla Firefox (x64 en-US)"), "Mozilla Firefox");
+    for weg in ["Mozilla Maintenance Service", "Microsoft Windows Application Compatibility Fix Database"] {
+        let i = windows::RegItem { naam: Some(weg.into()), ..Default::default() };
+        assert!(!windows::tonen(&i), "{weg}");
+    }
 }
 
 #[test]

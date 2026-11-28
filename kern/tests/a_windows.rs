@@ -41,6 +41,13 @@ fn echte_inventaris_windows() {
     for o in &apps {
         let n = o.naam.nl.to_lowercase();
         assert!(!n.contains("visual c++") && !n.contains("(kb") && !n.contains(".net runtime"), "hoort er niet bij: {n}");
+        assert!(!n.contains("maintenance service") && !n.contains("compatibility fix"), "hoort er niet bij: {n}");
+        let versie = |t: &str| t.as_bytes().windows(3).any(|x| x[0].is_ascii_digit() && x[1] == b'.' && x[2].is_ascii_digit());
+        assert!(!versie(&n), "versie in naam: {n}");
+        let m = AppMeta::van(&o.meta);
+        if m.winget.is_none() && m.msstore.is_none() {
+            assert!(!versie(&o.id), "versie in id: {}", o.id);
+        }
     }
     if windows::heeft_winget(&Echt) {
         assert!(apps.iter().any(|o| AppMeta::van(&o.meta).winget.is_some()), "winget herkent minstens één programma");
@@ -76,7 +83,8 @@ fn echte_winget_installatie() {
         let fouten = terugdraaien(&p.pad("terug"), &Echt).unwrap();
         assert!(fouten.is_empty(), "{fouten:?}");
         let na = Echt.draai("winget", &["list", "--id", pakket, "-e", "--accept-source-agreements", "--disable-interactivity"], None).unwrap();
-        println!("na ongedaan maken: code {} {}", na.code, na.tekst());
+        // -1978335212 (0x8A150014) = "geen geïnstalleerd pakket gevonden": weg, zoals bedoeld.
+        println!("na ongedaan maken: winget list geeft code {}", na.code);
         assert!(!na.ok() || !na.tekst().contains(pakket), "ongedaan maken verwijdert het pakket weer");
     }
 }

@@ -63,7 +63,8 @@ const NIET_TONEN: &[&str] = &[
     "microsoft gameinput", "windows pc health check", "kits configuration installer",
     "msi development tools", "universal crt", "windows app certification kit", "winrt intellisense",
     "application verifier", "microsoft visual studio installer", "vs_", "icecap_", "windows subsystem for linux update",
-    "microsoft windows desktop runtime", "verhuis",
+    "microsoft windows desktop runtime", "verhuis", "maintenance service", "compatibility fix database",
+    "update helper", "windows app runtime", "microsoft update health tools",
 ];
 
 /// Systeemonderdelen, updates, runtimes en stuurprogramma's eruit.
@@ -169,7 +170,11 @@ pub fn kale_naam(naam: &str) -> String {
             _ => {}
         }
     }
-    let mut woorden: Vec<&str> = s.split_whitespace().collect();
+    let mut woorden: Vec<&str> = s.split_whitespace().map(|w| w.trim_end_matches('…')).filter(|w| !w.is_empty()).collect();
+    // Vanaf het eerste woord met een versienummer ("7.1.2-25", "py314_26.9.4-1", "v2") weg.
+    if let Some(i) = woorden.iter().skip(1).position(|w| is_versie(w)) {
+        woorden.truncate(i + 1);
+    }
     while let Some(w) = woorden.last() {
         let l = w.to_lowercase();
         let versie = l.starts_with(|c: char| c.is_ascii_digit()) || (l.starts_with('v') && l[1..].starts_with(|c: char| c.is_ascii_digit()));
@@ -180,6 +185,14 @@ pub fn kale_naam(naam: &str) -> String {
         }
     }
     woorden.join(" ")
+}
+
+/// Lijkt dit woord op een versie? Cijfer-punt-cijfer ergens erin, of "v" plus cijfer.
+fn is_versie(w: &str) -> bool {
+    let b = w.as_bytes();
+    let punt = b.windows(3).any(|x| x[0].is_ascii_digit() && x[1] == b'.' && x[2].is_ascii_digit());
+    let v = b.len() > 1 && (b[0] == b'v' || b[0] == b'V') && b[1].is_ascii_digit();
+    punt || v
 }
 
 /// Een gevonden Windows-programma.
@@ -303,25 +316,34 @@ pub fn heeft_winget(u: &dyn crate::uitvoer::Uitvoerder) -> bool {
 
 pub fn lees_alle(omg: &Omgeving) -> Vec<WinApp> {
     let u = omg.uitvoerder.as_ref();
-    let reg = u
-        .draai("powershell", &["-NoProfile", "-NonInteractive", "-Command", REGISTER_PS], None)
-        .map(|o| lees_register(&o.tekst()))
-        .unwrap_or_default();
-    let (mut lijst, mut export) = (vec![], vec![]);
-    if heeft_winget(u) {
-        if let Ok(o) = winget(u, &["list", "--accept-source-agreements", "--disable-interactivity"]) {
-            lijst = lees_winget_list(&o.tekst());
-        }
-        if let Ok(dir) = tempfile::tempdir() {
+    // Register, `winget list` en `winget export` tegelijk: winget is traag.
+    let met_winget = heeft_winget(u);
+    let (reg, lijst, export) = std::thread::scope(|s| {
+        let reg = s.spawn(|| {
+            u.draai("powershell", &["-NoProfile", "-NonInteractive", "-Command", REGISTER_PS], None)
+                .map(|o| lees_register(&o.tekst()))
+                .unwrap_or_default()
+        });
+        let lijst = s.spawn(|| {
+            if !met_winget {
+                return vec![];
+            }
+            winget(u, &["list", "--accept-source-agreements", "--disable-interactivity"])
+                .map(|o| lees_winget_list(&o.tekst()))
+                .unwrap_or_default()
+        });
+        let export = s.spawn(|| {
+            if !met_winget {
+                return vec![];
+            }
+            let Ok(dir) = tempfile::tempdir() else { return vec![] };
             let f = dir.path().join("winget.json");
             let fs_ = f.to_string_lossy().into_owned();
-            if winget(u, &["export", "-o", &fs_, "--accept-source-agreements", "--disable-interactivity"]).is_ok() {
-                if let Ok(s) = std::fs::read_to_string(&f) {
-                    export = lees_winget_export(&s);
-                }
-            }
-        }
-    }
+            let _ = winget(u, &["export", "-o", &fs_, "--accept-source-agreements", "--disable-interactivity"]);
+            std::fs::read_to_string(&f).map(|s| lees_winget_export(&s)).unwrap_or_default()
+        });
+        (reg.join().unwrap_or_default(), lijst.join().unwrap_or_default(), export.join().unwrap_or_default())
+    });
     voeg_samen(&reg, &lijst, &export)
 }
 
