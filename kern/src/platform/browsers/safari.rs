@@ -46,6 +46,12 @@ impl Verzamelaar for SafariVerzamelaar {
         if omg.apparaat.os != Os::Mac || !onder(&omg.thuis, "Library/Safari").exists() {
             return Ok(vec![]);
         }
+        // Safari nooit gebruikt: de map bestaat, de bestanden niet. Niets mee te nemen.
+        // (Zonder Volledige schijftoegang geeft macOS geen "bestaat niet" maar "geen toegang".)
+        let afwezig = |rel: &str| matches!(onder(&omg.thuis, rel).symlink_metadata(), Err(e) if e.kind() == std::io::ErrorKind::NotFound);
+        if BESTANDEN.iter().all(|(_, rel)| afwezig(rel)) {
+            return Ok(vec![]);
+        }
         let mut grootte = 0;
         for (_, rel) in BESTANDEN {
             grootte += onder(&omg.thuis, rel).metadata().map(|m| m.len()).unwrap_or(0);
