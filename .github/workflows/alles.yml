@@ -1,0 +1,22 @@
+# Alle gewone tests van de kern op een verse Mac en een verse Windows-pc.
+name: alles
+on:
+  push:
+    branches: [main]
+    paths: ["kern/**", "Cargo.*", ".github/workflows/alles.yml"]
+  workflow_dispatch:
+jobs:
+  test:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - name: Rust (versie uit rust-toolchain.toml)
+        run: rustup show active-toolchain || rustup toolchain install
+      - uses: Swatinem/rust-cache@v2
+      - name: Tests
+        run: cargo test -p verhuis-kern --no-fail-fast
