@@ -22,6 +22,7 @@ tempfile = "3"
 # ── stroom B (browsers, sleutels) ──
 
 # ── stroom S (systeem, bestanden, ontwikkelaar) ──
+plist-s = { package = "plist", version = "1" }
 
 # ── stroom C (catalogus) ──
 
