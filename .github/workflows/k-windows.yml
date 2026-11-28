@@ -1,0 +1,18 @@
+name: k-windows
+
+# Stroom K op een echte Windows-machine: kern, routes, werk.rs, plus de Windows-proeven.
+# Alleen met de hand starten (de gratis minuten zijn krap).
+on:
+  workflow_dispatch:
+
+jobs:
+  test:
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Rust volgens rust-toolchain.toml
+        run: rustup show
+      - uses: Swatinem/rust-cache@v2
+      - name: Tests van stroom K
+        run: cargo test -p verhuis-kern --test k_crypto --test k_bundel --test k_direct --test k_bestand --test k_werk --test k_internet --test k_windows

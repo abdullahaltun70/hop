@@ -1,0 +1,120 @@
+# Verslag stroom S (systeem, bestanden, ontwikkelaar)
+
+Tak `s/s`, werkmap `/Users/prive/Prive/Verhuis-worktrees/s`. Code in `kern/src/platform/systeem/`,
+tests in `kern/tests/s_*.rs`, workflows `.github/workflows/s-mac.yml` en `s-windows.yml` (niet gestart).
+
+## Wat er is
+
+| Bestand | Wat |
+|---|---|
+| `instellingen.rs` | catalogus per OS (domeinen en sleutels, registersleutels), scan, inpakken, neerzetten van `systeem.mac` en `systeem.win`, Dock herschrijven |
+| `extra.rs` | achtergrond, lettertypen, tekstvervanging, inlogonderdelen, standaardbrowser (`systeem.achtergrond`, `.lettertypen`, `.tekstvervanging`, `.inlog`, `.browser`) |
+| `kruis.rs` | vertaaltabel Mac en Windows |
+| `defaults.rs` | `defaults export` lezen, per sleutel `defaults write <dom> <sleutel> '<xml-fragment>'`, tegen-opdracht = vorige waarde of `delete` |
+| `register.rs` | HKCU lezen met één PowerShell-aanroep (JSON, UTF-8), schrijven met `reg add`, tegen-opdracht = vorige waarde of `reg delete` |
+| `bestanden.rs` | persoonlijke mappen, Foto's-bibliotheek, OneDrive en iCloud Drive als melding (`bestanden.map`, `.foto`, `.info`) |
+| `dev.rs` | shell, ssh, gpg, git, .config, npm, pipx, cargo, Homebrew, 17 CLI's (`dev.bestanden`) |
+| `wolk.rs` | herkennen van cloudbestanden aan de vlag uit `lstat` (trait `Wolk`) |
+| `gemeen.rs` | hulpjes (teksten, paden, base64, PowerShell, nieuwe mappen in het logboek) |
+
+Onderdelen Mac: `systeem:dock`, `hoeken`, `trackpad`, `toetsenbord`, `uiterlijk`, `regio`, `finder`,
+`schermafbeeldingen`, `achtergrond`, `lettertypen`, `tekstvervanging`, `inlogonderdelen`, `standaardbrowser`.
+Windows: `systeem:uiterlijk`, `taakbalk`, `verkenner`, `muis`, `toetsenbord`, `regio`, `achtergrond`,
+`lettertypen`, `inlogonderdelen`, `standaardbrowser`. Alleen wat er is (een domein zonder sleutels valt weg).
+
+Kruislings (tabel in `kruis.rs`): donker of licht, natuurlijk scrollen, herhaalsnelheid en wachttijd,
+24-uursklok; achtergrond en lettertypen (ttf, otf, ttc) als bestand; Films en Video's op elkaar.
+Dock, taakbalk, Finder, Verkenner, hoeken, schermafbeeldingen, inlogonderdelen: eerlijk `Niet`.
+Standaardbrowser: Mac laat het systeem vragen (AppKit via `osascript -l JavaScript`), Windows een
+`Stap` naar `ms-settings:defaultapps`.
+
+## Lijst voor stroom B: tokens van CLI's in de Mac-sleutelhanger
+
+Staat ook in `meta.sleutelhanger` van het onderdeel (scan en inpakken). Ik lees of schrijf ze niet.
+
+| Onderdeel | Dienst (service) | Account | Soort |
+|---|---|---|---|
+| `dev:cli:gh` | `gh:github.com` | GitHub-gebruikersnaam | algemeen wachtwoord |
+| `dev:cli:docker` | label `Docker Credentials`, server = registeradres (bv. `index.docker.io`) | gebruikersnaam | internetwachtwoord (docker-credential-osxkeychain en Docker Desktop) |
+| `dev:cli:supabase` | `Supabase CLI` | profielnaam (meestal `supabase`) | algemeen wachtwoord |
+| `dev:cli:claude` | `Claude Code-credentials` | macOS-gebruikersnaam | algemeen wachtwoord |
+| `dev:git` (geen meta) | git-credential-osxkeychain: server `github.com` enz., protocol https | gebruikersnaam | internetwachtwoord |
+| `dev:ssh` (geen meta) | wachtzinnen van sleutels: label `SSH: /Users/<naam>/.ssh/<sleutel>` | sleutelpad | algemeen wachtwoord |
+
+Zeker over gh, Supabase en Claude Code (zo staan ze in hun broncode of documentatie); Docker, git en
+ssh zijn de gangbare plekken, niet op deze Mac nagekeken (er staan hier geen tokens gelezen).
+
+## Getest en hoe
+
+`cargo test -p verhuis-kern`: 42 tests groen (27 rondgangstests van stroom S plus unit-tests).
+Windows-check en clippy zonder waarschuwingen in mijn bestanden. Alles met nagemaakte thuismappen
+en `Opname`, Windows-bronnen nagebootst op de Mac (registeruitvoer als JSON).
+
+- Systeem (`s_systeem.rs`): Dock Mac naar Mac (programma's naar het doel, wat er niet is valt weg
+  en wordt gemeld, mappen naar de nieuwe thuismap, oude bladwijzer weg, ontbrekende sleutel wordt
+  `delete`, tegen-opdrachten en terugdraaien); Finder met thuismap; trackpad met `-currentHost`;
+  taakbalk Windows naar Windows; kruis Mac naar Windows en Windows naar Mac (uiterlijk,
+  toetsenbord, regio, scrollen); achtergrond Mac naar Mac (terugdraaien zet Index.plist terug) en
+  naar Windows; standaardachtergrond van macOS; lettertypen beide kanten met registratie;
+  tekstvervanging als sleepbestand; inlogonderdelen; standaardbrowser.
+- Bestanden (`s_bestanden.rs`): cloudbestand en cloudmap worden niet meegenomen en de cloudmap
+  wordt niet eens ingelopen (eigen `Wolk` houdt bij waarnaar gevraagd is); geen Library, AppData of
+  verborgen mappen; OneDrive alleen gemeld; samenvoegen en terugdraaien; Films naar Video's met
+  namen die Windows niet toestaat; Foto's-bibliotheek nooit samengevoegd maar ernaast, en naar
+  Windows alleen de originelen.
+- Ontwikkelaar (`s_dev.rs`): ssh 600, 644 en 700 blijven ook als de bundel de rechten kwijtraakt
+  (rechten staan in `meta`); bestaande `~/.ssh` krijgt 700 met `chmod` terug; Windows naar Mac
+  wordt 600; Mac naar Windows krijgt `IgnoreUnknown UseKeychain` en `icacls`; git `osxkeychain`
+  wordt `manager`; gh naar `AppData\Roaming\GitHub CLI`; `.config` zonder gh; Claude Code zonder
+  rommel; npm met en zonder npm op het doel; Homebrew alleen kranen en formules (casks zijn van
+  stroom A) met terugdraaien; cargo en pipx.
+- Echt op deze Mac (`s_echt.rs`, `#[ignore]`): `defaults` schrijven, teruglezen, terugdraaien en
+  opruimen op `nl.aaltun.verhuis.proef.s`, gewoon en `-currentHost`, met geneste waarden, data en
+  tekens als `&`. Groen. Plus een alleen-lezen scan van deze Mac: alle Mac-onderdelen herkend
+  (Dock 11 programma's, 16 lettertypen, 11 tekstvervangingen, standaardachtergrond), 0,2 s.
+  Echte Dock, trackpad en achtergrond van deze Mac zijn niet gewijzigd.
+
+## Nog op de runner (`s-windows.yml`, `s-mac.yml`, niet gestart)
+
+- `s_windows.rs`: register echt schrijven, lezen (ook €, MultiString, QWord, Binary, ExpandString)
+  en terugdraaien onder `HKCU\Software\nl.aaltun.verhuis.proef`; echte scan van de runner;
+  achtergrond echt zetten met SystemParametersInfo en terug; vlag Offline herkend zonder lezen;
+  `icacls` op een ssh-sleutel.
+- `s-mac.yml` draait dezelfde proef als `s_echt.rs` op een schone Mac.
+
+## Niet getest, open punten, eerlijk wat niet kan
+
+- Niet echt gedraaid: Dock herstarten, achtergrond zetten via AppKit, WallpaperAgent opnieuw laten
+  lezen na terugdraaien, inlogonderdelen via Systeemgebeurtenissen, standaardbrowser-vraag,
+  `brew bundle install`, npm/pipx/cargo installeren. De opdrachten zijn getest via `Opname`.
+- Inlogonderdelen op de Mac lezen vraagt bij het inpakken om toestemming voor
+  "Systeemgebeurtenissen" (Automatisering). Het contract heeft geen `Toestemming` voor
+  Automatisering; daarom staat `vraagt` leeg. Voorstel aan de dirigent: `Toestemming::Automatisering`.
+- `Herstel::voeg_samen` en `plaats` (bevroren) zetten het aanmaken van een nieuwe doelmap en van
+  ontbrekende oudermappen niet in het logboek; terugdraaien liet dan lege mappen staan. Opgelost in
+  mijn eigen module (`gemeen::markeer_nieuw`, `voeg_samen`, `plaats`, `schrijf`), maar andere
+  stromen hebben hetzelfde probleem.
+- Scrollrichting Windows: `PrecisionTouchPad\ScrollDirection` 0 is standaard ("omlaag vegen schuift
+  omhoog", gelijk aan natuurlijk scrollen op de Mac), ffffffff omgekeerd. Uit Microsoft-documentatie
+  en forums; op een echt touchpad nog na te kijken.
+- Uiterlijk en sommige toetsenbordinstellingen zijn op de Mac pas helemaal zichtbaar na opnieuw
+  inloggen; dat staat in de uitkomst. Accentkleur gaat niet kruislings.
+- Tekstvervanging: macOS bewaart ze in `~/Library/KeyboardServices/TextReplacements.db`
+  (Core Data, gesynchroniseerd met iCloud). Erin schrijven is niet veilig; we zetten een
+  `Tekstvervanging.plist` op het bureaublad dat je in Instellingen sleept (ondersteunde route),
+  met een `Stap`. Met iCloud komen ze ook vanzelf. Naar Windows: kan niet.
+- Taakbalk: vastgezette programma's gaan niet mee (alleen uitlijning en knoppen).
+- Plekken op Windows van wrangler (`AppData\Roaming\xdg.config\.wrangler`) en vercel
+  (`AppData\Roaming\xdg.data\com.vercel.cli`) zijn afgeleid uit hun bibliotheek voor mappen, niet
+  op Windows nagekeken.
+- Annuleren tijdens het inpakken van een grote map kan niet vanuit het filter (de `Inpakker` is
+  dan al geleend); stroom K kan tussen onderdelen stoppen, `voeg_samen` stopt zelf wel.
+- `iCloud Drive` met "Bureaublad en Documenten": opgehaalde (niet-dataless) bestanden gaan wel mee
+  en kunnen op het doel ook via iCloud binnenkomen. `voeg_samen` slaat gelijke bestanden over.
+- `plist-s` in `Cargo.toml` is bewust een hernoemde sleutel: stroom A en B voegen ook `plist` toe en
+  een dubbele sleutel breekt de TOML bij het samenvoegen.
+- `dev:config` laat `raycast` en `zed` weg (programma's, stroom A). Overlap met stroom A bij andere
+  mappen in `~/.config` is mogelijk; graag afstemmen.
+- Na `defaults delete` van een proefdomein blijft macOS soms een leeg plist-bestand achterlaten; die
+  van mij heb ik met de hand weggehaald. Op deze Mac staan nog lege `nl.aaltun.verhuis.proef.a*`
+  van stroom A.
